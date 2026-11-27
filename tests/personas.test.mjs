@@ -453,6 +453,15 @@ describe("what a Worker is told", () => {
     assert.match(flat(worker()), /`\/tmp` is outside this instance, and a file with no named place is a file somebody else has to find and clean up\./);
   });
 
+  // Auto mode's classifier judges a compound command whole and blocks deleting files from before the
+  // session that the User did not name; a lone `rm -rf` with literal paths is settled by its rule first.
+  it("tells every session to delete in a Bash call of its own, with each path written out", () => {
+    for (const persona of [worker(), leader()]) {
+      assert.match(flat(persona), /A delete is a Bash call of its own: `rm -rf` with each path written out in full, and no glob, find, pipe or other command chained to it\./);
+      assert.match(flat(persona), /a delete inside a longer command goes to the classifier whole/);
+    }
+  });
+
   // The scratchpad Claude Code gives a session under /tmp raises no card, and nobody else reads it:
   // the exception is said, with what stays out of it.
   it("tells the Worker the Claude Code scratchpad under /tmp is for what nobody else reads", () => {

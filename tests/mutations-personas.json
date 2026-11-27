@@ -671,6 +671,17 @@
     ]
   },
   {
+    "name": "a delete may be chained into a longer command again",
+    "catches": "tells every session to delete in a Bash call of its own, with each path written out",
+    "edits": [
+      {
+        "file": "lib/templates/common.md",
+        "from": "`rm -rf` with each path written out in full, and no glob, find, pipe or other\ncommand chained to it.",
+        "to": "`rm -rf`, alone or chained with other commands."
+      }
+    ]
+  },
+  {
     "name": "the /tmp clause says a read or write there stops on a card again",
     "catches": "tells the Worker the three trees, and that scratch goes under temp/ and nowhere else",
     "edits": [

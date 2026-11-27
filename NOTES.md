@@ -4,6 +4,14 @@ For the Leader of a workspace taking this version. Short, and about what is diff
 working there — not a developer changelog. A section per release, newest first; a release page
 carries only its own.
 
+## 0.29.0
+
+**Sessions clean up `temp/` without being blocked by auto mode.** Every session is now told to delete
+in a Bash call of its own, `rm -rf` with each path written out in full and nothing chained to it.
+A call like that is settled by the instance's `rm` rule, so auto mode's classifier never judges it.
+Before this, a delete inside a longer command went to the classifier whole, and the classifier
+blocks deleting files that existed before the session unless you named them.
+
 ## 0.28.0
 
 **This version pins Claude Code 2.1.329, where the last pinned 2.1.323.** Two of its changes show

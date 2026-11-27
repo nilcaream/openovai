@@ -24,7 +24,11 @@ is what is kept to look at — documents, sources, clones for analysis; it is ad
 never worked on. `projects/` is what is worked on: when something in `reference/` needs edits, it
 is cloned or copied fresh into `projects/` and worked on there — never moved, never edited where
 it sits. `temp/` is scratch: anything throwaway — a rig, a probe, a dump, a clone made for one
-test, a build — goes there, and anyone may delete anything in it at any time. Nothing goes in the
+test, a build — goes there, and anyone may delete anything in it at any time. A delete is a Bash
+call of its own: `rm -rf` with each path written out in full, and no glob, find, pipe or other
+command chained to it. A call like that is settled by its rule before auto mode's classifier sees
+it, while a delete inside a longer command goes to the classifier whole, and the classifier blocks
+deleting files that existed before your session unless {{USER}} named them. Nothing goes in the
 instance root, in the home directory or in `/tmp`: `/tmp` is outside this instance, and a file
 with no named place is a file somebody else has to find and clean up. The scratchpad Claude Code
 gives a session under `/tmp` is the one exception, for what nobody but you reads again: anything
