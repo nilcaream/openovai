@@ -31,7 +31,7 @@ import * as usage from "../lib/chat/usage.mjs";
 import { OPENER } from "../lib/chat/view.mjs";
 import { LEADER as LEADS, WORKER as WORKS, shownStatusFile, statusFile, toolsFile } from "../lib/desks.mjs";
 import { statusOf } from "../lib/chat/status.mjs";
-import { control, end, endEvery, interrupt, recordOf, running, runningSeats, start, tell, keystroke as keyTyped } from "../lib/chat/session.mjs";
+import { control, end, endEvery, interrupt, recordOf, running, runningSeats, spokenOf, start, tell, keystroke as keyTyped } from "../lib/chat/session.mjs";
 import { BUILT_IN } from "../lib/plugins.mjs";
 import { CONFIG_FILE } from "../lib/seed.mjs";
 import { alive, callsIn, childrenOf, connectionsIn, get as fetchPlain, heardIn, installed, leftRunningIn, notesIn, post as postPlain, queuesHeardIn, readLog, remove, repo, sansMoment, scratch, seatsIn, secretsIn, source, startChat, stopChat, toolsHandedIn, waitFor, waitForAddress, writeStandIn } from "./helpers.mjs";
@@ -2553,6 +2553,16 @@ describe("what a seat says", () => {
     await tell(WORKER, userFrame("go")).answered;
     await new Promise((resolve) => setTimeout(resolve, 100));
     assert.deepEqual(panel(instance, WORKER).map((row) => [row.text, row.spoken]), [["a <spoken>x</spoken> block is said at the end", undefined]]);
+  });
+
+  // The summary is the block the text ends in, opened by the last `<spoken>` before its close: a
+  // `<spoken>` named earlier, in prose or code, stays words on the row.
+  it("takes only the last spoken block as the summary, however often the tag is named before it", () => {
+    const words = "The page reads aloud whatever is inside a `<spoken>` tag at the end of an answer, and shows the rest.";
+    assert.deepEqual(spokenOf(`${words}\n\n<spoken>\nIt reads the tag at the end aloud.\n</spoken>\n`), { text: words, spoken: "It reads the tag at the end aloud." });
+    assert.deepEqual(spokenOf("a <spoken>x</spoken> and b <spoken>y</spoken>"), { text: "a <spoken>x</spoken> and b", spoken: "y" });
+    assert.deepEqual(spokenOf("named `<spoken>` once\n<spoken> </spoken>"), { text: "named `<spoken>` once", spoken: null });
+    assert.deepEqual(spokenOf("no `<spoken>` block here"), { text: "no `<spoken>` block here", spoken: null });
   });
 
   // A progress note is a thinking block that the frame lists in narration_block_indexes: words the
