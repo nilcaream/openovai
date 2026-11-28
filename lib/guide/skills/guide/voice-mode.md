@@ -5,15 +5,28 @@ spoken summary that the page reads aloud, and a dictation is sent as soon as it 
 is made on this machine; nothing goes to a cloud service.
 
 ## Turning it on and off
-- It needs voice input on (`voice.on`, see voice-input.md). The speaker button sits beside the
-  microphone in the Leader's box. While voice input is off it is greyed, and its hover says to ask
-  the Leader to turn voice input on.
-- A click on the speaker button turns voice mode on, and lights it; another click turns it off. The
-  setting is `voice.speak` in `openovai.json`, and the Leader can set it on request too.
+- It needs voice input on (`voice.on`, see voice-input.md). Two controls switch it, the same
+  setting: the speaker button on the Leader's head, before the gear, and the Voice mode switch in
+  the Voice group of the settings sheet the gear opens. While voice input is off the speaker button
+  is not on the head, and the sheet's switch is greyed, its line saying it needs dictation.
+- A click on either turns voice mode on; another turns it off. The speaker button shows a speaker
+  while it is on and a crossed-out speaker while it is off. The setting is `voice.speak` in
+  `openovai.json`, and the Leader can set it on request too. Turning voice input off takes voice
+  mode with it; on again, voice mode is as it was.
 - Turning it off stops what is being said, and the Leader writes no more spoken summaries.
 
+## The voice
+- Under the Voice mode switch, while it is on, the voice it speaks in is picked from Kokoro's 28
+  English voices: two toggles, US or UK and female or male, and under them the voice's name between
+  a step back and a step on through the voices of that pair. A toggle goes to its pair's first
+  voice. Each change says a short sample in the new voice at once, once voice mode is ready, and a
+  click on the name says it again.
+- The voice is set for every tab and kept as `voice.speakVoice` in `openovai.json`, `af_heart`
+  unless picked. The next sentence said is in the new voice; no new install is needed.
+
 ## What the first click installs
-- The voice is Kokoro-82M with its `af_heart` voice, English only, run by kokoro-onnx on the CPU.
+- The voice is Kokoro-82M, English only, run by kokoro-onnx on the CPU; all 28 of its English
+  voices come in one install.
 - The first time it is turned on the server installs it in the background, in about a minute: about
   440 MB to download and 620 MB on disk. That is its own Python (the same CPython 3.13 as voice
   input, about 30 MB to download), about 55 MB of packages that
@@ -59,6 +72,6 @@ is made on this machine; nothing goes to a cloud service.
   server start removes the old one once no instance uses it ("Old runtimes" in setup-and-update.md).
 
 ## What it does not do
-- No language but English, and no voice but `af_heart`.
+- No language but English, and no voice but Kokoro's 28 English ones.
 - No spoken summaries for Workers: voice mode is for the Leader's panel.
 - No reading aloud of a whole answer: only its spoken summary.

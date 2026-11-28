@@ -2,21 +2,28 @@
 
 A microphone button on the Leader's panel turns speech into text on this machine. The text lands
 in the message box, where the person reads it, edits it and presses Enter as for anything typed.
-The speaker button beside it is voice mode, where the Leader's answers are read aloud and a
-dictation is sent when it stops: see voice-mode.md.
+The speaker button on the Leader's head is voice mode, where the Leader's answers are read aloud
+and a dictation is sent when it stops: see voice-mode.md.
 
 ## Turning it on and off
-- It is off until the person asks the Leader for it. The Leader sets `voice.on` in `openovai.json`
-  with its `settings` tool. Asking again turns it off the same way.
+- It is off until the person turns it on: the Dictation switch in the Voice group of the settings
+  sheet (the gear on the Leader's head), or by asking the Leader, which sets the same setting,
+  `voice.on` in `openovai.json`, with its `settings` tool. Off works the same two ways.
+- While it is off, the switch's line says what turning it on means, before it is turned on: speech
+  to text on this machine, the audio never leaves it, and the first click on the microphone
+  installs it, about 2.1 GB on disk. When it is installed on this machine already, the line says
+  so instead.
+- While it is off there is no microphone button in the Leader's box. Turning it off keeps the
+  install on disk.
 - The language is `voice.language`, English (`en`) unless the person asks for another. Any language
-  Whisper knows works, by its code: `de`, `fr`, `pl`, `ja` and so on. The Leader sets it on request.
-- While it is off the microphone button is still in the Leader's box, greyed, and its hover says
-  "Voice input is off: ask the Leader to turn it on". A click on it does nothing.
+  Whisper knows works, by its code: `de`, `fr`, `pl`, `ja` and so on. The Leader sets it on request;
+  while dictation is on, the switch's line names it, by its English name, and says to ask the
+  Leader to change it.
 
 ## What the first click installs
 - Speech is turned into text by faster-whisper with the Whisper large-v3-turbo model, running on
   the CPU. Nothing goes to a cloud service and no model is asked to rewrite the text.
-- Turning the setting on installs nothing: the greyed button can be clicked. The person's first click on it, or
+- Turning the setting on installs nothing: the microphone button appears in the Leader's box. The person's first click on it, or
   Tab in the Leader's box, starts the install, and the server does it in the background. From
   that click until it is done the button is gone and the pill at the left of the Leader's pill row
   says which of four steps the install is at, and the percent of the last:

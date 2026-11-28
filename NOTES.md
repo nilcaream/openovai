@@ -12,13 +12,27 @@ A call like that is settled by the instance's `rm` rule, so auto mode's classifi
 Before this, a delete inside a longer command went to the classifier whole, and the classifier
 blocks deleting files that existed before the session unless you named them.
 
-**Voice mode: the Leader's answers read aloud.** A speaker button beside the microphone in the
-Leader's box turns voice mode on and off (`voice.speak`); it needs voice input on, and is greyed
-while that is off. In voice mode each answer of the Leader's ends in a spoken summary of one to
+**The Leader's head keeps four buttons, and the gear holds the rest.** The messages switch, the
+status switch, voice mode's speaker and a gear stay at the head's right edge however narrow the
+panel is. The gear slides a settings sheet down over the rows: Look (light or dark), Notifications,
+Voice, Sessions (the two auto-mode switches) and Server (reload and restart), each a row with its
+icon, its name and one line of what it does. The gear again, Esc, or a click outside slides it up.
+
+**Dictation turns on from the page.** The sheet's Dictation switch sets `voice.on`, as asking the
+Leader still does. Its line says, before you turn it on, that the speech is turned into text on
+this machine and the audio never leaves it, and that the first click on the microphone installs
+about 2.1 GB; once on, it names the language and says to ask the Leader to change it. While
+dictation is off there is no microphone button, and the install stays on disk.
+
+**Voice mode: the Leader's answers read aloud.** A speaker button on the Leader's head, and the
+Voice mode switch in the settings sheet, turn voice mode on and off (`voice.speak`); it needs
+dictation on, and the speaker is away while that is off. In voice mode each answer of the Leader's ends in a spoken summary of one to
 four short sentences, which the page reads aloud and never shows; a row that has one carries a
 small speaker glyph that plays it again. Esc skips the summary being said, a second Esc stops them
-all, and starting a dictation stops it too. The speech is made on this machine by Kokoro-82M with
-its `af_heart` voice, English only: the first time voice mode is turned on it downloads about 440 MB
+all, and starting a dictation stops it too. The speech is made on this machine by Kokoro-82M, English only, in
+the voice picked under the Voice mode switch: US or UK, female or male, and a step through the 28
+voices by name, each heard at once in a short sample (`voice.speakVoice`, `af_heart` unless
+picked). The first time voice mode is turned on it downloads about 440 MB
 (620 MB on disk) beside voice input under `~/.local/share/openovai/voice/`, every file checked
 against a sha256 ovai ships, with the voice pill saying "Speech 1/4: runtime..." to "Speech 4/4: model 42%". It runs on
 Linux and on Apple silicon Macs, not on an Intel Mac.
