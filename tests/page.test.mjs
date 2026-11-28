@@ -693,7 +693,32 @@ describe("the script", () => {
     assert.match(script, /body: JSON\.stringify\(\{ text, \.\.\.\(dictated \? \{ voice: true \} : \{\}\), \.\.\.\(missed > 0 \? \{ unheard: missed \} : \{\}\) \}\)/);
     assert.match(script, /if \(playback\.unheard\.size > 0\) unheard\(\[\], heardOf\(playback\.unheard, index\)\);\s*saySpoken\(panel\.name, index\);/, "a replay hears it");
     assert.match(script, /if \(state\.speech\?\.on !== true && playback\.unheard\.size > 0\) unheard\(\[\], \[\]\);/, "voice mode off forgets them");
-    assert.match(source, /\.msg \.replay:hover, \.msg \.replay\.unheard \{ color: var\(--accent\); \}/);
+    assert.match(source, /\.msg \.replay\.unheard \{ color: var\(--accent\); \}/);
+  });
+
+  // A row's speaker glyph is a toggle: a click stops what is said and drops those waiting, then
+  // plays the row unless it was the one being said; the row being said shows a stop square.
+  it("stops the summary being said with its own glyph, and cuts in with another row's", () => {
+    assert.match(script, /const playing = playback\.current\?\.seat === panel\.name \? playback\.current\.index : null;\s*clearSpeech\(\);\s*if \(replayAction\(\{ playing, index \}\) === "stop"\) return;/);
+    assert.match(script, /replay\.dataset\.seat = panel\.name;/);
+  });
+
+  it("shows on the glyph of the row being said that a click stops it", () => {
+    assert.match(script, /const playing = playback\.current !== null && playback\.current\.seat === glyph\.dataset\.seat && playback\.current\.index === row;/);
+    assert.match(script, /glyph\.classList\.toggle\("playing", playing\);\s*glyph\.setAttribute\("aria-pressed", String\(playing\)\);\s*glyph\.title = replayTitle\(\{ playing, unheard: lit \}\);/);
+    assert.match(script, /playback\.current = null;\s*voicePanels\(\);\s*drawReplays\(\);\s*return;/, "the glyph goes back once nothing is said");
+    assert.match(script, /playback\.current = \{ \.\.\.next, abort \};\s*voicePanels\(\);\s*drawReplays\(\);/, "and lights as its summary starts");
+    assert.match(source, /\.msg \.replay\.playing \{ color: var\(--fg\); background: var\(--line\); \}/);
+    assert.match(source, /\.msg \.replay\.playing \.stop \{ display: block; \}/);
+  });
+
+  // The glyph is a button in the look of the head's: the same rounded ground and white hover.
+  it("draws a row's speaker glyph as a button in the look of the head's, centred in its row", () => {
+    const rule = source.match(/\.msg \.replay \{([^}]*)\}/)[1];
+    assert.match(rule, /align-self: center;/);
+    assert.match(rule, /border-radius: 6px;/);
+    assert.match(source, /\.msg \.replay:hover \{ color: var\(--fg\); background: var\(--line\); \}/);
+    assert.match(source, /\.phead \.notify:hover \{ color: var\(--fg\); background: var\(--line\); \}/, "the head's hover it matches");
   });
 
   // Enter sends and the box grows: the page is never run here, so the wiring is read as text —

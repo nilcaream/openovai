@@ -363,9 +363,15 @@
   .composer .voice.cancel { color: var(--fg); }
   @keyframes voice-pulse { 50% { opacity: .35; } }
   /* a row with a spoken summary: a speaker glyph in its label row plays it again */
-  .msg .replay { border: 0; background: none; padding: 0 2px; margin-left: 4px; color: var(--fg-faint); cursor: pointer; vertical-align: middle; }
-  .msg .replay:hover, .msg .replay.unheard { color: var(--accent); }
-  .msg .replay svg { width: 12px; height: 12px; display: block; }
+  /* a row's speaker glyph, a button in the look of the head's: a rounded ground on hover, centred in the label row
+     without making it taller; lit while unheard, and a stop square on the ground while its summary is said */
+  .msg .replay { align-self: center; flex: 0 0 auto; width: 20px; height: 20px; margin: -3px 0 -3px -4px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; color: var(--fg-faint); background: none; cursor: pointer; }
+  .msg .replay:hover { color: var(--fg); background: var(--line); }
+  .msg .replay.unheard { color: var(--accent); }
+  .msg .replay.playing { color: var(--fg); background: var(--line); }
+  .msg .replay svg { width: 14px; height: 14px; display: block; }
+  .msg .replay .stop, .msg .replay.playing svg:not(.stop) { display: none; }
+  .msg .replay.playing .stop { display: block; }
   .pills .voice-pill.speaking { color: var(--accent); border-color: var(--accent); cursor: pointer; }
   /* the Leader's box while it records or turns speech into text: greyed and read-only, with no
      caret, so nothing is typed into it and the text lands where the caret was */
@@ -393,7 +399,7 @@
 
   import { answerOf, dialogOf } from "./dialog.mjs";
   import { stampOf } from "./clock.mjs";
-  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, voiceButton, speakerButton, listening, heardOf, speechLine, dictationSwitch, voiceOf, voicesOf, stepVoice, escapeAction, SEND_AFTER, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, versionTitle, windowStart, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
+  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, voiceButton, speakerButton, listening, heardOf, replayAction, replayTitle, speechLine, dictationSwitch, voiceOf, voicesOf, stepVoice, escapeAction, SEND_AFTER, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, versionTitle, windowStart, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
   import { html as markdownOf, row as rowOf, talks, unseen } from "./render.mjs";
   import { refTo, references } from "./refs.mjs";
 
@@ -640,6 +646,8 @@
   const MICROPHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>';
   const CANCEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const SPEAKER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
+  // A row's speaker glyph while its summary is said: a stop square, for a click stops it.
+  const REPLAY_STOP = '<svg class="stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>';
   // The head's speaker, a toggle in the look of the others there: the speaker while voice mode is
   // on, crossed out while it is off.
   const SPEAKER_LIT = '<svg class="lit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
@@ -1583,11 +1591,13 @@
     if (next === undefined) {
       playback.current = null;
       voicePanels();
+      drawReplays();
       return;
     }
     const abort = new AbortController();
     playback.current = { ...next, abort };
     voicePanels();
+    drawReplays();
     try {
       let coming = sentenceAt(next.seat, next.index, 0, abort.signal);
       for (let n = 0; ; n += 1) {
@@ -1647,13 +1657,22 @@
   // (`replaced`); every Leader row's glyph is drawn again from it.
   function unheard(more, replaced = playback.unheard) {
     playback.unheard = new Set([...replaced, ...more]);
+    drawReplays();
+  }
+
+  // Every Leader row's glyph, drawn again: whenever what is unheard, or what is said, changes.
+  function drawReplays() {
     for (const glyph of document.querySelectorAll(".msg .replay[data-row]")) drawReplay(glyph);
   }
 
   function drawReplay(glyph) {
-    const lit = playback.unheard.has(Number(glyph.dataset.row));
+    const row = Number(glyph.dataset.row);
+    const playing = playback.current !== null && playback.current.seat === glyph.dataset.seat && playback.current.index === row;
+    const lit = playback.unheard.has(row);
     glyph.classList.toggle("unheard", lit);
-    glyph.title = lit ? "Not played: you were speaking. Play it" : "Play the spoken summary again";
+    glyph.classList.toggle("playing", playing);
+    glyph.setAttribute("aria-pressed", String(playing));
+    glyph.title = replayTitle({ playing, unheard: lit });
     glyph.setAttribute("aria-label", glyph.title);
   }
 
@@ -2158,11 +2177,17 @@
       const replay = document.createElement("button");
       replay.type = "button";
       replay.className = "replay";
-      replay.innerHTML = SPEAKER;
+      replay.innerHTML = SPEAKER + REPLAY_STOP;
       replay.dataset.row = String(index);
+      replay.dataset.seat = panel.name;
       drawReplay(replay);
+      // A toggle: on the row being said it stops it; on another it cuts off what is said, drops
+      // those waiting, and plays this one.
       replay.addEventListener("click", () => {
         audio();
+        const playing = playback.current?.seat === panel.name ? playback.current.index : null;
+        clearSpeech();
+        if (replayAction({ playing, index }) === "stop") return;
         if (playback.unheard.size > 0) unheard([], heardOf(playback.unheard, index));
         saySpoken(panel.name, index);
       });
