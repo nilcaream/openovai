@@ -671,10 +671,29 @@ describe("the script", () => {
   });
 
   // The typing hold: a key that leaves text in the box tells the server, at most once a beat; one
-  // that empties the box tells nothing, since it returns first.
+  // that empties the box tells nothing.
   it("tells the server a key went into the box, at most once a beat", () => {
-    assert.match(script, /box\.addEventListener\("input", \(\) => \{\s*if \(box\.value === ""\) return;/);
-    assert.match(script, /if \(typingBeat\(beat, now\)\) \{\s*beat = now;\s*call\(`\/sessions\/\$\{encodeURIComponent\(name\)\}\/typing`, \{ method: "POST" \}\)/);
+    assert.match(script, /box\.addEventListener\("input", \(\) => \{\s*if \(box\.value !== ""\) typed\(\);\s*\}\);/);
+    assert.match(script, /const typed = \(\) => \{\s*const now = Date\.now\(\);\s*if \(typingBeat\(beat, now\)\) \{\s*beat = now;\s*call\(`\/sessions\/\$\{encodeURIComponent\(name\)\}\/typing`, \{ method: "POST" \}\)/);
+  });
+
+  // Speaking holds a turn as typing does: every draw of the voice parts while a dictation goes
+  // tells the same beat, so a turn about to begin waits for the User's words.
+  it("tells the typing hold the User is speaking while a dictation goes", () => {
+    assert.match(script, /drawVoice\(panel\);\s*if \(dictation\.phase !== "idle"\) panel\.typed\(\);/);
+  });
+
+  // Voice mode never talks over the User: a summary that lands while the User speaks is left
+  // unheard and lit, one cut off by the microphone is too, and the next line says how many.
+  it("leaves a spoken summary unheard while the User speaks, and says how many with the next line", () => {
+    assert.match(script, /if \(listening\(\{ phase: dictation\.phase, sending: sending\.timer !== null \}\)\) unheard\(\[index\]\);\s*else saySpoken\(seat, index\);/);
+    assert.match(script, /\/\/ mode is saying stops[^\n]*\n\s*stopForDictation\(\);/, "the microphone's press marks what it cuts off");
+    assert.match(script, /const cut = \[playback\.current, \.\.\.playback\.queue\]\.filter\(\(one\) => one !== null && one\.seat === state\.leader\)\.map\(\(one\) => one\.index\);\s*clearSpeech\(\);\s*if \(cut\.length > 0\) unheard\(cut\);/);
+    assert.match(script, /const missed = leads && state\.speech\?\.on === true \? playback\.unheard\.size : 0;\s*if \(missed > 0\) unheard\(\[\], \[\]\);/);
+    assert.match(script, /body: JSON\.stringify\(\{ text, \.\.\.\(dictated \? \{ voice: true \} : \{\}\), \.\.\.\(missed > 0 \? \{ unheard: missed \} : \{\}\) \}\)/);
+    assert.match(script, /if \(playback\.unheard\.size > 0\) unheard\(\[\], heardOf\(playback\.unheard, index\)\);\s*saySpoken\(panel\.name, index\);/, "a replay hears it");
+    assert.match(script, /if \(state\.speech\?\.on !== true && playback\.unheard\.size > 0\) unheard\(\[\], \[\]\);/, "voice mode off forgets them");
+    assert.match(source, /\.msg \.replay:hover, \.msg \.replay\.unheard \{ color: var\(--accent\); \}/);
   });
 
   // Enter sends and the box grows: the page is never run here, so the wiring is read as text —

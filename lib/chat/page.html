@@ -364,7 +364,7 @@
   @keyframes voice-pulse { 50% { opacity: .35; } }
   /* a row with a spoken summary: a speaker glyph in its label row plays it again */
   .msg .replay { border: 0; background: none; padding: 0 2px; margin-left: 4px; color: var(--fg-faint); cursor: pointer; vertical-align: middle; }
-  .msg .replay:hover { color: var(--accent); }
+  .msg .replay:hover, .msg .replay.unheard { color: var(--accent); }
   .msg .replay svg { width: 12px; height: 12px; display: block; }
   .pills .voice-pill.speaking { color: var(--accent); border-color: var(--accent); cursor: pointer; }
   /* the Leader's box while it records or turns speech into text: greyed and read-only, with no
@@ -393,7 +393,7 @@
 
   import { answerOf, dialogOf } from "./dialog.mjs";
   import { stampOf } from "./clock.mjs";
-  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, voiceButton, speakerButton, speechLine, dictationSwitch, voiceOf, voicesOf, stepVoice, escapeAction, SEND_AFTER, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, versionTitle, windowStart, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
+  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, voiceButton, speakerButton, listening, heardOf, speechLine, dictationSwitch, voiceOf, voicesOf, stepVoice, escapeAction, SEND_AFTER, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, versionTitle, windowStart, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
   import { html as markdownOf, row as rowOf, talks, unseen } from "./render.mjs";
   import { refTo, references } from "./refs.mjs";
 
@@ -1204,15 +1204,18 @@
       gear.before(speaker);
     }
     // When the server was last told a key went in, for the typing hold: a key that changes what is
-    // in the box is told, at most once a beat, and nothing else is.
+    // in the box is told, at most once a beat, and so is a dictation going (voicePanels): a turn
+    // about to begin waits for the User's words, spoken as typed.
     let beat = null;
-    box.addEventListener("input", () => {
-      if (box.value === "") return;
+    const typed = () => {
       const now = Date.now();
       if (typingBeat(beat, now)) {
         beat = now;
         call(`/sessions/${encodeURIComponent(name)}/typing`, { method: "POST" }).catch(() => {});
       }
+    };
+    box.addEventListener("input", () => {
+      if (box.value !== "") typed();
     });
     // What is typed goes to the server as text and nothing else: the server knows it came from
     // this page by the cookie on the call, and frames it as the User's own words.
@@ -1226,10 +1229,13 @@
       autosize();
       const dictated = spoken.dictated;
       spoken.dictated = false;
+      // In voice mode the Leader's line says how many of its spoken summaries went unheard, once.
+      const missed = leads && state.speech?.on === true ? playback.unheard.size : 0;
+      if (missed > 0) unheard([], []);
       call(`/sessions/${encodeURIComponent(name)}/message`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(dictated ? { text, voice: true } : { text }),
+        body: JSON.stringify({ text, ...(dictated ? { voice: true } : {}), ...(missed > 0 ? { unheard: missed } : {}) }),
       }).catch(() => {});
     });
 
@@ -1258,7 +1264,7 @@
     // them), `quiet` whether the comms switch hid the messages when the window was last settled,
     // and `crowded` whether rows came or went since, so the window may hold more than it should.
     // `leave` puts the draft back in a box that shows an earlier prompt.
-    return { name, leads, section, nameLine, info, word, fitPlaceholder, facts, composer, stop, voice, speaker, voicePill, spoken, rows, cards, jump, unread, tail, doing, tip, standing, stood: null, box, leave, view, keep, shown: 0, from: 0, quiet: false, crowded: false, drawn: new Map(), loading: false, last: null, lines: new Map(), bubbles: new Map(), waiting: new Map() };
+    return { name, leads, section, nameLine, info, word, fitPlaceholder, facts, composer, stop, voice, speaker, voicePill, spoken, rows, cards, jump, unread, tail, doing, tip, standing, stood: null, box, typed, leave, view, keep, shown: 0, from: 0, quiet: false, crowded: false, drawn: new Map(), loading: false, last: null, lines: new Map(), bubbles: new Map(), waiting: new Map() };
   }
 
   // When a row was written, in the reader's own zone (clock.mjs), and the clock alone where the
@@ -1429,7 +1435,11 @@
   }
 
   function voicePanels() {
-    for (const panel of sections.values()) if (panel.voice !== null) drawVoice(panel);
+    for (const panel of sections.values()) {
+      if (panel.voice === null) continue;
+      drawVoice(panel);
+      if (dictation.phase !== "idle") panel.typed();
+    }
   }
 
   function voiceSaid(text, why) {
@@ -1492,9 +1502,12 @@
   // with a spoken summary that lands while the page is open is queued, and each is fetched and
   // played one sentence at a time (GET /speech/<seat>/<row>/<n>, speech.mjs) with Web Audio, the
   // next sentence fetched while one plays. `current` is the summary being said, `{ seat, index,
-  // abort }`; `played` the rows already queued once, so a row told again is not said twice.
+  // abort }`; `played` the rows already queued once, so a row told again is not said twice;
+  // `unheard` the rows whose summary was not played since the User was speaking when it came, or
+  // was cut off when the User started to: their glyphs are lit, and the next line sent says how
+  // many there are, so the Leader's next answer covers them.
   const TAB = crypto.randomUUID();
-  const playback = { queue: [], current: null, context: null, source: null, lastEscape: null, played: new Set(), sample: null };
+  const playback = { queue: [], current: null, context: null, source: null, lastEscape: null, played: new Set(), sample: null, unheard: new Set() };
 
   const plays = () => state.speech?.on === true && state.speech.state === "ready" && state.speech.tab === TAB;
 
@@ -1619,18 +1632,42 @@
     skipSpeech();
   }
 
-  // A row the server told: one of the Leader's with a spoken summary is said, once.
+  // A row the server told: one of the Leader's with a spoken summary is said, once — never over
+  // the User speaking (listening), when it is left unheard, for the glyph to play on demand.
   function rowArrived({ seat, index, row }) {
     if (seat !== state.leader || typeof row?.spoken !== "string" || !plays()) return;
     const key = `${seat}/${index}`;
     if (playback.played.has(key)) return;
     playback.played.add(key);
-    saySpoken(seat, index);
+    if (listening({ phase: dictation.phase, sending: sending.timer !== null })) unheard([index]);
+    else saySpoken(seat, index);
+  }
+
+  // The rows whose summary the User has not heard: more of them, or what a click left
+  // (`replaced`); every Leader row's glyph is drawn again from it.
+  function unheard(more, replaced = playback.unheard) {
+    playback.unheard = new Set([...replaced, ...more]);
+    for (const glyph of document.querySelectorAll(".msg .replay[data-row]")) drawReplay(glyph);
+  }
+
+  function drawReplay(glyph) {
+    const lit = playback.unheard.has(Number(glyph.dataset.row));
+    glyph.classList.toggle("unheard", lit);
+    glyph.title = lit ? "Not played: you were speaking. Play it" : "Play the spoken summary again";
+    glyph.setAttribute("aria-label", glyph.title);
+  }
+
+  // Starting a dictation stops what is said: the summary cut off and those waiting are unheard.
+  function stopForDictation() {
+    const cut = [playback.current, ...playback.queue].filter((one) => one !== null && one.seat === state.leader).map((one) => one.index);
+    clearSpeech();
+    if (cut.length > 0) unheard(cut);
   }
 
   // Voice mode as the server now holds it: off stops what is said here, and with no tab playing,
-  // this one claims it.
+  // this one claims it. Off, what went unheard is forgotten: the User reads the panel from then on.
   function speechChanged() {
+    if (state.speech?.on !== true && playback.unheard.size > 0) unheard([], []);
     if (state.speech?.on !== true || state.speech.state !== "ready" || state.speech.tab !== TAB) clearSpeech();
     if (state.speech?.on === true && state.speech.tab === null) call(`/speech/claim?tab=${TAB}`, { method: "POST" }).catch(() => {});
   }
@@ -1832,7 +1869,7 @@
     if (dictation.phase !== "idle") return;
     // Starting: the microphone is asked for, and nothing else starts until it answers. What voice
     // mode is saying stops, so it never reaches the microphone, and this tab plays from now on.
-    clearSpeech();
+    stopForDictation();
     keepUnsent();
     if (state.speech?.on === true && state.speech.tab !== TAB) call(`/speech/claim?tab=${TAB}`, { method: "POST" }).catch(() => {});
     dictation.phase = "starting";
@@ -2121,11 +2158,12 @@
       const replay = document.createElement("button");
       replay.type = "button";
       replay.className = "replay";
-      replay.title = "Play the spoken summary again";
-      replay.setAttribute("aria-label", replay.title);
       replay.innerHTML = SPEAKER;
+      replay.dataset.row = String(index);
+      drawReplay(replay);
       replay.addEventListener("click", () => {
         audio();
+        if (playback.unheard.size > 0) unheard([], heardOf(playback.unheard, index));
         saySpoken(panel.name, index);
       });
       who.append(replay);

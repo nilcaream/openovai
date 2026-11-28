@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { VOICES } from "../lib/chat/speech.mjs";
 
-import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, voiceButton, voiceKey, voiceLine, speakerButton, speechLine, dictationSwitch, DICTATION_SIZE, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, SPEAKER_OFF_TITLE, SEND_AFTER, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
+import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, voiceButton, voiceKey, voiceLine, speakerButton, speechLine, dictationSwitch, DICTATION_SIZE, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, SPEAKER_OFF_TITLE, SEND_AFTER, listening, heardOf, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
 import { localAt, refTo, references } from "../lib/chat/refs.mjs";
 
 const LEADER = "Leader";
@@ -1138,6 +1138,21 @@ describe("voice mode on the page", () => {
     assert.equal(escapeAction({ playing: true, lastEscape: 10_000, now: 10_001 + ESC_AGAIN }), "skip", "too late for a second: a skip of its own");
     assert.equal(escapeAction({ lastEscape: 10_000, now: 10_500 }), null, "nothing said, nothing to do");
     assert.equal(SEND_AFTER, 1000);
+  });
+
+  // Voice mode never talks over the User: from the microphone's press to the end of "Sending…".
+  it("counts the User as speaking from the microphone's press until the dictated line goes", () => {
+    for (const phase of ["starting", "recording", "working"]) assert.equal(listening({ phase, sending: false }), true, phase);
+    assert.equal(listening({ phase: "idle", sending: true }), true, "the second of Sending…");
+    assert.equal(listening({ phase: "idle", sending: false }), false);
+  });
+
+  it("hears every unheard summary with a replay as new as all of them, and only the one replayed when older", () => {
+    assert.deepEqual([...heardOf(new Set([4, 7, 9]), 9)], []);
+    assert.deepEqual([...heardOf(new Set([4, 7]), 12)], [], "a newer summary says where things stand");
+    assert.deepEqual([...heardOf(new Set([4, 7, 9]), 7)], [4, 9]);
+    assert.deepEqual([...heardOf(new Set([4, 9]), 2)], [4, 9], "one never unheard changes nothing");
+    assert.deepEqual([...heardOf(new Set(), 3)], []);
   });
 
   it("gives Esc to the settings sheet before anything else while it is down", () => {

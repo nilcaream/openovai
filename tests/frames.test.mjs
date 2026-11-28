@@ -88,6 +88,16 @@ describe("the three frames", () => {
     assert.equal(queue.text, '<queue>\n  <user voice="true" at="11:05">push it</user>\n</queue>');
   });
 
+  // In voice mode, how many of the Leader's latest spoken summaries the page left unheard: a
+  // whole number above 0 marks the line, anything else does not, and the queue's marks follow it.
+  it("marks a line sent after spoken summaries the User did not hear with how many", () => {
+    assert.equal(userFrame("go on", [], { unheard: 2 }).text, '<user unheard="2">go on</user>');
+    assert.equal(userFrame("go on", [], { voice: true, unheard: 1 }).text, '<user voice="true" unheard="1">go on</user>');
+    for (const unheard of [0, -1, 1.5, "2", null]) assert.equal(userFrame("go on", [], { unheard }).text, "<user>go on</user>", String(unheard));
+    const queue = queueFrame([{ frame: userFrame("go on", [], { unheard: 3 }), at: new Date(2026, 10, 24, 9, 30, 0).getTime() }], { speak: true });
+    assert.equal(queue.text, '<queue>\n  <user unheard="3" at="09:30" speak="true">go on</user>\n</queue>');
+  });
+
   it("marks every frame of a turn composed in voice mode, and none otherwise", () => {
     const at = new Date(2026, 10, 22, 17, 40, 0).getTime();
     const items = [

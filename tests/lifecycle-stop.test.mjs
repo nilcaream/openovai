@@ -1030,6 +1030,31 @@ describe("openovai.json changed while the server runs", () => {
     }
   });
 
+  // The page left the Leader's latest spoken summaries unheard, since the User was speaking when
+  // they came: the User's next line to the Leader says how many, in voice mode only.
+  it("tells the Leader how many spoken summaries went unheard, with the User's line, in voice mode only", async () => {
+    chat.voiceInstall = () => new Promise(() => {});
+    chat.speechInstall = () => new Promise(() => {});
+    const sent = async (body) => {
+      const before = queuesHeardIn(leader.log).length;
+      assert.equal((await page("POST", `/sessions/${LEADER}/message`, body)).status, 200);
+      return waitFor(() => queuesHeardIn(leader.log).slice(before).find((queue) => queue.includes(`>${body.text}</user>`)) ?? null);
+    };
+    try {
+      await tool(leader.secret, "settings", { change: { "voice.on": true, "voice.speak": true } });
+      assert.match(await sent({ text: "what now", voice: true, unheard: 2 }), /<user voice="true" unheard="2" at="\d\d:\d\d" speak="true">what now<\/user>/);
+      assert.match(await sent({ text: "and this", unheard: "2" }), /<user at="\d\d:\d\d" speak="true">and this<\/user>/, "only a whole number");
+      await tool(leader.secret, "settings", { change: { "voice.speak": false } });
+      assert.match(await sent({ text: "off now", unheard: 1 }), /<user at="\d\d:\d\d">off now<\/user>/, "and only in voice mode");
+    } finally {
+      await tool(leader.secret, "settings", { change: { "voice.on": null, "voice.speak": null } });
+      delete chat.voiceInstall;
+      delete chat.speechInstall;
+      voice.reset();
+      speech.reset();
+    }
+  });
+
   // The voice buttons in the settings sheet: the page writes voice.speakVoice, only one of the
   // voices speech.mjs offers, and the speech state says which is set. The sample waits for voice
   // mode to be ready.
