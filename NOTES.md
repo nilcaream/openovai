@@ -70,6 +70,11 @@ Leader's line says the same.
 **A wake-up comes on its minute.** The Leader's `wake` used to fire at the server's next
 once-a-minute check, up to 59 seconds after the time it was set for; it now fires at that time.
 
+**The guide says how to use an output style.** Claude Code's `outputStyle` works for every
+session on the page from its next turn when written into `.claude/settings.local.json` or
+`.claude/settings.json`; the guide names what each style changes here and why admin mode cannot
+set one.
+
 ## 0.28.0
 
 **This version pins Claude Code 2.1.329, where the last pinned 2.1.323.** Two of its changes show
