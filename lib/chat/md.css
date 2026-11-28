@@ -9,6 +9,7 @@
   --to: #fde8e8; --to-line: #f0bcbc;
   --typed: #fdf0dc; --typed-line: #f0d3a0;
   --pending: #f0f3f6;
+  --raised: #eef1f5; --raised-line: #c9d1d9; --shadow: rgba(31, 35, 40, .14);
   --code-bg: rgba(127, 127, 127, .1);
   --raw-fg: #000000; --raw-bg: #ffffff;
   --hl-keyword: #cf222e; --hl-title: #8250df; --hl-literal: #0550ae; --hl-string: #0a3069;
@@ -31,6 +32,7 @@
   --to: #3a2226; --to-line: #6b3a42;
   --typed: #3a2e1c; --typed-line: #6b5230;
   --pending: #22272e;
+  --raised: #262e3a; --raised-line: #3b4554; --shadow: rgba(0, 0, 0, .55);
   --code-bg: rgba(127, 127, 127, .2);
   --raw-fg: #ffffff; --raw-bg: #000000;
   --hl-keyword: #ff7b72; --hl-title: #d2a8ff; --hl-literal: #79c0ff; --hl-string: #a5d6ff;

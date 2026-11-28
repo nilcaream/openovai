@@ -109,13 +109,16 @@
   /* the settings sheet: it slides down from under the Leader's head over the rows, the panel's
      full width and as tall as what it holds, scrolling inside past about half the panel. The clip
      is where it slides from, so it comes out from under the head; out of the flow, so the rows and
-     the box under it never move. Hidden once it is up, so a Tab never lands in it */
+     the box under it never move. Hidden once it is up, so a Tab never lands in it. The clip leaves
+     room below the sheet for its shadow and lets a press there through to the rows */
   .panel.leads { position: relative; }
-  .sheet-clip { position: absolute; left: 0; right: 0; top: 0; max-height: 55%; display: flex; flex-direction: column; overflow: hidden; z-index: 5; visibility: hidden; pointer-events: none; transition: visibility 0s .15s; }
-  .sheet-clip.open { visibility: visible; pointer-events: auto; transition: none; }
-  /* the groups side by side while the panel is wide, one under another while it is narrow */
-  .sheet { flex: 0 1 auto; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 8px 14px 10px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--panel-2); transform: translateY(-100%); transition: transform .15s ease-out; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: start; gap: 4px 20px; }
-  .sheet-clip.open .sheet { transform: none; }
+  .sheet-clip { position: absolute; left: 0; right: 0; top: 0; max-height: 55%; padding-bottom: 18px; display: flex; flex-direction: column; overflow: hidden; z-index: 5; visibility: hidden; pointer-events: none; transition: visibility 0s .15s; }
+  .sheet-clip.open { visibility: visible; transition: none; }
+  /* a layer over the rows in both themes: its own raised ground (a step lighter than the rows in
+     dark), a clear edge, and a soft shadow under its bottom edge. The groups side by side while
+     the panel is wide, one under another while it is narrow */
+  .sheet { flex: 0 1 auto; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 8px 14px 14px; border: 1px solid var(--raised-line); border-radius: var(--radius); background: var(--raised); box-shadow: 0 10px 16px -8px var(--shadow); transform: translateY(-100%); transition: transform .15s ease-out; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: start; gap: 4px 20px; }
+  .sheet-clip.open .sheet { transform: none; pointer-events: auto; }
   @media (prefers-reduced-motion: reduce) {
     .sheet, .sheet-clip { transition: none; }
   }
@@ -123,10 +126,10 @@
   .sheet .group { min-width: 0; padding: 4px 0 6px; }
   .sheet .group h3 { margin: 0 0 2px; font: 600 .72rem var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--fg-faint); }
   .sheet .group:not(:has(> .opt:not([hidden]))) { display: none; }
-  /* a row: its icon, its name over one plain line of what it does, and at the right its switch
-     or what its press does; the whole row takes the click */
+  /* a row: its icon, its name over one plain line of what it does, and at the right its switch;
+     the whole row takes the click, and its ground lights under the pointer */
   .sheet .opt { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; width: 100%; padding: 5px 6px; margin: 0 -6px; box-sizing: content-box; border: 0; border-radius: 6px; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
-  .sheet .opt:hover { background: var(--line); }
+  .sheet .opt:hover { background: color-mix(in srgb, var(--fg) 8%, var(--raised)); }
   .sheet .opt[hidden] { display: none; }
   .sheet .opt:disabled, .sheet .opt.static { cursor: default; }
   .sheet .opt:disabled:hover, .sheet .opt.static:hover { background: none; }
@@ -141,22 +144,19 @@
   .sheet .opt .what b { font-weight: 600; font-size: .85rem; }
   .sheet .opt .what span { font-size: .76rem; color: var(--fg-dim); line-height: 1.3; }
   /* a switch: a small track with its knob, the link colour while on */
-  .sheet .switch { width: 26px; height: 14px; border-radius: 999px; background: var(--line); position: relative; flex: 0 0 auto; }
+  .sheet .switch { width: 26px; height: 14px; border-radius: 999px; background: var(--raised-line); position: relative; flex: 0 0 auto; }
   .sheet .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--fg-faint); transition: left .12s; }
   .sheet .opt.on .switch { background: var(--accent); }
-  .sheet .opt.on .switch::after { left: 14px; background: var(--panel-2); }
+  .sheet .opt.on .switch::after { left: 14px; background: var(--raised); }
   /* the voice picker: a line of two two-way toggles, the side set lit, and under it the voice's
      name between its two steps */
   .sheet .opt .what .voices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
   .sheet .voices button { font: .74rem var(--sans); padding: 1px 7px; border: 0; background: none; color: var(--fg-dim); cursor: pointer; }
   .sheet .voices button:hover { color: var(--fg); }
-  .sheet .voices .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
-  .sheet .voices .seg button.on { color: var(--accent); background: var(--line); }
+  .sheet .voices .seg { display: inline-flex; border: 1px solid var(--raised-line); border-radius: 999px; overflow: hidden; }
+  .sheet .voices .seg button.on { color: var(--accent); background: color-mix(in srgb, var(--fg) 8%, var(--raised)); }
   .sheet .voices .by { font-size: .95rem; line-height: 1; padding: 0 5px; }
-  .sheet .voices .named { min-width: 5.5em; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--accent); }
-  /* what a button's press does, in a pill */
-  .sheet .press { font: .74rem var(--mono); color: var(--fg-dim); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
-  .sheet .opt:hover .press { color: var(--fg); }
+  .sheet .voices .named { min-width: 5.5em; padding: 1px 8px; border: 1px solid var(--raised-line); border-radius: 999px; color: var(--accent); }
   /* the pill that takes the reader to the newest row, in the look of the Leader's pill (.divider
      span) and a click: on a Worker's panel it sticks to the rows' bottom edge at the right, on the
      Leader's it stands at the right of the pill row */
@@ -483,10 +483,9 @@
     try { return localStorage.getItem(COMMS.key) !== "hidden"; } catch (error) { return true; }
   }
   // A row of the settings sheet: a button with its icon, its name over one plain line of what it
-  // does, and at its right `control` — the switch, or the pill saying what a press does. A switch's
-  // row is lit while on (switched), and says so to a screen reader.
+  // does, and at its right `control`: the switch, or nothing for a row that is a button and nothing
+  // more. A switch's row is lit while on (switched), and says so to a screen reader.
   const SWITCH = '<span class="switch"></span>';
-  const PRESS = (word) => `<span class="press">${word}</span>`;
   function sheetRow(icon, name, what, control) {
     const button = document.createElement("button");
     button.type = "button";
@@ -527,8 +526,8 @@
   // close every Worker.
   const POWER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>';
   const RELOAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>';
-  function serverButton(icon, label, route, ask, name, what, word) {
-    const button = sheetRow(icon, name, what, PRESS(word));
+  function serverButton(icon, label, route, ask, name, what) {
+    const button = sheetRow(icon, name, what, "");
     button.setAttribute("aria-label", label);
     button.title = label;
     button.addEventListener("click", async () => {
@@ -765,8 +764,8 @@
           version: document.createElement("span"),
           quota: document.createElement("span"),
           auto: { leader: autoSwitch("leader"), workers: autoSwitch("workers") },
-          restart: serverButton(POWER, RESTART_TITLE, "/restart", () => RESTART_ASK, "Restart", "Every Worker is closed", "Restart"),
-          reload: serverButton(RELOAD, RELOAD_TITLE, "/reload", null, "Reload", "Skills and plugins, in every session", "Reload"),
+          restart: serverButton(POWER, RESTART_TITLE, "/restart", () => RESTART_ASK, "Restart", "Stop and start the server; every Worker is closed"),
+          reload: serverButton(RELOAD, RELOAD_TITLE, "/reload", null, "Reload", "Skills and plugins, in every session"),
           voiceMode: null,
           voices: null,
           dictation: null,

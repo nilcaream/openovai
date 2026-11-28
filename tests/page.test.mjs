@@ -486,11 +486,12 @@ describe("the rules", () => {
     assert.equal(rules.filter((rule) => /\.dock\b/.test(rule.selector)).length, 0, "no dock: the pill is in the rows' flow");
   });
 
-  // Nothing on the page casts a shadow, not the pill. The stop glyph's ring is the box's own
-  // ground drawn round it, not a shadow.
-  it("cast no shadow anywhere on the page", () => {
+  // Nothing on the page casts a shadow, not the pill, but the settings sheet, a layer over the rows
+  // that floats on a soft one under its bottom edge. The stop glyph's ring is the box's own ground
+  // drawn round it, not a shadow.
+  it("cast no shadow anywhere on the page but the settings sheet's", () => {
     const shadows = rules.filter((rule) => rule.declarations["box-shadow"] !== undefined).map((rule) => `${rule.selector} { box-shadow: ${rule.declarations["box-shadow"]} }`);
-    assert.deepEqual(shadows, [".composer .stop { box-shadow: 0 0 0 2px var(--bg) }", ".composer .voice { box-shadow: 0 0 0 2px var(--bg) }"]);
+    assert.deepEqual(shadows, [".sheet { box-shadow: 0 10px 16px -8px var(--shadow) }", ".composer .stop { box-shadow: 0 0 0 2px var(--bg) }", ".composer .voice { box-shadow: 0 0 0 2px var(--bg) }"]);
   });
 
   // A Worker's jump pill sticks to the bottom edge of the rows it belongs to, at their right, not to
@@ -812,6 +813,10 @@ describe("the script", () => {
     assert.equal(declared(".sheet-clip").visibility, "hidden");
     assert.equal(declared(".sheet-clip.open").visibility, "visible");
     assert.equal(declared(".sheet")["overflow-y"], "auto");
+    assert.equal(declared(".sheet").background, "var(--raised)", "its own raised ground, a layer over the rows in both themes");
+    assert.equal(declared(".sheet").border, "1px solid var(--raised-line)");
+    assert.equal(declared(".sheet-clip")["padding-bottom"], "18px", "room for the shadow under its bottom edge");
+    assert.equal(declared(".sheet-clip.open .sheet")["pointer-events"], "auto", "and a press in that room reaches the rows");
     assert.equal(declared(".sheet").transform, "translateY(-100%)");
     assert.equal(declared(".sheet").transition, "transform .15s ease-out");
     assert.equal(declared(".sheet")["grid-template-columns"], "repeat(auto-fit, minmax(160px, 1fr))", "columns while wide, one while narrow");
@@ -1411,7 +1416,10 @@ describe("the script", () => {
   // server once and nothing more. A restart hidden is not drawn: a row is displayed by the
   // class, so the hidden attribute needs a rule of its own.
   it("updates on a click on the red version, and draws a reload and a restart in the settings sheet; the two that park the room ask first", () => {
-    assert.match(script, /restart: serverButton\(POWER, RESTART_TITLE, "\/restart", \(\) => RESTART_ASK, "Restart", "[^"]+", "Restart"\),\s*reload: serverButton\(RELOAD, RELOAD_TITLE, "\/reload", null, "Reload", "[^"]+", "Reload"\),/);
+    assert.match(script, /restart: serverButton\(POWER, RESTART_TITLE, "\/restart", \(\) => RESTART_ASK, "Restart", "[^"]+"\),\s*reload: serverButton\(RELOAD, RELOAD_TITLE, "\/reload", null, "Reload", "[^"]+"\),/);
+    assert.match(script, /const button = sheetRow\(icon, name, what, ""\);/, "no pill: the whole row is the button");
+    assert.equal(rules.find((rule) => rule.selector === ".sheet .opt")?.declarations.cursor, "pointer");
+    assert.equal(rules.find((rule) => rule.selector === ".sheet .opt:hover")?.declarations.background, "color-mix(in srgb, var(--fg) 8%, var(--raised))", "its ground lights under the pointer");
     const made = script.slice(script.indexOf("function serverButton("), script.indexOf("function commsSwitch(rows)"));
     assert.match(made, /button\.addEventListener\("click", async \(\) => \{\s*if \(ask !== null && !confirm\(ask\(\)\)\) return;\s*await call\(route, \{ method: "POST" \}\)\.catch\(\(\) => null\);\s*\}\);/);
     assert.match(script, /facts\.version\.addEventListener\("click", async \(\) => \{\s*if \(state\.release === null \|\| !state\.restartable \|\| !confirm\(updateAsk\(state\.release\)\)\) return;\s*await call\("\/update", \{ method: "POST" \}\)\.catch\(\(\) => null\);\s*\}\);/);
