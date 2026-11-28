@@ -55,7 +55,9 @@ is made on this machine; nothing goes to a cloud service.
 - In voice mode the Leader ends each answer meant for the person with a spoken summary: one to four
   short sentences, what happened and what it needs, any question included. The page reads it aloud
   and never shows it; the rest of the answer is on the panel as always.
-- A row with a spoken summary has a small speaker glyph beside its name: a click plays it again.
+- A row with a spoken summary has a speaker button beside its name, a toggle: a click plays the
+  summary again, cutting off whatever is being said and dropping the summaries waiting. While a
+  row's summary is said, its button shows a stop square, and a click on it stops it.
 - A summary is said sentence by sentence, and the pill says "Speaking…" meanwhile. Esc skips the
   summary being said; a second Esc within two seconds, or a click on the pill, stops every summary
   waiting.

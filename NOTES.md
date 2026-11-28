@@ -28,7 +28,9 @@ dictation is off there is no microphone button, and the install stays on disk.
 Voice mode switch in the settings sheet, turn voice mode on and off (`voice.speak`); it needs
 dictation on, and the speaker is away while that is off. In voice mode each answer of the Leader's ends in a spoken summary of one to
 four short sentences, which the page reads aloud and never shows; a row that has one carries a
-small speaker glyph that plays it again. Esc skips the summary being said, a second Esc stops them
+speaker button, in the look of the head's, that plays it again: it cuts off whatever is being said
+and drops the summaries waiting, and while its own summary is said it shows a stop square, a click
+on which stops it. Esc skips the summary being said, a second Esc stops them
 all, and starting a dictation stops it too. The speech is made on this machine by Kokoro-82M, English only, in
 the voice picked under the Voice mode switch: US or UK, female or male, and a step through the 28
 voices by name, each heard at once in a short sample (`voice.speakVoice`, `af_heart` unless
