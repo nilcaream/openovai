@@ -40,7 +40,7 @@ function standIn({ ready = { ready: true } } = {}) {
     child.stderr = new PassThrough();
     child.kill = () => child.emit("exit", null, "SIGTERM");
     started.push({ command, args });
-    setImmediate(() => child.stdout.write(`${JSON.stringify(ready)}\n`));
+    if (ready !== null) setImmediate(() => child.stdout.write(`${JSON.stringify(ready)}\n`));
     let buffered = "";
     child.stdin.on("data", (chunk) => {
       buffered += chunk;
@@ -268,6 +268,22 @@ describe("the speech process", () => {
     assert.equal(started.length, 1, "one process");
     assert.equal(fs.readFileSync(onDisk, "utf8"), "made before");
     assert.equal(fs.readdirSync(path.dirname(onDisk)).length, 28);
+  });
+
+  // A process that never says it is ready: the fill's first sample is made for ever.
+  it("plays a sample on disk at once, not behind the one the fill is making", async () => {
+    installed();
+    const onDisk = speech.sampleFile("bf_emma", env);
+    fs.mkdirSync(path.dirname(onDisk), { recursive: true });
+    fs.writeFileSync(onDisk, "made before");
+    const { spawner, started, voices } = standIn({ ready: null });
+    speech.sync({ on: true, speaks: "bf_emma", env });
+    speech.fill({ env, spawner });
+    let played = null;
+    speech.sample({ env, spawner }).then((wav) => { played = wav; });
+    for (let wait = 0; wait < 50 && played === null; wait += 1) await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(String(played), "made before");
+    assert.deepEqual([started.length, voices.length], [1, 0], "the fill's process is up and has made nothing");
   });
 
   it("makes no more samples once voice mode is turned off", async () => {
