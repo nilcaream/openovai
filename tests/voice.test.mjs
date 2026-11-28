@@ -279,7 +279,7 @@ describe("the state the button is drawn from", () => {
     };
     try {
       voice.sync({ on: false, language: "en", env, install });
-      assert.deepEqual(voice.state(), { on: false, state: "off", detail: "", language: "en" });
+      assert.deepEqual(voice.state(), { on: false, state: "off", detail: "", language: "en", installed: false });
       voice.sync({ on: true, language: "de", env, install });
       voice.sync({ on: true, language: "de", env, install });
       assert.equal(installs, 0, "the setting on starts no install");
@@ -296,6 +296,7 @@ describe("the state the button is drawn from", () => {
       assert.deepEqual(voice.state(), { on: true, state: "ready", detail: "", language: "de" });
       voice.sync({ on: false, language: "de", env, install });
       assert.equal(voice.state().state, "off");
+      assert.equal(voice.state().installed, true, "off keeps the install, and says it is there");
       assert.deepEqual(heard.map((one) => one.state), ["uninstalled", "installing", "installing", "ready", "off"]);
       assert.equal(heard[1].detail, "Voice 1/4: runtime...", "no starting text: straight to the first step");
     } finally {

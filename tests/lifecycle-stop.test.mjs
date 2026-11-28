@@ -950,6 +950,35 @@ describe("openovai.json changed while the server runs", () => {
     assert.deepEqual(settingsIn({ voice: { on: "yes", language: "klingon", speak: 1, speakVoice: "af_nobody" } }).voice, { on: false, language: "en", speak: false, speakVoice: "af_heart" }, "a hand-written value of the wrong kind reads as the default");
   });
 
+  // Dictation is the settings sheet's switch too: the page writes voice.on, and voice mode, which
+  // needs it, follows at once. No install starts until the microphone's first click.
+  it("switches voice input from the page, and voice mode with it", async () => {
+    chat.voiceInstall = () => new Promise(() => {});
+    chat.speechInstall = () => new Promise(() => {});
+    const post = (body) => page("POST", "/voice/switch", body);
+    try {
+      assert.equal((await post({ on: "yes" })).status, 400);
+      assert.equal((await fetch(`${url}/voice/switch`, { method: "POST", body: JSON.stringify({ on: true }) })).status, 401, "not from a page not signed in");
+      await page("POST", "/speech/switch", { on: true, tab: "tab-1" });
+      assert.equal(voiceModeOn(chat.config), false);
+      const answered = await post({ on: true });
+      assert.equal(answered.status, 200);
+      assert.equal(settingsIn(chat.config).voice.on, true);
+      assert.deepEqual(JSON.parse(answered.body), { on: true, state: "uninstalled", detail: "", language: "en" }, "nothing installs until the microphone is clicked");
+      assert.equal(speech.state().on, true, "voice mode follows at once");
+      const off = JSON.parse((await post({ on: false })).body);
+      assert.deepEqual([off.on, off.state], [false, "off"]);
+      assert.equal(settingsIn(chat.config).voice.on, false);
+      assert.equal(speech.state().on, false, "and goes with it");
+    } finally {
+      await tool(leader.secret, "settings", { change: { "voice.on": null, "voice.speak": null } });
+      delete chat.voiceInstall;
+      delete chat.speechInstall;
+      voice.reset();
+      speech.reset();
+    }
+  });
+
   // Voice mode is the speaker button's: the page writes voice.speak, the tab that turned it on
   // plays, and it is on only while voice input is too.
   it("switches voice mode from the page, which plays in the tab that switched it, and only with voice on", async () => {

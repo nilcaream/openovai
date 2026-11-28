@@ -117,13 +117,13 @@
   /* a layer over the rows in both themes: its own raised ground (a step lighter than the rows in
      dark), a clear edge, and a soft shadow under its bottom edge. The groups side by side while
      the panel is wide, one under another while it is narrow */
-  .sheet { flex: 0 1 auto; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 8px 14px 14px; border: 1px solid var(--raised-line); border-radius: var(--radius); background: var(--raised); box-shadow: 0 10px 16px -8px var(--shadow); transform: translateY(-100%); transition: transform .15s ease-out; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: start; gap: 4px 20px; }
+  .sheet { flex: 0 1 auto; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 8px 14px 14px; border: 1px solid var(--raised-line); border-radius: var(--radius); background: var(--raised); box-shadow: 0 10px 16px -8px var(--shadow); transform: translateY(-100%); transition: transform .15s ease-out; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 20px; }
   .sheet-clip.open .sheet { transform: none; pointer-events: auto; }
   @media (prefers-reduced-motion: reduce) {
     .sheet, .sheet-clip { transition: none; }
   }
   /* a group: its name small and dim, then its rows */
-  .sheet .group { min-width: 0; padding: 4px 0 6px; }
+  .sheet .group { flex: 1 1 160px; min-width: 0; padding: 4px 0 6px; }
   .sheet .group h3 { margin: 0 0 2px; font: 600 .72rem var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--fg-faint); }
   .sheet .group:not(:has(> .opt:not([hidden]))) { display: none; }
   /* a row: its icon, its name over one plain line of what it does, and at the right its switch;
@@ -131,8 +131,8 @@
   .sheet .opt { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; width: 100%; padding: 5px 6px; margin: 0 -6px; box-sizing: content-box; border: 0; border-radius: 6px; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
   .sheet .opt:hover { background: color-mix(in srgb, var(--fg) 8%, var(--raised)); }
   .sheet .opt[hidden] { display: none; }
-  .sheet .opt:disabled, .sheet .opt.static { cursor: default; }
-  .sheet .opt:disabled:hover, .sheet .opt.static:hover { background: none; }
+  .sheet .opt:disabled { cursor: default; }
+  .sheet .opt:disabled:hover { background: none; }
   .sheet .opt:disabled > * { opacity: .5; }
   .sheet .opt .ico { color: var(--fg-dim); display: flex; }
   .sheet .opt .ico svg { width: 16px; height: 16px; display: block; }
@@ -148,15 +148,23 @@
   .sheet .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--fg-faint); transition: left .12s; }
   .sheet .opt.on .switch { background: var(--accent); }
   .sheet .opt.on .switch::after { left: 14px; background: var(--raised); }
-  /* the voice picker: a line of two two-way toggles, the side set lit, and under it the voice's
-     name between its two steps */
-  .sheet .opt .what .voices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
-  .sheet .voices button { font: .74rem var(--sans); padding: 1px 7px; border: 0; background: none; color: var(--fg-dim); cursor: pointer; }
-  .sheet .voices button:hover { color: var(--fg); }
-  .sheet .voices .seg { display: inline-flex; border: 1px solid var(--raised-line); border-radius: 999px; overflow: hidden; }
+  /* the Voice group takes a wider column than the others, for voice mode's picker */
+  .sheet .group[data-group="voice"] { flex: 2 1 260px; }
+  /* a line under a row, read-only, in the row's text column */
+  .sheet .note { margin: -3px 0 4px 28px; font-size: .76rem; color: var(--fg-faint); line-height: 1.3; }
+  .sheet .note[hidden] { display: none; }
+  /* voice mode's picker, under its row in the text column, two lines at most: the two two-way
+     toggles side by side, the side set lit, and under them the voice's name between its two steps,
+     as wide as the toggles */
+  .sheet .voices { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 300px; margin: 2px 0 6px 28px; }
+  .sheet .voices[hidden] { display: none; }
+  .sheet .voices .seg, .sheet .voices .stepper { display: flex; border: 1px solid var(--raised-line); border-radius: 999px; overflow: hidden; }
+  .sheet .voices .stepper { grid-column: 1 / -1; }
+  .sheet .voices button { flex: 1 1 0; min-width: 0; font: .8rem var(--sans); padding: 3px 8px; border: 0; background: none; color: var(--fg-dim); cursor: pointer; }
+  .sheet .voices button:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 8%, var(--raised)); }
   .sheet .voices .seg button.on { color: var(--accent); background: color-mix(in srgb, var(--fg) 8%, var(--raised)); }
-  .sheet .voices .by { font-size: .95rem; line-height: 1; padding: 0 5px; }
-  .sheet .voices .named { min-width: 5.5em; padding: 1px 8px; border: 1px solid var(--raised-line); border-radius: 999px; color: var(--accent); }
+  .sheet .voices .by { flex: 0 0 auto; font-size: 1rem; line-height: 1; padding: 2px 12px; }
+  .sheet .voices .named { flex: 1 1 auto; color: var(--accent); font-weight: 600; }
   /* the pill that takes the reader to the newest row, in the look of the Leader's pill (.divider
      span) and a click: on a Worker's panel it sticks to the rows' bottom edge at the right, on the
      Leader's it stands at the right of the pill row */
@@ -386,7 +394,7 @@
 
   import { answerOf, dialogOf } from "./dialog.mjs";
   import { stampOf } from "./clock.mjs";
-  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, voiceButton, speakerButton, speechLine, dictationLine, voiceOf, voicesOf, stepVoice, escapeAction, SEND_AFTER, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, versionTitle, windowStart, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
+  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, voiceButton, speakerButton, speechLine, dictationLine, dictationSwitch, voiceOf, voicesOf, stepVoice, escapeAction, SEND_AFTER, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, versionTitle, windowStart, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
   import { html as markdownOf, row as rowOf, talks, unseen } from "./render.mjs";
   import { refTo, references } from "./refs.mjs";
 
@@ -541,7 +549,6 @@
   // anywhere outside it and the gear slides it up again. `settings.slide(false)` is how Esc does.
   const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
   const settings = { open: false, slide: () => {} };
-  const WAVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>';
   function settingsSheet(section, headLine, gear, groups) {
     const clip = document.createElement("div");
     clip.className = "sheet-clip";
@@ -552,6 +559,7 @@
     for (const [name, ...items] of groups) {
       const group = document.createElement("div");
       group.className = "group";
+      group.dataset.group = name.toLowerCase();
       const heading = document.createElement("h3");
       heading.textContent = name;
       group.append(heading, ...items);
@@ -769,6 +777,7 @@
           voiceMode: null,
           voices: null,
           dictation: null,
+          listens: null,
         }
       : null;
     if (facts !== null) {
@@ -806,18 +815,26 @@
       themeToggle.setAttribute("aria-label", "Light or dark");
       themeToggle.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
       applyTheme(document.documentElement.dataset.theme);
-      facts.voiceMode = sheetRow(SPEAKER, "Voice mode", "Hear each answer's summary", SWITCH);
+      // The Voice group: dictation on and off, its line saying what turning it on means
+      // (dictationSwitch), the language it listens for under it, read-only; then voice mode,
+      // which needs dictation, and its picker.
+      facts.dictation = sheetRow(MICROPHONE, "Dictation", "", SWITCH);
+      facts.dictation.setAttribute("aria-label", "Dictation");
+      facts.dictation.addEventListener("click", () => switchVoice(state.voice?.on !== true));
+      facts.listens = document.createElement("div");
+      facts.listens.className = "note";
+      facts.voiceMode = sheetRow(SPEAKER, "Voice mode", "", SWITCH);
       facts.voiceMode.setAttribute("aria-label", "Voice mode");
       facts.voiceMode.addEventListener("click", () => switchSpeech(state.speech?.on !== true));
-      // While voice mode is on, the voice it speaks in: two toggles, US or UK and female or male,
-      // then the voice's name between a step back and a step on through the voices of that pair,
-      // round. A toggle goes to its pair's first voice; each change sets the voice and says the
-      // sample in it (pickVoice); a press on the name says it again.
+      // While voice mode is on, the voice it speaks in, under its row: two toggles, US or UK and
+      // female or male, then the voice's name between a step back and a step on through the voices
+      // of that pair, round. A toggle goes to its pair's first voice; each change sets the voice and
+      // says the sample in it (pickVoice); a press on the name says it again.
       facts.voices = document.createElement("div");
-      facts.voices.className = "opt static";
-      facts.voices.innerHTML = `<span class="ico">${WAVE}</span><span class="what"><b>Voice</b><span class="voices"><span class="seg"></span><span class="seg"></span></span><span class="voices"></span></span>`;
+      facts.voices.className = "voices";
+      facts.voices.innerHTML = '<span class="seg"></span><span class="seg"></span><span class="stepper"></span>';
       const [accents, sexes] = facts.voices.querySelectorAll(".seg");
-      const stepper = facts.voices.querySelectorAll(".voices")[1];
+      const stepper = facts.voices.querySelector(".stepper");
       const press = (into, word, data, title = "") => {
         const button = document.createElement("button");
         button.type = "button";
@@ -842,13 +859,10 @@
       }
       for (const by of facts.voices.querySelectorAll("[data-by]")) by.addEventListener("click", () => pickVoice(stepVoice(voiceNow(), Number(by.dataset.by))));
       facts.voices.querySelector(".named").addEventListener("click", () => sayVoice(++voicePick.ticket));
-      facts.dictation = document.createElement("div");
-      facts.dictation.className = "opt static";
-      facts.dictation.innerHTML = `<span class="ico">${MICROPHONE}</span><span class="what"><b>Dictation</b><span></span></span>`;
       settingsSheet(section, headLine, gear, [
         ["Look", themeToggle],
         ["Notifications", notifySwitch(CARD), notifySwitch(REPLY)],
-        ["Voice", facts.voiceMode, facts.voices, facts.dictation],
+        ["Voice", facts.dictation, facts.listens, facts.voiceMode, facts.voices],
         ["Sessions", facts.auto.leader, facts.auto.workers],
         ["Server", facts.reload, facts.restart],
       ]);
@@ -1355,16 +1369,25 @@
     panel.voice.setAttribute("aria-label", look.look === "cancel" ? "Cancel the dictation" : "Dictate");
     panel.voice.classList.toggle("cancel", look.look === "cancel");
     const speaks = speakerButton(state.voice, state.speech);
-    panel.speaker.hidden = !speaks.shown;
+    // On the head the speaker goes with the microphone; the sheet keeps its switch, greyed, with why.
+    panel.speaker.hidden = !speaks.shown || state.voice?.on !== true;
     panel.speaker.disabled = speaks.disabled;
     panel.speaker.title = speaks.title;
     panel.speaker.classList.toggle("on", speaks.on);
     panel.speaker.setAttribute("aria-pressed", String(speaks.on));
-    // The sheet's Voice group says the same, the dictation line read-only.
+    // The sheet's Voice group says the same: dictation's switch and the language under it, and
+    // voice mode's switch, greyed with why while dictation is off.
+    const listens = dictationSwitch(state.voice);
+    panel.facts.dictation.hidden = listens === null;
+    panel.facts.dictation.querySelector(".what span").textContent = listens?.what ?? "";
+    switched(panel.facts.dictation, listens?.on === true);
+    panel.facts.listens.hidden = listens === null;
+    panel.facts.listens.textContent = dictationLine(state.voice) ?? "";
     const sheetMode = panel.facts.voiceMode;
     sheetMode.hidden = !speaks.shown;
     sheetMode.disabled = speaks.disabled;
     sheetMode.title = speaks.title;
+    sheetMode.querySelector(".what span").textContent = speaks.disabled ? "Needs dictation, above" : "Hear each answer's summary";
     switched(sheetMode, speaks.on);
     panel.facts.voices.hidden = !speaks.on;
     const now = voiceOf(voiceNow());
@@ -1374,9 +1397,6 @@
       toggle.setAttribute("aria-pressed", String(set));
     }
     panel.facts.voices.querySelector(".named").textContent = now.name;
-    const listens = dictationLine(state.voice);
-    panel.facts.dictation.hidden = listens === null;
-    panel.facts.dictation.querySelector(".what span").textContent = listens ?? "";
     const line = voiceLine({ voice: state.voice, phase: dictation.phase, elapsed: Date.now() - dictation.started, said: dictation.said }) ?? speechLine({ speech: state.speech, playing: playback.current !== null });
     panel.voicePill.classList.toggle("speaking", line?.look === "speaking");
     panel.voicePill.classList.toggle("show", line !== null);
@@ -1484,6 +1504,11 @@
     if (on) audio();
     else clearSpeech();
     call("/speech/switch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ on, tab: TAB }) }).catch(() => {});
+  }
+
+  // The settings sheet's Dictation switch: voice input on or off for every tab; off keeps an install.
+  function switchVoice(on) {
+    call("/voice/switch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ on }) }).catch(() => {});
   }
 
   // The settings sheet's voice picker: the voice set for every tab, and, once voice mode is ready,

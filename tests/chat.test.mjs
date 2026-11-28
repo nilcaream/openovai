@@ -729,7 +729,7 @@ describe("what the chat serves", () => {
   // recording is refused — empty or cut first, too long before any of it is kept. A silent one
   // never reaches Whisper, which would make up text for it: the page is told nothing was heard.
   it("takes no recording while voice input is off, none that is empty, cut or too long, and answers a silent one with nothing heard", async () => {
-    assert.deepEqual(JSON.parse((await page("GET", "/sessions")).body).voice, { on: false, state: "off", detail: "", language: "en" });
+    assert.deepEqual(JSON.parse((await page("GET", "/sessions")).body).voice, { on: false, state: "off", detail: "", language: "en", installed: false });
     // The last stretch is answered line by line, progress first: what came of it is the last line.
     const send = (bytes, query = "") =>
       fetch(`${url}/voice${query}`, { method: "POST", headers: { cookie: signedIn(), origin: url, "content-type": "application/octet-stream" }, body: bytes }).then(async (answered) => ({

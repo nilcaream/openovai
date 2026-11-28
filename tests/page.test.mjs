@@ -775,7 +775,7 @@ describe("the script", () => {
     assert.match(script, /tools\.append\(commsSwitch\(rows\), statusSwitch\(standing\), gear\);/);
     assert.match(script, /gear\.before\(speaker\);/, "the speaker before the gear, out of the composer");
     assert.doesNotMatch(script, /controls\.append\(speaker\)/);
-    assert.match(script, /settingsSheet\(section, headLine, gear, \[\s*\["Look", themeToggle\],\s*\["Notifications", notifySwitch\(CARD\), notifySwitch\(REPLY\)\],\s*\["Voice", facts\.voiceMode, facts\.voices, facts\.dictation\],\s*\["Sessions", facts\.auto\.leader, facts\.auto\.workers\],\s*\["Server", facts\.reload, facts\.restart\],\s*\]\);/);
+    assert.match(script, /settingsSheet\(section, headLine, gear, \[\s*\["Look", themeToggle\],\s*\["Notifications", notifySwitch\(CARD\), notifySwitch\(REPLY\)\],\s*\["Voice", facts\.dictation, facts\.listens, facts\.voiceMode, facts\.voices\],\s*\["Sessions", facts\.auto\.leader, facts\.auto\.workers\],\s*\["Server", facts\.reload, facts\.restart\],\s*\]\);/);
     assert.match(script, /button\.innerHTML = `<span class="ico">\$\{icon\}<\/span><span class="what"><b>\$\{name\}<\/b><span>\$\{what\}<\/span><\/span>\$\{control\}`;/, "icon, name, what it does, the control");
     assert.match(script, /function switched\(button, on\) \{\s*button\.classList\.toggle\("on", on\);\s*button\.setAttribute\("aria-checked", String\(on\)\);/, "a switch says its state to a screen reader too");
     assert.match(script, /const ALERT = '<svg[^']*<circle cx="12" cy="12" r="9\.5"\/><path d="M12 7\.5v5\.5M12 16\.5h\.01"\/>/, "an exclamation mark in a circle");
@@ -798,6 +798,23 @@ describe("the script", () => {
     assert.match(script, /if \(ticket !== voicePick\.ticket\) return;/, "only the newest press plays");
     assert.doesNotMatch(source, /<select/, "no dropdown");
     assert.equal(rules.find((rule) => rule.selector === ".sheet .voices .seg button.on")?.declarations.color, "var(--accent)");
+    const declared = (selector) => rules.find((rule) => rule.selector === selector && rule.media === null)?.declarations;
+    assert.equal(declared(".sheet .voices")["grid-template-columns"], "1fr 1fr", "the two toggles side by side on one line");
+    assert.equal(declared(".sheet .voices .stepper")["grid-column"], "1 / -1", "the name and its steps the picker's width, on a second");
+    assert.equal(declared(".sheet .voices[hidden]").display, "none");
+  });
+
+  // Dictation is a switch of the sheet's own, before voice mode, which needs it: its line says what
+  // turning it on means, the language is a read-only line under it, and while it is off voice
+  // mode's switch is greyed with why and the head's microphone and speaker are away.
+  it("switches dictation from the sheet, the language read-only under it, and greys voice mode while it is off", () => {
+    assert.match(script, /facts\.dictation = sheetRow\(MICROPHONE, "Dictation", "", SWITCH\);/);
+    assert.match(script, /facts\.dictation\.addEventListener\("click", \(\) => switchVoice\(state\.voice\?\.on !== true\)\);/);
+    assert.match(script, /call\("\/voice\/switch", \{ method: "POST", headers: \{ "content-type": "application\/json" \}, body: JSON\.stringify\(\{ on \}\) \}\)/);
+    assert.match(script, /panel\.facts\.dictation\.querySelector\("\.what span"\)\.textContent = listens\?\.what \?\? "";\s*switched\(panel\.facts\.dictation, listens\?\.on === true\);/);
+    assert.match(script, /panel\.facts\.listens\.textContent = dictationLine\(state\.voice\) \?\? "";/);
+    assert.match(script, /sheetMode\.querySelector\("\.what span"\)\.textContent = speaks\.disabled \? "Needs dictation, above" : "Hear each answer's summary";/);
+    assert.match(script, /panel\.speaker\.hidden = !speaks\.shown \|\| state\.voice\?\.on !== true;/, "the head's speaker goes with the microphone");
   });
 
   // The sheet slides down from under the head over the rows, never pushing them: out of the flow,
@@ -819,7 +836,9 @@ describe("the script", () => {
     assert.equal(declared(".sheet-clip.open .sheet")["pointer-events"], "auto", "and a press in that room reaches the rows");
     assert.equal(declared(".sheet").transform, "translateY(-100%)");
     assert.equal(declared(".sheet").transition, "transform .15s ease-out");
-    assert.equal(declared(".sheet")["grid-template-columns"], "repeat(auto-fit, minmax(160px, 1fr))", "columns while wide, one while narrow");
+    assert.equal(declared(".sheet")["flex-wrap"], "wrap", "columns while wide, one while narrow");
+    assert.equal(declared(".sheet .group").flex, "1 1 160px");
+    assert.equal(declared('.sheet .group[data-group="voice"]').flex, "2 1 260px", "the Voice column wider, for the picker");
     assert.equal(declared(".sheet-clip.open .sheet").transform, "none");
     assert.equal(declared(".sheet, .sheet-clip", "(prefers-reduced-motion: reduce)")?.transition, "none");
     assert.match(script, /gear\.addEventListener\("click", \(\) => settings\.slide\(!settings\.open\)\);/);
