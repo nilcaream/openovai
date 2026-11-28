@@ -135,14 +135,15 @@ describe("the rules", () => {
   });
 
   // Every word on a head is pinned and the head clips at its right edge: the context is never the
-  // part that goes, whatever the width. The theme toggle is pushed to that edge.
-  it("pin every word of a head, clip the head at its edge, and push the theme toggle to it", () => {
+  // part that goes, whatever the width. The Leader's buttons are pushed to that edge.
+  it("pin every word of a head, clip the head at its edge, and push the Leader's buttons to it", () => {
     const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
     assert.equal(declared(".phead").overflow, "hidden");
     assert.equal(declared(".phead")["white-space"], "nowrap");
     for (const part of [".phead .info", ".phead .state", ".phead .version, .phead .quota"]) assert.equal(declared(part).flex, "0 0 auto", part);
     assert.equal(declared(".phead .info")["text-overflow"], undefined, "the model and the context are shown whole or clipped, never cut to a fragment");
-    assert.equal(declared(".phead .theme")["margin-left"], "auto");
+    assert.equal(declared(".phead .notify.push")["margin-left"], "auto");
+    assert.match(script, /const comms = commsSwitch\(rows\);\s*comms\.classList\.add\("push"\);/, "the first of them pushed, the rest beside it");
   });
 
   // The stop glyph is out of the flow, over the box at its right edge: the box and the room for
@@ -753,28 +754,53 @@ describe("the script", () => {
   // asked at load would be a page that asks on every visit. And the switch lights only once the
   // browser has granted: the click waits for the prompt, and a refusal, a dismissal, an earlier
   // refusal or a browser without notifications leaves the switch off, in storage too.
-  it("keeps the two switches on the Leader's head, off by default, in storage, asks the browser only from a switch turned on, and lights only once granted", () => {
-    assert.match(script, /headLine\.append\(themeToggle\);\s*headLine\.append\(notifySwitch\(CARD\), notifySwitch\(REPLY\)\);/);
-    assert.match(script, /\[CARD\]: \{ key: "openovai-notify-action", label: "Action-needed notifications", icons: ALERT \+ ALERT_SLASHED, on: "Notifying when someone requires your action while this page is not visible — click to stop", off: "Not notifying when someone requires your action — click to start" \},/);
-    assert.match(script, /\[REPLY\]: \{ key: "openovai-notify-turn", label: "End-of-turn notifications", icons: BELL \+ BELL_SLASHED, on: "Notifying when the Leader finishes a turn while this page is not visible — click to stop", off: "Not notifying when the Leader finishes a turn — click to start" \},/);
+  it("keeps the two switches in the settings sheet, off by default, in storage, asks the browser only from a switch turned on, and lights only once granted", () => {
+    assert.match(script, /\["Notifications", notifySwitch\(CARD\), notifySwitch\(REPLY\)\],/);
+    assert.match(script, /\[CARD\]: \{ key: "openovai-notify-action", label: "Action-needed notifications", icon: ALERT, name: "Action needed", what: "[^"]+", on: "Notifying when someone requires your action while this page is not visible — click to stop", off: "Not notifying when someone requires your action — click to start" \},/);
+    assert.match(script, /\[REPLY\]: \{ key: "openovai-notify-turn", label: "End-of-turn notifications", icon: BELL, name: "End of turn", what: "[^"]+", on: "Notifying when the Leader finishes a turn while this page is not visible — click to stop", off: "Not notifying when the Leader finishes a turn — click to start" \},/);
     assert.match(script, /function notifyOn\(kind\) \{\s*try \{ return localStorage\.getItem\(NOTIFY\[kind\]\.key\) === "on"; \} catch \(error\) \{ return false; \}/, "off until the store says on, and off when there is no store");
     assert.match(script, /button\.addEventListener\("click", async \(\) => \{\s*let on = !notifyOn\(kind\);\s*if \(on && "Notification" in window && Notification\.permission === "default"\) await Notification\.requestPermission\(\);\s*if \(on && \(!\("Notification" in window\) \|\| Notification\.permission !== "granted"\)\) on = false;\s*try \{ localStorage\.setItem\(NOTIFY\[kind\]\.key, on \? "on" : "off"\); \} catch \(error\) \{\}\s*show\(\);/, "the click waits for the prompt and stays off unless the browser granted");
     assert.equal(script.match(/requestPermission/g).length, 1, "the browser is asked from the switch and nowhere else");
-    assert.match(script, /button\.classList\.toggle\("on", on\);\s*button\.title = on \? NOTIFY\[kind\]\.on : NOTIFY\[kind\]\.off;/, "the tooltip says which way the switch is");
+    assert.match(script, /switched\(button, on\);\s*button\.title = on \? NOTIFY\[kind\]\.on : NOTIFY\[kind\]\.off;/, "the tooltip says which way the switch is");
   });
 
-  // Each switch is an icon button in the theme toggle's style — no word, an aria-label for the
-  // name, 15px stroke icons — lit while on, and the same icon with a slash across it while off:
-  // both drawings are in the DOM and the switch's state picks the one drawn, as the theme does
-  // with the sun and the moon.
-  it("draws each switch as an icon button in the theme toggle's style, lit while on and slashed while off", () => {
-    assert.match(script, /button\.className = "notify";\s*button\.setAttribute\("aria-label", NOTIFY\[kind\]\.label\);\s*button\.innerHTML = NOTIFY\[kind\]\.icons;/, "an icon and a name, no word");
-    for (const [name, cls] of [["ALERT", "lit"], ["ALERT_SLASHED", "slashed"], ["BELL", "lit"], ["BELL_SLASHED", "slashed"]]) {
-      assert.match(script, new RegExp(`const ${name} = '<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">`), `${name} is a stroke icon under the ${cls} class`);
-    }
+  // The Leader's head keeps four buttons: the messages, the status, the speaker and the gear, last.
+  // The gear drops the settings sheet with everything else, grouped: a row each, its icon, its name
+  // over one plain line of what it does, and its switch or what its press does.
+  it("keeps four buttons on the Leader's head, the gear last, and puts the rest in the gear's sheet, grouped", () => {
+    assert.match(script, /headLine\.append\(comms, statusSwitch\(standing\), gear\);/);
+    assert.match(script, /headLine\.insertBefore\(speaker, gear\);/, "the speaker before the gear, out of the composer");
+    assert.doesNotMatch(script, /controls\.append\(speaker\)/);
+    assert.match(script, /settingsSheet\(section, headLine, gear, \[\s*\["Look", themeToggle\],\s*\["Notifications", notifySwitch\(CARD\), notifySwitch\(REPLY\)\],\s*\["Voice", facts\.voiceMode, facts\.dictation\],\s*\["Sessions", facts\.auto\.leader, facts\.auto\.workers\],\s*\["Server", facts\.reload, facts\.restart\],\s*\]\);/);
+    assert.match(script, /button\.innerHTML = `<span class="ico">\$\{icon\}<\/span><span class="what"><b>\$\{name\}<\/b><span>\$\{what\}<\/span><\/span>\$\{control\}`;/, "icon, name, what it does, the control");
+    assert.match(script, /function switched\(button, on\) \{\s*button\.classList\.toggle\("on", on\);\s*button\.setAttribute\("aria-checked", String\(on\)\);/, "a switch says its state to a screen reader too");
     assert.match(script, /const ALERT = '<svg[^']*<circle cx="12" cy="12" r="9\.5"\/><path d="M12 7\.5v5\.5M12 16\.5h\.01"\/>/, "an exclamation mark in a circle");
-    assert.match(script, /const ALERT_SLASHED = '<svg[^']*M3 3l18 18"\/>/, "the same, with a slash across it");
-    assert.match(script, /const BELL_SLASHED = '<svg[^']*M1 1l22 22"\/>/, "the bell, with a slash across it");
+    assert.equal(rules.find((rule) => rule.selector === ".sheet .opt.on .switch")?.declarations.background, "var(--accent)", "a switch on is lit");
+    assert.equal(rules.find((rule) => rule.selector === ".sheet .group:not(:has(> .opt:not([hidden])))")?.declarations.display, "none", "a group with nothing shown is not drawn");
+  });
+
+  // The sheet slides down from under the head over the rows, never pushing them: out of the flow,
+  // the panel's full width, as tall as what it holds and scrolling inside past about half the
+  // panel; fast, and with less motion asked for it just appears. The gear, Esc, or a press outside
+  // it and the gear slides it up; hidden once up, so Tab never lands in it.
+  it("slides the settings sheet over the rows from under the head, and up again on the gear, Esc or a press outside", () => {
+    const declared = (selector, media = null) => rules.find((rule) => rule.selector === selector && rule.media === media)?.declarations;
+    assert.equal(declared(".sheet-clip").position, "absolute");
+    assert.equal(declared(".sheet-clip").left, "0");
+    assert.equal(declared(".sheet-clip").right, "0");
+    assert.equal(declared(".sheet-clip")["max-height"], "55%");
+    assert.equal(declared(".sheet-clip").visibility, "hidden");
+    assert.equal(declared(".sheet-clip.open").visibility, "visible");
+    assert.equal(declared(".sheet")["overflow-y"], "auto");
+    assert.equal(declared(".sheet").transform, "translateY(-100%)");
+    assert.equal(declared(".sheet").transition, "transform .15s ease-out");
+    assert.equal(declared(".sheet")["grid-template-columns"], "repeat(auto-fit, minmax(190px, 1fr))", "columns while wide, one while narrow");
+    assert.equal(declared(".sheet-clip.open .sheet").transform, "none");
+    assert.equal(declared(".sheet, .sheet-clip", "(prefers-reduced-motion: reduce)")?.transition, "none");
+    assert.match(script, /gear\.addEventListener\("click", \(\) => settings\.slide\(!settings\.open\)\);/);
+    assert.match(script, /if \(settings\.open && !sheet\.contains\(event\.target\) && !gear\.contains\(event\.target\)\) settings\.slide\(false\);/);
+    assert.match(script, /sheet: settings\.open,/, "Esc reads whether it is down");
+    assert.match(script, /if \(does === "sheet"\) settings\.slide\(false\);/);
     const notify = rules.find((rule) => rule.selector === ".phead .notify");
     assert.ok(notify !== undefined, "no rule for the switch");
     assert.equal(notify.declarations.cursor, "pointer");
@@ -788,13 +814,13 @@ describe("the script", () => {
     assert.equal(rules.find((rule) => rule.selector === ".phead .notify.on .slashed")?.declarations.display, "none", "the slashed icon is not drawn while on");
   });
 
-  // A third switch on the Leader's head, after the two: the messages between the Leader and the
+  // The first switch on the Leader's head: the messages between the Leader and the
   // Workers, and one Worker's to another, shown until the browser's storage says hidden — shown on
   // any other value and when there is no storage. The switch keeps a class on the Leader's rows and
   // the stylesheet hides by it, so a click redraws nothing; what the User typed to a Worker is
   // never among what it hides.
-  it("hides the messages between sessions on the Leader's panel from a third switch, shown by default, in storage", () => {
-    assert.match(script, /rows\.className = "rows";\s*(?:\/\/[^\n]*\n\s*)*const standing = leads \? document\.createElement\("div"\) : null;\s*if \(leads\) \{\s*standing\.className = "standing";\s*headLine\.append\(commsSwitch\(rows\), statusSwitch\(standing\), facts\.auto\.leader, facts\.auto\.workers, facts\.reload, facts\.restart\);/, "after the two switches, on the Leader's head only, with the status's switch, the two auto switches and the server's buttons after it");
+  it("hides the messages between sessions on the Leader's panel from a switch on its head, shown by default, in storage", () => {
+    assert.match(script, /rows\.className = "rows";\s*(?:\/\/[^\n]*\n\s*)*const standing = leads \? document\.createElement\("div"\) : null;[\s\S]{0,400}if \(leads\) \{\s*standing\.className = "standing";\s*const comms = commsSwitch\(rows\);/, "on the Leader's head only, first of its buttons");
     assert.match(script, /const COMMS = \{ key: "openovai-comms", label: "Messages between the Leader and Workers", on: "Showing messages between the Leader and Workers — click to hide them", off: "Hiding messages between the Leader and Workers — click to show them" \};/);
     assert.match(script, /function commsShown\(\) \{\s*try \{ return localStorage\.getItem\(COMMS\.key\) !== "hidden"; \} catch \(error\) \{ return true; \}/, "shown until the store says hidden, and shown when there is no store");
     assert.match(script, /button\.addEventListener\("click", \(\) => \{\s*try \{ localStorage\.setItem\(COMMS\.key, commsShown\(\) \? "hidden" : "shown"\); \} catch \(error\) \{\}\s*show\(\);/);
@@ -1316,7 +1342,7 @@ describe("the script", () => {
   // word and no connection word: a Worker's head has the state word, and a lost stream is the
   // Leader's bottom pill, red.
   it("draws the version and the quota line on the Leader's head, no state or connection word, and marks a lost stream on the pill", () => {
-    assert.match(script, /headLine\.append\(facts\.version, facts\.quota\);[\s\S]{0,600}headLine\.append\(themeToggle\);/);
+    assert.match(script, /headLine\.append\(facts\.version, facts\.quota\);[\s\S]{0,1200}headLine\.append\(comms, statusSwitch\(standing\), gear\);/);
     assert.match(script, /headLine\.append\(nameLine, info\);[\s\S]{0,400}else headLine\.append\(word\);/, "only a Worker's head has the state word");
     assert.doesNotMatch(script, /facts\.conn/);
     assert.match(script, /panel\.doing\.firstElementChild\.textContent = pillLine\(state, panel\.name\);[\s\S]{0,200}?panel\.doing\.classList\.toggle\("off", state\.connection !== CONNECTED\);/);
@@ -1324,28 +1350,27 @@ describe("the script", () => {
     assert.match(script, /document\.title = title\(state\);/);
   });
 
-  // Two more icon buttons last on the Leader's head, after the comms switch: auto mode for the
-  // Leader and for the Workers. A click only asks the server; the button is drawn from what the
-  // server said, on every draw, with a tooltip that says what it is in — nothing is stored in the
-  // browser and no panel shows a mode.
-  it("draws two auto-mode switches on the Leader's head from the server's state, a click asking the server and nothing more", () => {
-    assert.match(script, /headLine\.append\(commsSwitch\(rows\), statusSwitch\(standing\), facts\.auto\.leader, facts\.auto\.workers, facts\.reload, facts\.restart\);/);
+  // Two switches in the sheet's Sessions group: auto mode for the Leader and for the Workers. A
+  // click only asks the server; the switch is drawn from what the server said, on every draw, with
+  // a tooltip that says what it is in — nothing is stored in the browser and no panel shows a mode.
+  it("draws two auto-mode switches in the settings sheet from the server's state, a click asking the server and nothing more", () => {
+    assert.match(script, /\["Sessions", facts\.auto\.leader, facts\.auto\.workers\],/);
     assert.match(script, /auto: \{ leader: autoSwitch\("leader"\), workers: autoSwitch\("workers"\) \},/);
     assert.match(script, /call\("\/auto", \{ method: "POST", headers: \{ "content-type": "application\/json" \}, body: JSON\.stringify\(\{ who, on: !state\.auto\[who\] \}\) \}\)/);
-    assert.match(script, /for \(const \[who, button\] of Object\.entries\(panel\.facts\.auto\)\) \{\s*button\.classList\.toggle\("on", state\.auto\[who\]\);\s*button\.title = autoTitle\(who, state\.auto\[who\]\);\s*\}/);
+    assert.match(script, /for \(const \[who, button\] of Object\.entries\(panel\.facts\.auto\)\) \{\s*switched\(button, state\.auto\[who\]\);\s*button\.title = autoTitle\(who, state\.auto\[who\]\);\s*\}/);
     const made = script.slice(script.indexOf("function autoSwitch(who)"), script.indexOf("function commsSwitch(rows)"));
     assert.doesNotMatch(made, /localStorage|sessionStorage/, "the switches are the server's, kept in no browser");
-    assert.match(made, /button\.className = "notify";/, "drawn as the buttons beside them are, lit when on");
+    assert.match(made, /const button = sheetRow\([^\n]*, name, what, SWITCH\);/, "drawn as the sheet's other switches are, lit when on");
     assert.doesNotMatch(script, /facts\.auto\.(leader|workers)\.(title|textContent)\b/, "no word on the button but the tooltip drawn from the state");
   });
 
-  // The Leader's switch is one bolt at the head's stroke 2; the Workers' is three half-size bolts,
-  // one above two, at stroke 1.25, its slash at the same weight — lit and slashed alike.
+  // The Leader's switch is one bolt at stroke 2; the Workers' is three half-size bolts, one above
+  // two, at stroke 1.25.
   it("draws the Leader's auto switch as one bolt and the Workers' as three lighter ones", () => {
     assert.match(script, /const BOLT = '<path d="M13 2 4 14h7l-1 8 9-12h-7z"\/>';/);
     assert.match(script, /const BOLTS = '<path d="M12\.75 1\.5 8\.25 7\.5h3\.5l-\.5 4 4\.5-6h-3\.5zM6\.5 12 2 18h3\.5l-\.5 4 4\.5-6H6zM19 12l-4\.5 6H18l-\.5 4 4\.5-6h-3\.5z"\/>';/, "three bolts, one above two");
-    assert.match(script, /const AUTO_ICONS = \{ leader: \{ icon: BOLT, weight: 2 \}, workers: \{ icon: BOLTS, weight: 1\.25 \} \};/);
-    assert.match(script, /button\.innerHTML = `\$\{AUTO_SVG\}\$\{icon\}<\/svg>\$\{AUTO_SVG_SLASHED\}\$\{icon\}<path d="M1 1l22 22"\/><\/svg>`;\s*for \(const svg of button\.querySelectorAll\("svg"\)\) svg\.setAttribute\("stroke-width", weight\);/, "both drawings, the slash with them, at the icon's own weight");
+    assert.match(script, /leader: \{ icon: BOLT, weight: 2, name: "Leader's auto mode", what: "[^"]+" \},\s*workers: \{ icon: BOLTS, weight: 1\.25, name: "Workers' auto mode", what: "[^"]+" \},/);
+    assert.match(script, /sheetRow\(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="\$\{weight\}" stroke-linecap="round" stroke-linejoin="round">\$\{icon\}<\/svg>`, name, what, SWITCH\);/, "the icon at its own weight");
   });
 
   // Before the quota line, behind a dot, the version the server runs: a release, or the commit
@@ -1360,17 +1385,18 @@ describe("the script", () => {
     assert.equal(rules.find((rule) => rule.selector === ".phead .version.takes")?.declarations.cursor, "pointer");
   });
 
-  // The server's own controls: the red version, and the reload and the restart last on the
-  // Leader's head. The update and the restart act only where the server may be restarted from the
-  // page (not on port 0), and both ask first, since both park the room; a press asks the server
-  // once and nothing more. A restart hidden is not drawn: the head's buttons are displayed by the
+  // The server's own controls: the red version, and the reload and the restart in the settings
+  // sheet's Server group. The update and the restart act only where the server may be restarted
+  // from the page (not on port 0), and both ask first, since both park the room; a press asks the
+  // server once and nothing more. A restart hidden is not drawn: a row is displayed by the
   // class, so the hidden attribute needs a rule of its own.
-  it("updates on a click on the red version, and draws a reload and a restart on the Leader's head; the two that park the room ask first", () => {
-    assert.match(script, /restart: serverButton\(POWER, RESTART_TITLE, "\/restart", \(\) => RESTART_ASK\),\s*reload: serverButton\(RELOAD, RELOAD_TITLE, "\/reload", null\),/);
+  it("updates on a click on the red version, and draws a reload and a restart in the settings sheet; the two that park the room ask first", () => {
+    assert.match(script, /restart: serverButton\(POWER, RESTART_TITLE, "\/restart", \(\) => RESTART_ASK, "Restart", "[^"]+", "Restart"\),\s*reload: serverButton\(RELOAD, RELOAD_TITLE, "\/reload", null, "Reload", "[^"]+", "Reload"\),/);
     const made = script.slice(script.indexOf("function serverButton("), script.indexOf("function commsSwitch(rows)"));
     assert.match(made, /button\.addEventListener\("click", async \(\) => \{\s*if \(ask !== null && !confirm\(ask\(\)\)\) return;\s*await call\(route, \{ method: "POST" \}\)\.catch\(\(\) => null\);\s*\}\);/);
     assert.match(script, /facts\.version\.addEventListener\("click", async \(\) => \{\s*if \(state\.release === null \|\| !state\.restartable \|\| !confirm\(updateAsk\(state\.release\)\)\) return;\s*await call\("\/update", \{ method: "POST" \}\)\.catch\(\(\) => null\);\s*\}\);/);
-    assert.equal(rules.find((rule) => rule.selector === ".phead .notify[hidden]")?.declarations.display, "none");
+    assert.equal(rules.find((rule) => rule.selector === ".sheet .opt[hidden]")?.declarations.display, "none");
+    assert.equal(rules.find((rule) => rule.selector === ".phead .notify[hidden]")?.declarations.display, "none", "the speaker, before voice is known");
   });
 
   // A restart's patience out: the line is drawn again with nothing arriving, and a server still

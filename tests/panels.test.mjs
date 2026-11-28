@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, voiceButton, voiceKey, voiceLine, VOICE_OFF_TITLE, speakerButton, speechLine, escapeAction, SPEAKER_OFF_TITLE, SEND_AFTER, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
+import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, voiceButton, voiceKey, voiceLine, VOICE_OFF_TITLE, speakerButton, speechLine, dictationLine, escapeAction, SPEAKER_OFF_TITLE, SEND_AFTER, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
 import { localAt, refTo, references } from "../lib/chat/refs.mjs";
 
 const LEADER = "Leader";
@@ -1128,6 +1128,24 @@ describe("voice mode on the page", () => {
     assert.equal(escapeAction({ playing: true, lastEscape: 10_000, now: 10_001 + ESC_AGAIN }), "skip", "too late for a second: a skip of its own");
     assert.equal(escapeAction({ lastEscape: 10_000, now: 10_500 }), null, "nothing said, nothing to do");
     assert.equal(SEND_AFTER, 1000);
+  });
+
+  it("gives Esc to the settings sheet before anything else while it is down", () => {
+    assert.equal(escapeAction({ sheet: true, dictating: true, sending: true, playing: true }), "sheet");
+    assert.equal(escapeAction({ sheet: false, dictating: true }), "dictation");
+    assert.equal(escapeAction({ sheet: true }), "sheet", "with nothing else going");
+  });
+
+  it("says in one read-only line whether dictation is on and the language it listens for", () => {
+    assert.equal(dictationLine(null), null, "nothing before the server says");
+    assert.equal(dictationLine({ ...voiceOn, on: false, state: "off" }), "Off — ask the Leader to turn voice input on");
+    assert.equal(dictationLine(voiceOn), "English — ask the Leader to change it");
+    assert.equal(dictationLine({ ...voiceOn, language: "pl" }), "Polish — ask the Leader to change it", "the language by its English name");
+    assert.equal(dictationLine({ ...voiceOn, language: "" }), "English — ask the Leader to change it", "no language is English");
+    assert.equal(dictationLine({ ...voiceOn, language: "not a code!" }), "not a code! — ask the Leader to change it", "a code with no name as it is");
+    assert.equal(dictationLine({ ...voiceOn, state: "uninstalled" }), "English — ask the Leader to change it", "the install waits for the first press");
+    assert.equal(dictationLine({ ...voiceOn, state: "installing", detail: "1/4" }), "Being installed on this machine");
+    assert.equal(dictationLine({ ...voiceOn, state: "failed", detail: "no network" }), "Could not be installed — the voice pill retries");
   });
 });
 

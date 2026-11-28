@@ -85,17 +85,10 @@
   .phead .version.takes:hover { text-decoration: underline; }
   /* a usage reading more than a quarter of an hour old: the same words, a little nearer the head's ground */
   .phead .quota.old { color: color-mix(in srgb, var(--fg-dim) 70%, var(--panel-2)); }
-  /* the theme toggle, last on the Leader's head and pushed to its right edge: one icon button
-     showing the theme that is on; both icons are in the DOM and the theme picks the one drawn */
-  .phead .theme { margin-left: auto; align-self: center; flex: 0 0 auto; width: 22px; height: 22px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; color: var(--fg-dim); background: none; cursor: pointer; }
-  .phead .theme:hover { color: var(--fg); background: var(--line); }
-  .phead .theme svg { width: 15px; height: 15px; display: block; }
-  .phead .theme .moon { display: none; }
-  :root[data-theme="dark"] .phead .theme .sun { display: none; }
-  :root[data-theme="dark"] .phead .theme .moon { display: block; }
-  /* the two notification switches after the theme toggle, in its style: one icon button each, lit
+  /* the Leader's head buttons, pushed to its right edge from the first: one icon button each, lit
      while on, the same icon with a slash across it while off; both drawings are in the DOM and the
      switch's state picks the one drawn */
+  .phead .notify.push { margin-left: auto; }
   .phead .notify { margin-left: 4px; align-self: center; flex: 0 0 auto; width: 22px; height: 22px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; color: var(--fg-faint); background: none; cursor: pointer; }
   .phead .notify:hover { color: var(--fg); background: var(--line); }
   .phead .notify.on { color: var(--fg); }
@@ -103,8 +96,56 @@
   .phead .notify .lit { display: none; }
   .phead .notify.on .lit { display: block; }
   .phead .notify.on .slashed { display: none; }
-  /* the server's stop-and-start button, on an instance on port 0 */
+  /* the speaker, while voice input is off: there but greyed; lit in the link colour while voice
+     mode is on */
   .phead .notify[hidden] { display: none; }
+  .phead .notify:disabled { opacity: .45; cursor: default; }
+  .phead .notify:disabled:hover { color: var(--fg-faint); background: none; }
+  .phead .notify.speaker.on { color: var(--accent); }
+  /* the gear, last: lit while its sheet is down */
+  .phead .notify.gear[aria-expanded="true"] { color: var(--fg); background: var(--line); }
+  /* the settings sheet: it slides down from under the Leader's head over the rows, the panel's
+     full width and as tall as what it holds, scrolling inside past about half the panel. The clip
+     is where it slides from, so it comes out from under the head; out of the flow, so the rows and
+     the box under it never move. Hidden once it is up, so a Tab never lands in it */
+  .panel.leads { position: relative; }
+  .sheet-clip { position: absolute; left: 0; right: 0; top: 0; max-height: 55%; display: flex; flex-direction: column; overflow: hidden; z-index: 5; visibility: hidden; pointer-events: none; transition: visibility 0s .15s; }
+  .sheet-clip.open { visibility: visible; pointer-events: auto; transition: none; }
+  /* the groups side by side while the panel is wide, one under another while it is narrow */
+  .sheet { flex: 0 1 auto; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 8px 14px 10px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--panel-2); transform: translateY(-100%); transition: transform .15s ease-out; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); align-items: start; gap: 4px 20px; }
+  .sheet-clip.open .sheet { transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet, .sheet-clip { transition: none; }
+  }
+  /* a group: its name small and dim, then its rows */
+  .sheet .group { min-width: 0; padding: 4px 0 6px; }
+  .sheet .group h3 { margin: 0 0 2px; font: 600 .72rem var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--fg-faint); }
+  .sheet .group:not(:has(> .opt:not([hidden]))) { display: none; }
+  /* a row: its icon, its name over one plain line of what it does, and at the right its switch
+     or what its press does; the whole row takes the click */
+  .sheet .opt { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; width: 100%; padding: 5px 6px; margin: 0 -6px; box-sizing: content-box; border: 0; border-radius: 6px; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+  .sheet .opt:hover { background: var(--line); }
+  .sheet .opt[hidden] { display: none; }
+  .sheet .opt:disabled, .sheet .opt.static { cursor: default; }
+  .sheet .opt:disabled:hover, .sheet .opt.static:hover { background: none; }
+  .sheet .opt:disabled > * { opacity: .5; }
+  .sheet .opt .ico { color: var(--fg-dim); display: flex; }
+  .sheet .opt .ico svg { width: 16px; height: 16px; display: block; }
+  /* the theme's row shows the theme that is on; both icons are in the DOM and the theme picks one */
+  .sheet .opt .ico svg.moon { display: none; }
+  :root[data-theme="dark"] .sheet .opt .ico svg.sun { display: none; }
+  :root[data-theme="dark"] .sheet .opt .ico svg.moon { display: block; }
+  .sheet .opt .what { display: flex; flex-direction: column; min-width: 0; white-space: normal; }
+  .sheet .opt .what b { font-weight: 600; font-size: .85rem; }
+  .sheet .opt .what span { font-size: .76rem; color: var(--fg-dim); line-height: 1.3; }
+  /* a switch: a small track with its knob, the link colour while on */
+  .sheet .switch { width: 26px; height: 14px; border-radius: 999px; background: var(--line); position: relative; flex: 0 0 auto; }
+  .sheet .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--fg-faint); transition: left .12s; }
+  .sheet .opt.on .switch { background: var(--accent); }
+  .sheet .opt.on .switch::after { left: 14px; background: var(--panel-2); }
+  /* what a button's press does, in a pill */
+  .sheet .press { font: .74rem var(--mono); color: var(--fg-dim); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+  .sheet .opt:hover .press { color: var(--fg); }
   /* the pill that takes the reader to the newest row, in the look of the Leader's pill (.divider
      span) and a click: on a Worker's panel it sticks to the rows' bottom edge at the right, on the
      Leader's it stands at the right of the pill row */
@@ -303,8 +344,6 @@
   .composer .voice.recording { color: var(--bad); animation: voice-pulse 1.2s ease-in-out infinite; }
   .composer .voice.cancel { color: var(--fg); }
   @keyframes voice-pulse { 50% { opacity: .35; } }
-  /* the speaker button beside it, which switches voice mode: lit in the link colour while on */
-  .composer .voice.speaker.on { color: var(--accent); }
   /* a row with a spoken summary: a speaker glyph in its label row plays it again */
   .msg .replay { border: 0; background: none; padding: 0 2px; margin-left: 4px; color: var(--fg-faint); cursor: pointer; vertical-align: middle; }
   .msg .replay:hover { color: var(--accent); }
@@ -336,7 +375,7 @@
 
   import { answerOf, dialogOf } from "./dialog.mjs";
   import { stampOf } from "./clock.mjs";
-  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, voiceButton, speakerButton, speechLine, escapeAction, SEND_AFTER, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, versionTitle, windowStart, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
+  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, voiceButton, speakerButton, speechLine, dictationLine, escapeAction, SEND_AFTER, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, versionTitle, windowStart, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
   import { html as markdownOf, row as rowOf, talks, unseen } from "./render.mjs";
   import { refTo, references } from "./refs.mjs";
 
@@ -352,7 +391,10 @@
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem("openovai-theme", theme); } catch (error) {}
     document.cookie = `openovai-theme-${location.port}=${theme}; SameSite=Strict; Path=/; Max-Age=31536000`;
-    if (themeToggle !== null) themeToggle.title = theme === "dark" ? "Dark — click for light" : "Light — click for dark";
+    if (themeToggle !== null) {
+      themeToggle.title = theme === "dark" ? "Dark — click for light" : "Light — click for dark";
+      switched(themeToggle, theme === "dark");
+    }
     themeMeta.content = getComputedStyle(document.documentElement).getPropertyValue("--panel-2").trim() || themeMeta.content;
   }
   applyTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
@@ -366,36 +408,31 @@
   // it came from into view. No sound of the page's own — the browser and the system do what they
   // do with a notification.
   //
-  // Two switches, on the Leader's head after the theme toggle, are the whole of the notifications' configuration:
-  // one for the action-needed notification, one for the end-of-turn notification, each off until
-  // the browser's storage says on — off when the storage says anything else, and off when there is
-  // no storage to ask. Each is an icon button in the theme toggle's style: an exclamation mark in
-  // a circle for the first, a bell for the second, lit while on and slashed across while off, the
-  // tooltip saying which. The browser's own permission is asked from the click that turns a switch
+  // Two switches, in the settings sheet's Notifications group, are the whole of the notifications'
+  // configuration: one for the action-needed notification, one for the end-of-turn notification,
+  // each off until the browser's storage says on — off when the storage says anything else, and off
+  // when there is no storage to ask. Each is a row of the sheet (sheetRow): an exclamation mark in a
+  // circle for the first, a bell for the second, the tooltip saying what a click does. The
+  // browser's own permission is asked from the click that turns a switch
   // on, as browsers require, and from nowhere else; and the switch lights only once the browser
   // has granted it — a prompt refused or dismissed, a browser that refused before, or a browser
   // with no notifications at all leaves the switch off, so the icon never claims what the browser
   // will not do.
   const ALERT = '<svg class="lit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>';
-  const ALERT_SLASHED = '<svg class="slashed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.3 5.3A9.5 9.5 0 0 0 18.7 18.7M8.3 3.2a9.5 9.5 0 0 1 12.5 12.5M12 7.5v5.5M12 16.5h.01M3 3l18 18"/></svg>';
   const BELL = '<svg class="lit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
-  const BELL_SLASHED = '<svg class="slashed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.73 21a2 2 0 0 1-3.46 0M18.63 13A17.89 17.89 0 0 1 18 8M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14M18 8a6 6 0 0 0-9.33-5M1 1l22 22"/></svg>';
   const NOTIFY = {
-    [CARD]: { key: "openovai-notify-action", label: "Action-needed notifications", icons: ALERT + ALERT_SLASHED, on: "Notifying when someone requires your action while this page is not visible — click to stop", off: "Not notifying when someone requires your action — click to start" },
-    [REPLY]: { key: "openovai-notify-turn", label: "End-of-turn notifications", icons: BELL + BELL_SLASHED, on: "Notifying when the Leader finishes a turn while this page is not visible — click to stop", off: "Not notifying when the Leader finishes a turn — click to start" },
+    [CARD]: { key: "openovai-notify-action", label: "Action-needed notifications", icon: ALERT, name: "Action needed", what: "A notification when someone needs you while this page is hidden", on: "Notifying when someone requires your action while this page is not visible — click to stop", off: "Not notifying when someone requires your action — click to start" },
+    [REPLY]: { key: "openovai-notify-turn", label: "End-of-turn notifications", icon: BELL, name: "End of turn", what: "A notification when the Leader finishes a turn while this page is hidden", on: "Notifying when the Leader finishes a turn while this page is not visible — click to stop", off: "Not notifying when the Leader finishes a turn — click to start" },
   };
   function notifyOn(kind) {
     try { return localStorage.getItem(NOTIFY[kind].key) === "on"; } catch (error) { return false; }
   }
   function notifySwitch(kind) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "notify";
+    const button = sheetRow(NOTIFY[kind].icon, NOTIFY[kind].name, NOTIFY[kind].what, SWITCH);
     button.setAttribute("aria-label", NOTIFY[kind].label);
-    button.innerHTML = NOTIFY[kind].icons;
     const show = () => {
       const on = notifyOn(kind);
-      button.classList.toggle("on", on);
+      switched(button, on);
       button.title = on ? NOTIFY[kind].on : NOTIFY[kind].off;
     };
     button.addEventListener("click", async () => {
@@ -420,7 +457,7 @@
     });
   }
 
-  // One more switch after those two, on the Leader's head: whether the Leader's panel shows the
+  // The first of the Leader's head buttons: whether the Leader's panel shows the
   // messages between the Leader and the Workers — sent, received, and one Worker's to another.
   // Shown until the browser's storage says hidden. The storage is read at the draw of the head and
   // the switch keeps its class on the Leader's rows; the stylesheet does the hiding, so a click
@@ -434,49 +471,94 @@
   function commsShown() {
     try { return localStorage.getItem(COMMS.key) !== "hidden"; } catch (error) { return true; }
   }
-  // Last on the Leader's head, two more switches: auto mode for the Leader's session and for the
-  // Workers'. They are the server's, not the browser's: a click asks the server, and the switch is
-  // drawn from what the server then says, to this page and every other alike — so unlike the
-  // switches above they keep nothing in storage and are on at every start. The Leader's is one
-  // bolt; the Workers' is three half-size bolts, one above two, drawn at a lighter stroke so the
-  // small bolts stay apart at 15px, and its slash takes the same weight.
-  const BOLT = '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>';
-  const BOLTS = '<path d="M12.75 1.5 8.25 7.5h3.5l-.5 4 4.5-6h-3.5zM6.5 12 2 18h3.5l-.5 4 4.5-6H6zM19 12l-4.5 6H18l-.5 4 4.5-6h-3.5z"/>';
-  const AUTO_ICONS = { leader: { icon: BOLT, weight: 2 }, workers: { icon: BOLTS, weight: 1.25 } };
-  const AUTO_SVG = '<svg class="lit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
-  const AUTO_SVG_SLASHED = AUTO_SVG.replace("lit", "slashed");
-  function autoSwitch(who) {
-    const { icon, weight } = AUTO_ICONS[who];
+  // A row of the settings sheet: a button with its icon, its name over one plain line of what it
+  // does, and at its right `control` — the switch, or the pill saying what a press does. A switch's
+  // row is lit while on (switched), and says so to a screen reader.
+  const SWITCH = '<span class="switch"></span>';
+  const PRESS = (word) => `<span class="press">${word}</span>`;
+  function sheetRow(icon, name, what, control) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "notify";
+    button.className = "opt";
+    if (control === SWITCH) button.setAttribute("role", "switch");
+    button.innerHTML = `<span class="ico">${icon}</span><span class="what"><b>${name}</b><span>${what}</span></span>${control}`;
+    return button;
+  }
+  function switched(button, on) {
+    button.classList.toggle("on", on);
+    button.setAttribute("aria-checked", String(on));
+  }
+  // In the sheet's Sessions group, two more switches: auto mode for the Leader's session and for
+  // the Workers'. They are the server's, not the browser's: a click asks the server, and the switch
+  // is drawn from what the server then says, to this page and every other alike — so unlike the
+  // switches above they keep nothing in storage and are on at every start. The Leader's is one
+  // bolt; the Workers' is three half-size bolts, one above two, drawn at a lighter stroke so the
+  // small bolts stay apart at 16px.
+  const BOLT = '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>';
+  const BOLTS = '<path d="M12.75 1.5 8.25 7.5h3.5l-.5 4 4.5-6h-3.5zM6.5 12 2 18h3.5l-.5 4 4.5-6H6zM19 12l-4.5 6H18l-.5 4 4.5-6h-3.5z"/>';
+  const AUTO_ICONS = {
+    leader: { icon: BOLT, weight: 2, name: "Leader's auto mode", what: "Calls no rule settles are judged on their own, not asked on a card" },
+    workers: { icon: BOLTS, weight: 1.25, name: "Workers' auto mode", what: "The same for every Worker's session" },
+  };
+  function autoSwitch(who) {
+    const { icon, weight, name, what } = AUTO_ICONS[who];
+    const button = sheetRow(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${weight}" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>`, name, what, SWITCH);
     button.setAttribute("aria-label", autoLabel(who));
-    button.innerHTML = `${AUTO_SVG}${icon}</svg>${AUTO_SVG_SLASHED}${icon}<path d="M1 1l22 22"/></svg>`;
-    for (const svg of button.querySelectorAll("svg")) svg.setAttribute("stroke-width", weight);
     button.addEventListener("click", async () => {
       await call("/auto", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ who, on: !state.auto[who] }) }).catch(() => null);
     });
     return button;
   }
-  // After them, the server's own: a reload of every running session's skills and plugins, and a
-  // stop and start of the server. Buttons and not switches: a press asks the server once, and what
-  // comes of it is said on the panels — the Leader's line while the server is away, a row on each
-  // panel for the reload. The stop and start and the update ask first, since both close every
-  // Worker.
+  // In the sheet's Server group, the server's own: a reload of every running session's skills and
+  // plugins, and a stop and start of the server. Buttons and not switches: a press asks the server
+  // once, and what comes of it is said on the panels — the Leader's line while the server is away,
+  // a row on each panel for the reload. The stop and start and the update ask first, since both
+  // close every Worker.
   const POWER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>';
   const RELOAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>';
-  function serverButton(icon, label, route, ask) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "notify";
+  function serverButton(icon, label, route, ask, name, what, word) {
+    const button = sheetRow(icon, name, what, PRESS(word));
     button.setAttribute("aria-label", label);
     button.title = label;
-    button.innerHTML = icon;
     button.addEventListener("click", async () => {
       if (ask !== null && !confirm(ask())) return;
       await call(route, { method: "POST" }).catch(() => null);
     });
     return button;
+  }
+  // The settings sheet, the gear's: a group a column, each a name and its rows, in a clip just
+  // under the Leader's head that it slides down out of, over the rows. The gear, Esc or a press
+  // anywhere outside it and the gear slides it up again. `settings.slide(false)` is how Esc does.
+  const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+  const settings = { open: false, slide: () => {} };
+  function settingsSheet(section, headLine, gear, groups) {
+    const clip = document.createElement("div");
+    clip.className = "sheet-clip";
+    const sheet = document.createElement("div");
+    sheet.className = "sheet";
+    sheet.setAttribute("role", "region");
+    sheet.setAttribute("aria-label", "Settings");
+    for (const [name, ...items] of groups) {
+      const group = document.createElement("div");
+      group.className = "group";
+      const heading = document.createElement("h3");
+      heading.textContent = name;
+      group.append(heading, ...items);
+      sheet.append(group);
+    }
+    clip.append(sheet);
+    section.append(clip);
+    settings.slide = (open) => {
+      settings.open = open;
+      // Just under the head, a gap below it, whatever height the head has now.
+      if (open) clip.style.top = `${headLine.offsetTop + headLine.offsetHeight + 4}px`;
+      clip.classList.toggle("open", open);
+      gear.setAttribute("aria-expanded", String(open));
+    };
+    gear.addEventListener("click", () => settings.slide(!settings.open));
+    document.addEventListener("click", (event) => {
+      if (settings.open && !sheet.contains(event.target) && !gear.contains(event.target)) settings.slide(false);
+    }, true);
   }
   function commsSwitch(rows) {
     const button = document.createElement("button");
@@ -504,7 +586,7 @@
   function hiddenTalk(row) {
     return row.matches(`.rows.comms-hidden ${TALKING}:not(.revealed)`);
   }
-  // And one after it: whether the Leader's panel shows its status above the composer. Shown until
+  // And the second: whether the Leader's panel shows its status above the composer. Shown until
   // the browser's storage says hidden, as the switch before it; the stylesheet does the hiding.
   const STANDING = '<svg class="lit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11.5l2 2 4-4M9 17h6"/></svg>';
   const STANDING_SLASHED = '<svg class="slashed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11.5l2 2 4-4M9 17h6"/><path d="M1 1l22 22"/></svg>';
@@ -671,8 +753,10 @@
           version: document.createElement("span"),
           quota: document.createElement("span"),
           auto: { leader: autoSwitch("leader"), workers: autoSwitch("workers") },
-          restart: serverButton(POWER, RESTART_TITLE, "/restart", () => RESTART_ASK),
-          reload: serverButton(RELOAD, RELOAD_TITLE, "/reload", null),
+          restart: serverButton(POWER, RESTART_TITLE, "/restart", () => RESTART_ASK, "Restart", "Stop and start the server; every Worker is closed", "Restart"),
+          reload: serverButton(RELOAD, RELOAD_TITLE, "/reload", null, "Reload", "Skills and plugins again, in every running session", "Reload"),
+          voiceMode: null,
+          dictation: null,
         }
       : null;
     if (facts !== null) {
@@ -684,26 +768,43 @@
       facts.quota.className = "quota";
       headLine.append(facts.version, facts.quota);
     }
-    if (leads) {
-      themeToggle = document.createElement("button");
-      themeToggle.type = "button";
-      themeToggle.className = "theme";
-      themeToggle.setAttribute("aria-label", "Light or dark");
-      themeToggle.innerHTML = SUN + MOON;
-      themeToggle.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
-      applyTheme(document.documentElement.dataset.theme);
-      headLine.append(themeToggle);
-      headLine.append(notifySwitch(CARD), notifySwitch(REPLY));
-    }
-
     const rows = document.createElement("div");
     rows.className = "rows";
     // On the Leader's panel, the status: between the rows and the bottom area, empty until the
     // first confirmation (drawStanding).
     const standing = leads ? document.createElement("div") : null;
+    // The Leader's head keeps four buttons at its right edge: the messages between the Leader and
+    // the Workers, the status, the speaker (added with the composer, below) and the gear. The gear
+    // drops the settings sheet (settingsSheet) with everything else.
+    const gear = leads ? document.createElement("button") : null;
     if (leads) {
       standing.className = "standing";
-      headLine.append(commsSwitch(rows), statusSwitch(standing), facts.auto.leader, facts.auto.workers, facts.reload, facts.restart);
+      const comms = commsSwitch(rows);
+      comms.classList.add("push");
+      gear.type = "button";
+      gear.className = "notify gear";
+      gear.setAttribute("aria-label", "Settings");
+      gear.setAttribute("aria-expanded", "false");
+      gear.title = "Settings";
+      gear.innerHTML = GEAR;
+      headLine.append(comms, statusSwitch(standing), gear);
+      themeToggle = sheetRow(SUN + MOON, "Dark theme", "Light or dark, for this browser", SWITCH);
+      themeToggle.setAttribute("aria-label", "Light or dark");
+      themeToggle.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+      applyTheme(document.documentElement.dataset.theme);
+      facts.voiceMode = sheetRow(SPEAKER, "Voice mode", "Each answer of the Leader's ends in a short summary read aloud", SWITCH);
+      facts.voiceMode.setAttribute("aria-label", "Voice mode");
+      facts.voiceMode.addEventListener("click", () => switchSpeech(state.speech?.on !== true));
+      facts.dictation = document.createElement("div");
+      facts.dictation.className = "opt static";
+      facts.dictation.innerHTML = `<span class="ico">${MICROPHONE}</span><span class="what"><b>Dictation</b><span></span></span>`;
+      settingsSheet(section, headLine, gear, [
+        ["Look", themeToggle],
+        ["Notifications", notifySwitch(CARD), notifySwitch(REPLY)],
+        ["Voice", facts.voiceMode, facts.dictation],
+        ["Sessions", facts.auto.leader, facts.auto.workers],
+        ["Server", facts.reload, facts.restart],
+      ]);
     }
     // Whether this panel follows its newest row: the panel's own word, decided by `following` at
     // every tick of the page's timer (keep, below), true from the start. Only a hand that moved
@@ -1028,16 +1129,17 @@
         if (dictation.phase !== "idle") event.preventDefault();
       });
     }
-    // The speaker button, at the right of the microphone: voice mode on and off (speakerButton).
+    // The speaker button, on the Leader's head before the gear: voice mode on and off
+    // (speakerButton), as the Voice mode switch in the sheet is.
     const speaker = leads ? document.createElement("button") : null;
     if (speaker !== null) {
       speaker.type = "button";
-      speaker.className = "voice speaker";
+      speaker.className = "notify speaker";
       speaker.hidden = true;
       speaker.setAttribute("aria-label", "Voice mode");
       speaker.innerHTML = SPEAKER;
       speaker.addEventListener("click", () => switchSpeech(state.speech?.on !== true));
-      controls.append(speaker);
+      headLine.insertBefore(speaker, gear);
     }
     // When the server was last told a key went in, for the typing hold: a key that changes what is
     // in the box is told, at most once a beat, and nothing else is.
@@ -1211,6 +1313,15 @@
     panel.speaker.title = speaks.title;
     panel.speaker.classList.toggle("on", speaks.on);
     panel.speaker.setAttribute("aria-pressed", String(speaks.on));
+    // The sheet's Voice group says the same, the dictation line read-only.
+    const sheetMode = panel.facts.voiceMode;
+    sheetMode.hidden = !speaks.shown;
+    sheetMode.disabled = speaks.disabled;
+    sheetMode.title = speaks.title;
+    switched(sheetMode, speaks.on);
+    const listens = dictationLine(state.voice);
+    panel.facts.dictation.hidden = listens === null;
+    panel.facts.dictation.querySelector(".what span").textContent = listens ?? "";
     const line = voiceLine({ voice: state.voice, phase: dictation.phase, elapsed: Date.now() - dictation.started, said: dictation.said }) ?? speechLine({ speech: state.speech, playing: playback.current !== null });
     panel.voicePill.classList.toggle("speaking", line?.look === "speaking");
     panel.voicePill.classList.toggle("show", line !== null);
@@ -1670,6 +1781,7 @@
     if (event.key !== "Escape") return;
     const now = Date.now();
     const does = escapeAction({
+      sheet: settings.open,
       dictating: dictation.phase === "recording" || dictation.phase === "working",
       sending: sending.timer !== null,
       playing: playback.current !== null,
@@ -1677,7 +1789,8 @@
       lastEscape: playback.lastEscape,
       now,
     });
-    if (does === "dictation") cancelDictation([...sections.values()].find((panel) => panel.voice !== null));
+    if (does === "sheet") settings.slide(false);
+    else if (does === "dictation") cancelDictation([...sections.values()].find((panel) => panel.voice !== null));
     else if (does === "keep") keepUnsent();
     else if (does === "skip") skipSpeech();
     else if (does === "clear") clearSpeech();
@@ -2350,7 +2463,7 @@
       panel.facts.quota.classList.toggle("old", state.quota !== null && state.quota.old === true);
       panel.facts.quota.title = quotaTitle(state.quota, new Date());
       for (const [who, button] of Object.entries(panel.facts.auto)) {
-        button.classList.toggle("on", state.auto[who]);
+        switched(button, state.auto[who]);
         button.title = autoTitle(who, state.auto[who]);
       }
     }
