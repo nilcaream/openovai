@@ -230,6 +230,16 @@ describe("the Leader's voice button", () => {
     assert.equal(voiceKey(key("Enter"), { usable: false, phase: "working" }), "hold");
     assert.equal(voiceKey(key("Escape"), { usable: true, phase: "recording" }), null, "Esc is the page's: it drops the recording");
     assert.equal(voiceKey(key("Tab", { shiftKey: true }), { usable: true, phase: "recording" }), null, "Shift+Tab still leaves the box");
+  });
+
+  it("makes Tab stop a recording from anywhere on the page while a dictation goes, and leaves every other key and an idle Tab alone there", () => {
+    const key = (name, more = {}) => ({ key: name, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, ...more });
+    const away = (name, phase, more) => voiceKey(key(name, more), { usable: true, phase, inBox: false });
+    assert.equal(away("Tab", "recording"), "toggle", "the focus left the box during a recording: Tab still stops it");
+    assert.equal(away("Tab", "working"), "hold", "Tab never cancels, from anywhere");
+    assert.equal(away("Tab", "idle"), null, "nothing dictated: Tab moves the focus as ever");
+    assert.equal(away("Tab", "recording", { shiftKey: true }), null);
+    for (const name of ["Enter", "a", "ArrowUp", "PageUp", "Escape"]) assert.equal(away(name, "recording"), null, name);
     assert.equal(voiceKey(key("a"), { usable: true, phase: "idle" }), null);
   });
 

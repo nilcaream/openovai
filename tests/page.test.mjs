@@ -970,7 +970,17 @@ describe("the script", () => {
     assert.match(script, /panel\.box\.classList\.toggle\("dictating", busy\);\s*panel\.box\.readOnly = busy;/, "read-only, not disabled: focus stays");
     assert.doesNotMatch(script, /box\.disabled = busy/);
     assert.match(script, /composer\.addEventListener\(\s*"keydown",\s*\(event\) => \{\s*if \(event\.target !== box \|\| event\.isComposing\) return;[^]*?voiceKey\(event, [^]*?\},\s*true,\s*\);/, "Tab is read in the Leader's box only, before the box's own keys");
-    assert.doesNotMatch(script, /document\.addEventListener\("keydown", \(event\) => \{\s*[^}]*"Tab"/, "no window-wide Tab");
+    assert.match(script, /document\.addEventListener\(\s*"keydown",\s*\(event\) => \{\s*if \(dictation\.phase === "idle" \|\| event\.isComposing\) return;[^]*?event\.target === panel\.box\) return;[^]*?voiceKey\(event, \{ [^}]*inBox: false \}\)[^]*?\},\s*true,\s*\);/, "Tab from anywhere only while a dictation goes, the box's own left to its composer");
+  });
+
+  // The User's dead stop: the button is drawn with every block the microphone hands over (heard), and
+  // a glyph written anew between a press and its release took the click with it.
+  it("keeps a click on the voice button the button's while it is drawn many times a second", () => {
+    const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
+    assert.equal(declared(".composer .voice svg")["pointer-events"], "none", "the press and the release land on the button, which stays");
+    assert.doesNotMatch(script, /voice\.innerHTML !== /, "innerHTML reads back otherwise than the glyph is written, so that check rewrote it every time");
+    assert.match(script, /if \(panel\.voice\.dataset\.glyph !== glyph\) \{\s*panel\.voice\.dataset\.glyph = glyph;\s*panel\.voice\.innerHTML = /, "the glyph is written only when it changes");
+    assert.match(script, /voice\.innerHTML = MICROPHONE;\s*voice\.dataset\.glyph = "microphone";/, "the first draw writes nothing");
   });
 
   // The install starts on the User's click or Tab, its progress and its failure are the pill's,

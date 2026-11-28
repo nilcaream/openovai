@@ -355,7 +355,9 @@
      is: red and pulsing while it records, steady while it turns speech into text */
   .composer .voice { width: 22px; height: 22px; padding: 3px; border: 0; border-radius: 6px; background: var(--bg); box-shadow: 0 0 0 2px var(--bg); color: var(--fg-dim); cursor: pointer; }
   .composer .voice:hover:not(:disabled) { color: var(--fg); background: var(--line); }
-  .composer .voice svg { width: 16px; height: 16px; display: block; }
+  /* the glyph takes no pointer: a press and its release land on the button itself, which stays,
+     so the click is the button's even when the glyph changes under it */
+  .composer .voice svg { width: 16px; height: 16px; display: block; pointer-events: none; }
   .composer .voice:disabled { cursor: default; opacity: .45; }
   .composer .voice.recording { color: var(--bad); animation: voice-pulse 1.2s ease-in-out infinite; }
   .composer .voice.cancel { color: var(--fg); }
@@ -1156,6 +1158,7 @@
       voice.hidden = true;
       voice.setAttribute("aria-label", "Dictate");
       voice.innerHTML = MICROPHONE;
+      voice.dataset.glyph = "microphone";
       // The second click of a double click does nothing: it would cancel the dictation its first
       // click stopped, as Tab never does (voiceKey).
       voice.addEventListener("click", (event) => {
@@ -1362,8 +1365,14 @@
     panel.voice.disabled = look.disabled;
     panel.voice.title = look.title;
     panel.voice.classList.toggle("recording", look.look === "recording");
-    const glyph = look.look === "cancel" ? CANCEL : MICROPHONE;
-    if (panel.voice.innerHTML !== glyph) panel.voice.innerHTML = glyph;
+    // The glyph is written only when it changes, known by its name: the button is drawn with every
+    // block the microphone hands over, and a glyph written anew between a press and its release
+    // takes the click with it. (Its markup reads back from innerHTML otherwise than it is written.)
+    const glyph = look.look === "cancel" ? "cancel" : "microphone";
+    if (panel.voice.dataset.glyph !== glyph) {
+      panel.voice.dataset.glyph = glyph;
+      panel.voice.innerHTML = glyph === "cancel" ? CANCEL : MICROPHONE;
+    }
     panel.voice.setAttribute("aria-label", look.look === "cancel" ? "Cancel the dictation" : "Dictate");
     panel.voice.classList.toggle("cancel", look.look === "cancel");
     const speaks = speakerButton(state.voice, state.speech);
@@ -1909,6 +1918,25 @@
     else if (does === "clear") clearSpeech();
     playback.lastEscape = does === "skip" ? now : null;
   });
+
+  // Tab away from the Leader's box while a dictation goes (voiceKey, inBox false): a scroll or a
+  // click took the focus, and Tab still stops the recording, read before anything else on the page.
+  // The box's own Tab is its composer's.
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (dictation.phase === "idle" || event.isComposing) return;
+      const [name, panel] = [...sections.entries()].find(([, one]) => one.voice !== null) ?? [];
+      if (panel === undefined || event.target === panel.box) return;
+      const look = voiceButton(state.voice, { microphone: microphone(), phase: dictation.phase });
+      const does = voiceKey(event, { usable: !look.disabled, phase: dictation.phase, inBox: false });
+      if (does === null) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (does === "toggle") dictate(name);
+    },
+    true,
+  );
 
   // Samples as the server takes them: mono, 16 kHz, 16-bit little-endian, from samples at `rate`.
   async function samplesOf(mono, rate) {
