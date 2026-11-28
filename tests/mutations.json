@@ -2605,5 +2605,25 @@
     "name": "what is under a process is read from the processes with a terminal only",
     "catches": "goes all the way through on this machine",
     "edits": [{ "file": "lib/processes.mjs", "from": "spawnSync(\"ps\", [\"-A\", \"-o\", \"pid=,ppid=\"]", "to": "spawnSync(\"ps\", [\"-a\", \"-o\", \"pid=,ppid=\"]" }]
+  },
+  {
+    "name": "an advisor call is not drawn",
+    "catches": "draws a Worker's advisor call as a row, and marks it when the consultation failed",
+    "edits": [{ "file": "lib/chat/session.mjs", "from": "            } else if (block.type === \"server_tool_use\" && block.name === \"advisor\") {", "to": "            } else if (block.type === \"server_tool_use\" && block.name === \"nobody\") {" }]
+  },
+  {
+    "name": "a failed consultation is not marked",
+    "catches": "draws a Worker's advisor call as a row, and marks it when the consultation failed",
+    "edits": [{ "file": "lib/chat/session.mjs", "from": "                failed({ id: block.tool_use_id, why: String(block.content.error_code ?? \"unknown\") });", "to": "" }]
+  },
+  {
+    "name": "an advisor call is an open call",
+    "catches": "writes no line of the User's while the advisor is out, and gives it the next turn",
+    "edits": [{ "file": "lib/chat/session.mjs", "from": "              called({ id: block.id, name: block.name, input: block.input });\n            } else if (block.type === \"advisor_tool_result\") {", "to": "              record.open.add(block.id);\n              called({ id: block.id, name: block.name, input: block.input });\n              drain(record);\n            } else if (block.type === \"advisor_tool_result\") {" }]
+  },
+  {
+    "name": "the advisor's answer does not end its call",
+    "catches": "is told on the seat at the turn, at each call and at each result, and gone with the turn — a search the line says nothing about leaves it as it was",
+    "edits": [{ "file": "lib/chat/session.mjs", "from": "              }\n              returned({ id: block.tool_use_id });\n            } else if", "to": "              }\n            } else if" }]
   }
 ]

@@ -2379,7 +2379,9 @@ describe("what the Leader is at", () => {
   const READ = { name: "Read", input: { file_path: "/srv/app/lib/chat/session.mjs" } };
   const FAILING = { name: "Bash", input: { command: "npm test", description: "Run the suite" }, error: "\n  Exit code 1\nnpm error Missing script: \"test\"" };
   const SEARCH = { name: "ToolSearch", input: { query: "select:Monitor" } };
-  const CALLS = JSON.stringify([[READ, SEARCH, FAILING], [READ, SEARCH, FAILING], [{ ...READ, retries: 2, wait: 300 }]]);
+  // The advisor is a tool the service runs: its call and its answer come in assistant frames.
+  const ADVISOR = { name: "advisor", server: true };
+  const CALLS = JSON.stringify([[READ, SEARCH, ADVISOR, FAILING], [READ, SEARCH, FAILING], [{ ...READ, retries: 2, wait: 300 }]]);
 
   before(async () => {
     remove(panelFile(instance, LEADER), panelFile(instance, WORKER));
@@ -2411,6 +2413,8 @@ describe("what the Leader is at", () => {
     assert.deepEqual(words(told), [
       [true, "Working…"],
       [true, "Reading /srv/app/lib/chat/session.mjs"],
+      [true, "Working…"],
+      [true, "Asking the advisor"],
       [true, "Working…"],
       [true, "Run the suite"],
       [true, "Working…"],
@@ -2662,6 +2666,34 @@ describe("what a seat says", () => {
     await told_;
     await new Promise((resolve) => setTimeout(resolve, 100));
     assert.deepEqual(panel(instance, WORKER).filter((row) => row.from === WORKER && row.text !== undefined).map((row) => row.text), ["Yes, the README next.", "done"]);
+  });
+
+  // A seat waiting on its advisor says so: the call is a row like any other on a Worker's panel,
+  // marked failed when the consultation came back an error, with the service's code as the why.
+  it("draws a Worker's advisor call as a row, and marks it when the consultation failed", async () => {
+    const ADVISOR = { name: "advisor", server: true };
+    const rows = await noted([], { OPENOVAI_STAND_IN_CALLS: JSON.stringify([[ADVISOR]]), OPENOVAI_STAND_IN_REPLY: "done" });
+    assert.deepEqual(rows.filter((row) => row.line !== undefined).map((row) => [row.line, row.err]), [["Asking the advisor", undefined]]);
+    const failing = await noted([], { OPENOVAI_STAND_IN_CALLS: JSON.stringify([[{ ...ADVISOR, error: "overloaded" }]]), OPENOVAI_STAND_IN_REPLY: "done" });
+    assert.deepEqual(failing.filter((row) => row.line !== undefined).map((row) => [row.line, row.err, row.why]), [["Asking the advisor", true, "overloaded"]]);
+  });
+
+  // The advisor runs inside the request: nothing asks the model again when it is back, so a line
+  // of the User's is not written while it is out, as it is while a call of the seat's own is.
+  it("writes no line of the User's while the advisor is out, and gives it the next turn", async () => {
+    await endSeat(WORKER, 500);
+    remove(panelFile(instance, WORKER));
+    paul = await seatUp(WORKER, { OPENOVAI_STAND_IN_CALLS: JSON.stringify([[{ name: "advisor", server: true }], []]), OPENOVAI_STAND_IN_CALL_HOLDS: "600", OPENOVAI_STAND_IN_REPLY: "done" });
+    const told_ = tell(WORKER, userFrame("go")).answered;
+    await waitFor(() => panel(instance, WORKER).find((row) => row.line === "Asking the advisor") ?? null);
+    const second = tell(WORKER, userFrame("and the README")).answered;
+    await told_;
+    await second;
+    const lines = readLog(paul.log).split("\n");
+    // The log's entries run over several lines: the first answer, and the second line read.
+    const answered = lines.findIndex((entry) => entry.startsWith("answered: "));
+    const read = lines.findIndex((entry, at) => entry.startsWith("read: ") && lines.slice(at, at + 3).some((next) => next.includes("and the README")));
+    assert.ok(answered !== -1 && read > answered, `the line went in while the advisor was out:\n${lines.join("\n")}`);
   });
 
   // The leaderCli experiment: the Leader's words are rows as they come, as on Claude Code's own

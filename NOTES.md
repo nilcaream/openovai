@@ -30,6 +30,11 @@ goes; Esc, or any key in the box, keeps it there to edit and send with Enter.
 the microphone's level, empty in silence and full when loud, so you see your voice reach ovai
 before you stop. The level is read in the page and sent nowhere.
 
+**A Worker can have an advisor.** Ask the Leader for one with the model, after a plus:
+"sonnet+opus", "haiku/low+sonnet". Claude may then consult that stronger model at key moments.
+While it waits for the answer, the Worker's panel shows an "Asking the advisor" row, and the
+Leader's line says the same.
+
 ## 0.28.0
 
 **This version pins Claude Code 2.1.329, where the last pinned 2.1.323.** Two of its changes show

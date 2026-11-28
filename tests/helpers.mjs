@@ -591,6 +591,20 @@ for (;;) {
     if (call.text !== undefined) {
       frame({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text: call.text }] }, parent_tool_use_id: parent, session_id: "test-thread" });
     }
+    // A tool the service runs itself, the advisor: called in one assistant frame and answered in
+    // another, with no result from this side in between (measured on 2.1.329). error is the
+    // error_code of a consultation that failed.
+    if (call.server === true) {
+      const sid = "srvtoolu_" + turn + "_" + i;
+      frame({ type: "assistant", message: { role: "assistant", content: [{ type: "server_tool_use", id: sid, name: call.name, input: {} }] }, parent_tool_use_id: parent, session_id: "test-thread" });
+      const held = Number(process.env.OPENOVAI_STAND_IN_CALL_HOLDS ?? 0);
+      if (held > 0 && !interrupted) {
+        await sleepUnlessInterrupted(held);
+      }
+      const content = typeof call.error === "string" ? { type: "advisor_tool_result_error", error_code: call.error } : { type: "advisor_redacted_result", encrypted_content: "sealed" };
+      frame({ type: "assistant", message: { role: "assistant", content: [{ type: "advisor_tool_result", tool_use_id: sid, content }] }, parent_tool_use_id: parent, session_id: "test-thread" });
+      continue;
+    }
     frame({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", id, name: call.name, input: call.input ?? {} }], ...(call.usage === undefined ? {} : { usage: call.usage }) }, parent_tool_use_id: parent, session_id: "test-thread" });
     const hold = Number(process.env.OPENOVAI_STAND_IN_CALL_HOLDS ?? 0);
     if (hold > 0 && !interrupted) {

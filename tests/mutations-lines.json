@@ -42,5 +42,16 @@
         "to": "  return value;"
       }
     ]
+  },
+  {
+    "name": "the advisor is drawn by its name",
+    "catches": "names each tool by what it does, from the call and never its result",
+    "edits": [
+      {
+        "file": "lib/chat/lines.mjs",
+        "from": "      return \"Asking the advisor\";",
+        "to": "      return \"Using advisor\";"
+      }
+    ]
   }
 ]
