@@ -23,6 +23,13 @@ is made on this machine; nothing goes to a cloud service.
   click on the name says it again.
 - The voice is set for every tab and kept as `voice.speakVoice` in `openovai.json`, `af_heart`
   unless picked. The next sentence said is in the new voice; no new install is needed.
+- The samples are kept on disk, inside the install in a `samples-…` directory named for the sample's
+  words, shared by every instance on the machine: all 28 are about 3 MB. Once voice mode is on and
+  ready, the server makes the ones not there yet in the background, one at a time through the same
+  speech process, about 15 seconds for all 28. A sentence of the Leader's waits at most for the one
+  sample being made. A voice picked meanwhile is made next, in about half a second, and a voice
+  already on disk plays at once. After a restart it goes on with the ones still missing. A new model
+  or new sample words make new ones.
 
 ## What the first click installs
 - The voice is Kokoro-82M, English only, run by kokoro-onnx on the CPU; all 28 of its English
@@ -66,8 +73,8 @@ is made on this machine; nothing goes to a cloud service.
   summary.
 
 ## Removing it
-- Turning it off leaves the install where it is. To free the space, turn it off and delete the
-  `kokoro-…` directory under `~/.local/share/openovai/voice/`.
+- Turning it off leaves the install, and the samples in it, where they are. To free the space, turn
+  it off and delete the `kokoro-…` directory under `~/.local/share/openovai/voice/`.
 - An update that changes what voice mode installs installs it anew beside the old one, and a
   server start removes the old one once no instance uses it ("Old runtimes" in setup-and-update.md).
 

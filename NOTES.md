@@ -32,7 +32,9 @@ small speaker glyph that plays it again. Esc skips the summary being said, a sec
 all, and starting a dictation stops it too. The speech is made on this machine by Kokoro-82M, English only, in
 the voice picked under the Voice mode switch: US or UK, female or male, and a step through the 28
 voices by name, each heard at once in a short sample (`voice.speakVoice`, `af_heart` unless
-picked). The first time voice mode is turned on it downloads about 440 MB
+picked). The samples, about 3 MB for all 28, are made in the background once voice mode is ready
+and kept on disk with the install, so a voice plays the moment you pick it; one picked before its
+turn is made next. The first time voice mode is turned on it downloads about 440 MB
 (620 MB on disk) beside voice input under `~/.local/share/openovai/voice/`, every file checked
 against a sha256 ovai ships, with the voice pill saying "Speech 1/4: runtime..." to "Speech 4/4: model 42%". It runs on
 Linux and on Apple silicon Macs, not on an Intel Mac.
