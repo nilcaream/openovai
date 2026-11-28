@@ -293,7 +293,7 @@ describe("what the chat serves", () => {
     const script = answeredPage.slice(opened, answeredPage.indexOf("</script>", opened));
     assert.ok(!/authorization|Bearer|secret/.test(script), "the script still carries a credential");
     assert.match(script, /const answered = await fetch\(path, options\);/);
-    assert.match(script, /new EventSource\(since === "" \? "\/events" : `\/events\?\$\{since\}`\)/);
+    assert.match(script, /new EventSource\(`\/events\?\$\{since === "" \? "" : `\$\{since\}&`\}tab=\$\{TAB\}`\)/);
     assert.match(script, /status === 401[\s\S]{0,80}location\.reload\(\)/);
     assert.equal(script.split("fetch(").length - 1, 1, "the page fetches somewhere other than through call()");
   });
@@ -3150,12 +3150,16 @@ describe("the stream", () => {
 describe("who writes to a session", () => {
   it("is session.mjs, through the frame writer, the two permission answers, the interrupt, the mode switch and the control requests, and nobody else", () => {
     const found = spawnSync("grep", ["-rn", "stdin.write", path.join(repo, "lib")], { encoding: "utf8" });
-    // voice.mjs writes to the speech process it starts, which is no session: one line, and only there.
+    // voice.mjs and speech.mjs write to the speech processes they start, which are no sessions: one
+    // line each, and only there.
     const all = found.stdout.trim().split("\n");
     const speech = all.filter((line) => /lib\/chat\/voice\.mjs:\d+:/.test(line));
     assert.equal(speech.length, 1, found.stdout);
     assert.match(speech[0], /own\.child\.stdin\.write\(`\$\{JSON\.stringify\(\{ pcm: /, "the speech process is written one recording at a time");
-    const lines = all.filter((line) => !speech.includes(line));
+    const spoken = all.filter((line) => /lib\/chat\/speech\.mjs:\d+:/.test(line));
+    assert.equal(spoken.length, 1, found.stdout);
+    assert.match(spoken[0], /own\.child\.stdin\.write\(`\$\{JSON\.stringify\(\{ text \}\)\}\\n`\)/, "the speaking process is written one sentence at a time");
+    const lines = all.filter((line) => !speech.includes(line) && !spoken.includes(line));
     assert.equal(lines.length, 6, found.stdout);
     for (const line of lines) {
       assert.match(line, /^.*lib\/chat\/session\.mjs:\d+:/, line);

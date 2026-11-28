@@ -348,6 +348,9 @@ jobs:
       - name: Install voice input from its pins, and turn a recording into text on this machine
         run: node --test tests/voice.test.mjs
 
+      - name: Install voice mode's text-to-speech from its pins, and say each spoken summary sentence by sentence
+        run: node --test tests/speech.test.mjs
+
   render:
     name: Render
     runs-on: ubuntu-latest

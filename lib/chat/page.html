@@ -1317,7 +1317,7 @@
   }
 
   async function sentenceAt(seat, index, n, signal) {
-    const answered = await fetch(`/speech/${encodeURIComponent(seat)}/${index}/${n}`, { signal, credentials: "same-origin" });
+    const answered = await call(`/speech/${encodeURIComponent(seat)}/${index}/${n}`, { signal });
     if (answered.status === 404) return null;
     if (!answered.ok) throw new Error((await answered.json().catch(() => ({}))).error ?? `HTTP ${answered.status}`);
     return audio().decodeAudioData(await answered.arrayBuffer());
