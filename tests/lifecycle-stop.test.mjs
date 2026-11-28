@@ -923,7 +923,7 @@ describe("openovai.json changed while the server runs", () => {
     assert.match(refusals.unknown.text, /^idle\.forever is not a setting this tool writes/);
     assert.equal(refusals.kind.text, 'idle.all takes a number of minutes above 0, or null for its default (got "1")');
     assert.match(refusals.order.text, /^quota\.7d takes two percentages from 0 to 100, warning then critical/);
-    assert.equal(refusals.model.text, "models.worker takes a model as a hire takes it, such as opus or opus/high (got null)");
+    assert.equal(refusals.model.text, "models.worker takes a model as a hire takes it, such as opus, opus/high or sonnet/low+opus (got null)");
     assert.equal(refusals.check.text, 'update.check takes true or false; false stops the daily look for a newer release, or null for its default (got "no")');
     assert.equal(refusals.port.text, "port is who and where this instance is: Mike changes it in openovai.json by hand, and it applies at `ovai restart`");
     assert.match(refusals.voice.text, /^voice\.on takes true or false; true shows the voice button/);

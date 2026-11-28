@@ -237,6 +237,9 @@ describe("fable's own window", () => {
     // An effort after the model is not part of its name, whatever it says.
     assert.deepEqual(windowsFor("fable/high"), ["five_hour", "seven_day", FABLE_WINDOW]);
     assert.deepEqual(windowsFor("opus/fable"), ["five_hour", "seven_day"]);
+    // Nor is an advisor after a plus: the seat runs on the model before it.
+    assert.deepEqual(windowsFor("opus+fable"), ["five_hour", "seven_day"]);
+    assert.deepEqual(windowsFor("fable/high+fable"), ["five_hour", "seven_day", FABLE_WINDOW]);
     saw("usage", null, reading(0.5, 0.5, fable(0.99)));
     assert.equal(mayWrite("Zed", "fable")?.window, "7d-fable");
     assert.equal(mayWrite("Paul", "opus"), null);

@@ -56,7 +56,7 @@ function panel(root, seat) {
   return read(root, seat).filter((row) => row.stamp !== true);
 }
 
-const LEADER_MODEL = "opus/high";
+const LEADER_MODEL = "opus/high+fable";
 const WORKER_MODEL = "sonnet";
 
 const base = scratch("chat-test");
@@ -984,6 +984,13 @@ describe("starting a seat", () => {
   it("starts a seat at the effort written after its model, and at none when none is written", () => {
     assert.match(callsIn(martin.log).at(-1), /--model opus --effort high\b/);
     assert.doesNotMatch(callsIn(paul.log).at(-1), /--effort/);
+  });
+
+  // "opus/high+fable" names an advisor after the plus: --advisor for this session, never the
+  // advisorModel setting every seat shares. A model written without one is started without it.
+  it("starts a seat with the advisor written after its model, and with none when none is written", () => {
+    assert.match(callsIn(martin.log).at(-1), /--effort high --advisor fable\b/);
+    assert.doesNotMatch(callsIn(paul.log).at(-1), /--advisor/);
   });
 
   // Inherited, CLAUDE_CODE_EFFORT_LEVEL would beat --effort: Claude Code reads the environment

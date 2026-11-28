@@ -136,10 +136,13 @@ describe("what the Leader is told", () => {
   // A model may carry an effort, and the Leader is the one who hires onto one: the persona and the
   // tool both say what a model with an effort is written as.
   it("says a hire's model may name an effort, model/effort, in the persona and in the tool", () => {
-    assert.match(leader(), /A\s+model beside that when not the usual one, written as model or model\/effort\./);
+    assert.match(leader(), /A\s+model beside that when not the usual one, written as model or model\/effort,/);
     const hire = toolsFor({ root: repo, config: { user: USER, leader: LEAD }, plugins: [] }, { seat: LEAD, role: LEADER }).find((tool) => tool.name === "hire");
     assert.match(hire.description, /as "model" or "model\/effort" \("opus", "sonnet\/low"\)/);
-    assert.match(hire.inputSchema.properties.model.description, /"model" or "model\/effort"/);
+    assert.match(hire.inputSchema.properties.model.description, /"model", "model\/effort" or either with "\+advisor"/);
+    // An advisor closes it after a plus: the persona and the tool both say so.
+    assert.match(leader(), /either one with\s+\+advisor at the end for a stronger model the Worker may consult\./);
+    assert.match(hire.description, /"\+advisor" at the end \("sonnet\/low\+opus"\) starts it with that stronger model as its advisor/);
     // An alias follows Claude Code to the newest model of its name; a full id pins one version.
     assert.match(leader(), /An\s+alias, the model's name with no\s+version, runs the newest model of that name the pinned Claude Code ships; a full id, its version\s+written, pins that one version, only for a task that needs exactly that one\./);
     assert.match(hire.description, /an alias such as "opus" runs the newest model of that name the pinned Claude Code ships, so a newer one arrives with Claude Code's update, and a full id such as "claude-opus-5-5" pins that one version, only for a task that needs exactly it/);

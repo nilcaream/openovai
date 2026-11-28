@@ -1207,7 +1207,7 @@ describe("what hiring refuses", () => {
     it("says what a model identifier is rather than listing the models there are", () => {
       assert.match(
         said.refused,
-        /a model must start with a letter or digit and hold only letters, digits, '\.', '-' or '_', with an effort after one '\/' if one is given \(got "not a model"\)/,
+        /a model must start with a letter or digit and hold only letters, digits, '\.', '-' or '_', with an effort after one '\/' and an advisor after one '\+' if they are given \(got "not a model"\)/,
       );
       assert.doesNotMatch(said.refused, /\b(opus|sonnet|haiku)\b/i);
     });

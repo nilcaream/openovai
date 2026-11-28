@@ -346,8 +346,19 @@
     "edits": [
       {
         "file": "lib/chat/session.mjs",
-        "from": "  const { model, effort } = splitModel(modelFor(instance.root, seat, instance.config));",
-        "to": "  const { model, effort } = splitModel(instance.config.models.worker);"
+        "from": "  const { model, effort, advisor } = splitModel(modelFor(instance.root, seat, instance.config));",
+        "to": "  const { model, effort, advisor } = splitModel(instance.config.models.worker);"
+      }
+    ]
+  },
+  {
+    "name": "a seat is started without the advisor its model names",
+    "catches": "starts a seat with the advisor written after its model, and with none when none is written",
+    "edits": [
+      {
+        "file": "lib/chat/session.mjs",
+        "from": "    args.push(\"--advisor\", advisor);",
+        "to": "    void advisor;"
       }
     ]
   },

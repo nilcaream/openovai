@@ -305,15 +305,24 @@ describe("the roster: who the next hire is called", () => {
 // A model as written, taken apart into what Claude Code is started with.
 describe("a model and its effort", () => {
   it("takes the effort from after the slash, and none when there is no slash", () => {
-    assert.deepEqual(splitModel("opus/high"), { model: "opus", effort: "high" });
-    assert.deepEqual(splitModel("claude-opus-5/low"), { model: "claude-opus-5", effort: "low" });
-    assert.deepEqual(splitModel("opus"), { model: "opus", effort: null });
+    assert.deepEqual(splitModel("opus/high"), { model: "opus", effort: "high", advisor: null });
+    assert.deepEqual(splitModel("claude-opus-5/low"), { model: "claude-opus-5", effort: "low", advisor: null });
+    assert.deepEqual(splitModel("opus"), { model: "opus", effort: null, advisor: null });
   });
 
-  it("holds a model with one effort, and nothing that could be a path", () => {
+  it("takes the advisor from after the plus, with or without an effort before it", () => {
+    assert.deepEqual(splitModel("sonnet/low+opus"), { model: "sonnet", effort: "low", advisor: "opus" });
+    assert.deepEqual(splitModel("sonnet+claude-opus-5-5"), { model: "sonnet", effort: null, advisor: "claude-opus-5-5" });
+  });
+
+  it("holds a model with one effort and one advisor, and nothing that could be a path", () => {
     assert.deepEqual(
       ["opus", "opus/high", "claude-opus-5/low", "opus/", "/high", "opus/high/x", "opus/../x", "opus high"].map(isModel),
       [true, true, true, false, false, false, false, false],
+    );
+    assert.deepEqual(
+      ["sonnet+opus", "sonnet/low+opus", "sonnet+", "+opus", "sonnet+opus+fable", "sonnet+opus/high", "sonnet+../x"].map(isModel),
+      [true, true, false, false, false, false, false],
     );
   });
 });
