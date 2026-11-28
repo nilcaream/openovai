@@ -13,7 +13,7 @@ import { SERVER, read } from "../lib/chat/conversation.mjs";
 import { subscribe } from "../lib/chat/events.mjs";
 import { userFrame } from "../lib/chat/frames.mjs";
 import { ADMIN_FILE } from "../lib/admin.mjs";
-import { BODY_CLOSING, BODY_CONFIG, CARD_TIMEOUT, SUBAGENT_CARD_TIMEOUT, adminTold, changedKeys, deliver, parkRoom, rereadConfig, settingsIn, tick, undelivered, voiceModeOn } from "../lib/chat/lifecycle.mjs";
+import { BODY_CLOSING, BODY_CONFIG, CARD_TIMEOUT, SUBAGENT_CARD_TIMEOUT, adminTold, changeSettings, changedKeys, deliver, parkRoom, rereadConfig, settingsIn, tick, undelivered, voiceModeOn } from "../lib/chat/lifecycle.mjs";
 import { answerRule, askedFor, parkRule, ruleAskedFor, rulesPending } from "../lib/chat/permissions.mjs";
 import * as quota from "../lib/chat/quota.mjs";
 import * as releases from "../lib/chat/releases.mjs";
@@ -851,7 +851,7 @@ describe("openovai.json changed while the server runs", () => {
     assert.equal(configTold().length, 4, heardIn(leader.log).join("\n"));
   });
 
-  it("keeps a restart-only key absent when the server started without it and the file gains it", () => {
+  it("keeps a restart-only key absent when the server started without it and the file gains it", async () => {
     const port = chat.config.port;
     delete chat.config.port;
     try {
@@ -861,6 +861,9 @@ describe("openovai.json changed while the server runs", () => {
     } finally {
       chat.config.port = port;
     }
+    // Heard before the next test counts what the Leader is told.
+    assert.ok(await waitFor(() => (configTold().length === 5 ? true : null)), heardIn(leader.log).join("\n"));
+    assert.match(configTold()[4], /^<server-event type="config">openovai\.json changed\. Not applied: port — /);
   });
 
   // The Leader's own way to the file, which the file tools are denied: the answer is the telling.
@@ -889,6 +892,20 @@ describe("openovai.json changed while the server runs", () => {
     await settle(300);
     assert.equal(configTold().length, told, heardIn(leader.log).join("\n"));
     assert.deepEqual(await tool(leader.secret, "settings", { change: { "idle.force": 40 } }), { text: "Nothing to write: openovai.json already holds that.", refused: false, error: null });
+  });
+
+  // Two writes back to back mostly land in one tick of the filesystem's clock, with one
+  // modification time: the second is applied all the same.
+  it("applies a change written in the same tick of the filesystem's clock as the one before it", () => {
+    try {
+      for (const minutes of [41, 42, 43]) {
+        assert.equal(changeSettings(chat, { "idle.force": minutes }).text, "Written to openovai.json and applied now, with no restart: idle.force.");
+        assert.equal(settingsIn(chat.config).idle.force, minutes);
+      }
+    } finally {
+      changeSettings(chat, { "idle.force": 40 });
+    }
+    assert.equal(settingsIn(chat.config).idle.force, 40);
   });
 
   // The experiment is read when the Leader starts: the answer says so, as it does for a model.
