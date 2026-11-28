@@ -26,6 +26,10 @@ Linux and on Apple silicon Macs, not on an Intel Mac.
 **In voice mode a dictation is sent when it stops.** The text shows in the box for one second and
 goes; Esc, or any key in the box, keeps it there to edit and send with Enter.
 
+**The voice pill shows how loud you are while it listens.** Its ground fills from the left with
+the microphone's level, empty in silence and full when loud, so you see your voice reach ovai
+before you stop. The level is read in the page and sent nowhere.
+
 ## 0.28.0
 
 **This version pins Claude Code 2.1.329, where the last pinned 2.1.323.** Two of its changes show

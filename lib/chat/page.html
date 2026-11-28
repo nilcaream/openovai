@@ -127,11 +127,16 @@
      (voiceLine), red while listening, warm for what came of it; its hover says why */
   .pills .voice-pill { grid-column: 1; justify-self: start; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: .78rem; background: var(--panel); border: 1px solid var(--line); color: var(--fg-faint); border-radius: 999px; padding: 2px 12px; visibility: hidden; }
   .pills .voice-pill.show { visibility: visible; }
-  .pills .voice-pill.recording { color: var(--bad); border-color: var(--bad); }
   .pills .voice-pill.said { color: var(--warn); }
   .pills .voice-pill.failed { color: var(--warn); border-color: var(--warn); cursor: pointer; }
   /* while the text is made, the pill's ground fills from the left as far as the work has come */
   .pills .voice-pill.working { background-image: linear-gradient(var(--line), var(--line)); background-repeat: no-repeat; background-size: 0% 100%; transition: background-size .12s linear; }
+  /* while it listens, as far as the voice is loud (meterOf), moving between the microphone's
+     blocks of about 100 ms; with less motion asked for, it steps from one to the next */
+  .pills .voice-pill.recording { color: var(--bad); border-color: var(--bad); background-image: linear-gradient(var(--line), var(--line)); background-repeat: no-repeat; background-size: 0% 100%; transition: background-size .1s linear; }
+  @media (prefers-reduced-motion: reduce) {
+    .pills .voice-pill.recording { transition: none; }
+  }
   /* the rows take the focus on a click, so the keys scroll them; no ring for it, the head's border says what the keys do */
   .rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0; outline: none; }
   /* a tool call is a light line: one per call, no label, no stamp */
@@ -331,7 +336,7 @@
 
   import { answerOf, dialogOf } from "./dialog.mjs";
   import { stampOf } from "./clock.mjs";
-  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, voiceButton, speakerButton, speechLine, escapeAction, SEND_AFTER, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, versionTitle, windowStart, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
+  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, voiceButton, speakerButton, speechLine, escapeAction, SEND_AFTER, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, versionTitle, windowStart, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
   import { html as markdownOf, row as rowOf, talks, unseen } from "./render.mjs";
   import { refTo, references } from "./refs.mjs";
 
@@ -1183,10 +1188,11 @@
   // `clock` time the recording for the voice pill; `said` is what came of it, `{ text, why }`, shown
   // there until VOICE_SAID_FOR has passed, the box is typed in, or the next recording. `progress`
   // is how far the work left at Stop has come, `{ done, upto, pace }`, as the server last said, at
-  // `progressAt`; `filled` is what the pill shows of it (fillOf).
+  // `progressAt`; `filled` is what the pill shows of it (fillOf). `meter` is how loud the microphone
+  // is while recording, what the pill shows of it (meterOf).
   // `abort` is the AbortController of the dictation being turned into text, null otherwise: its
   // signal says that one was cancelled, so what comes of it later is ignored.
-  const dictation = { phase: "idle", capture: null, id: null, sent: 0, sending: null, trouble: null, started: 0, clock: null, said: null, saidTimer: null, abort: null, progress: null, progressAt: 0, filled: 0 };
+  const dictation = { phase: "idle", capture: null, id: null, sent: 0, sending: null, trouble: null, started: 0, clock: null, said: null, saidTimer: null, abort: null, progress: null, progressAt: 0, filled: 0, meter: 0 };
   const microphone = () => window.isSecureContext && typeof navigator.mediaDevices?.getUserMedia === "function" && typeof AudioWorkletNode === "function";
 
   function drawVoice(panel) {
@@ -1214,10 +1220,13 @@
     panel.voicePill.classList.toggle("working", line?.look === "working");
     panel.voicePill.textContent = line?.text ?? "";
     panel.voicePill.title = line?.title ?? "";
-    // While the text is made, the pill's ground fills from the left as the work goes.
+    // While the text is made, the pill's ground fills from the left as the work goes; while it
+    // listens, as far as the voice is loud.
     if (line?.look === "working") {
       dictation.filled = fillOf(dictation.progress, Date.now() - dictation.progressAt, dictation.filled);
       panel.voicePill.style.backgroundSize = `${(dictation.filled * 100).toFixed(1)}% 100%`;
+    } else if (line?.look === "recording") {
+      panel.voicePill.style.backgroundSize = `${(dictation.meter * 100).toFixed(1)}% 100%`;
     } else if (panel.voicePill.style.backgroundSize !== "") panel.voicePill.style.backgroundSize = "";
     // While it records or transcribes the box is greyed and read-only: focus stays, so Tab still
     // works, and nothing is typed into it.
@@ -1476,12 +1485,15 @@
     }
   }
 
-  // The microphone's samples as they come (voice-worklet.js): summed into levels per FRAME_MS, and
-  // the stretch so far sent the moment pauseCut finds where to cut it.
+  // The microphone's samples as they come (voice-worklet.js): summed into levels per FRAME_MS, the
+  // block's own level shown on the voice pill (meterOf), and the stretch so far sent the moment
+  // pauseCut finds where to cut it.
   function heard(capture, block) {
     capture.blocks.push(block);
     capture.length += block.length;
+    let loud = 0;
     for (const sample of block) {
+      loud += sample * sample;
       capture.sum += sample * sample;
       capture.count += 1;
       if (capture.count === capture.frame) {
@@ -1490,6 +1502,8 @@
         capture.count = 0;
       }
     }
+    dictation.meter = meterOf(10 * Math.log10(loud / block.length), dictation.meter);
+    voicePanels();
     const cut = pauseCut(capture.levels);
     if (cut < 0) return;
     const all = joined(capture.blocks, capture.length);
@@ -1623,6 +1637,7 @@
     dictation.phase = "recording";
     dictation.said = null;
     dictation.started = Date.now();
+    dictation.meter = 0;
     dictation.clock = setInterval(voicePanels, 1000);
     voicePanels();
   }

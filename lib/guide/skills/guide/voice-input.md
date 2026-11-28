@@ -60,7 +60,10 @@ dictation is sent when it stops: see voice-mode.md.
   land in the box. The next recording loads the model again, a
   few seconds that pass while the person speaks. Tab does not cancel.
 - A pill at the left of the Leader's pill row says what is happening: "Listening... 0:07" in red
-  with a running clock, then "Turning speech into text…", its ground filling from the left as the
+  with a running clock, its ground filling from the left as far as the voice is loud, empty in
+  silence and full when loud, so the person sees the microphone hears them; the level is read in
+  the page and goes nowhere, and with less motion asked for (the system's reduced motion) the fill
+  steps instead of sliding. Then "Turning speech into text…", its ground filling from the left as the
   work left after Stop goes. The fill moves steadily at a speed guessed on the slow side, and it
   stops short of the end while work is left. When the text comes the rest is swept full in about
   a tenth of a second, and the text lands as the sweep ends. After, for a few seconds, what came of it when no text did, with the

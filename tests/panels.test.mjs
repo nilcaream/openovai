@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, voiceButton, voiceKey, voiceLine, VOICE_OFF_TITLE, speakerButton, speechLine, escapeAction, SPEAKER_OFF_TITLE, SEND_AFTER, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, PAUSE_FRAMES, QUIET_DB, fillOf, pauseCut, windowStart, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
+import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, voiceButton, voiceKey, voiceLine, VOICE_OFF_TITLE, speakerButton, speechLine, escapeAction, SPEAKER_OFF_TITLE, SEND_AFTER, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
 import { localAt, refTo, references } from "../lib/chat/refs.mjs";
 
 const LEADER = "Leader";
@@ -1179,5 +1179,17 @@ describe("the voice pill's fill", () => {
     assert.equal(FILL_SHORT, 0.9);
     assert.equal(fillOf({ done: 0.5, upto: 0.5, pace: 0.1 }, 1000), 0.5);
     assert.equal(fillOf({ done: 0.1, upto: 0.5, pace: 0 }, 0, 0.4), 0.4, "never back");
+  });
+
+  it("while listening, is as full as the voice is loud: empty in silence, full when loud, up at once and down a step a block", () => {
+    const near = (a, b) => Math.abs(a - b) < 1e-9;
+    assert.deepEqual([METER_FLOOR, METER_TOP, METER_FALL], [-55, -15, 0.15]);
+    assert.equal(meterOf(-Infinity), 0, "a block of silence is log10(0)");
+    assert.equal(meterOf(-70), 0);
+    assert.equal(meterOf(-5), 1);
+    assert.ok(near(meterOf(-35), 0.5), "a voice at a normal distance fills it about half");
+    assert.equal(meterOf(-15, 0.2), 1, "up at once");
+    assert.ok(near(meterOf(-Infinity, 1), 1 - METER_FALL) && near(meterOf(-Infinity, 0.1), 0), "down at most a step a block, and never below empty");
+    assert.ok(near(meterOf(-35, 0.55), 0.5), "a level a little below what it shows is taken as it is");
   });
 });

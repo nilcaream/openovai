@@ -921,6 +921,20 @@ describe("the script", () => {
     assert.match(script, /else \{\s*\/\/[^\n]*\n\s*dictation\.progress = \{ done: 1, upto: 1, pace: 0 \};\s*dictation\.progressAt = Date\.now\(\);\s*voicePanels\(\);\s*await new Promise\(\(resolve\) => setTimeout\(resolve, VOICE_SWEEP_FOR\)\);\s*if \(abort\.signal\.aborted\) return;\s*putDictated\(panel, said\.text\);\s*\}/);
   });
 
+  it("fills the voice pill while listening as far as each block of the microphone is loud, in the sweep's look, and steps without a move when less motion is asked for", () => {
+    const declared = (selector, media = null) => rules.find((rule) => rule.selector === selector && rule.media === media)?.declarations;
+    const recording = declared(".pills .voice-pill.recording");
+    const working = declared(".pills .voice-pill.working");
+    for (const property of ["background-image", "background-repeat"]) assert.equal(recording[property], working[property], `${property}: the fill looks like the sweep's`);
+    assert.equal(recording.color, "var(--bad)");
+    assert.equal(recording.transition, "background-size .1s linear");
+    assert.equal(declared(".pills .voice-pill.recording", "(prefers-reduced-motion: reduce)").transition, "none");
+    assert.match(script, /let loud = 0;\s*for \(const sample of block\) \{\s*loud \+= sample \* sample;/);
+    assert.match(script, /dictation\.meter = meterOf\(10 \* Math\.log10\(loud \/ block\.length\), dictation\.meter\);\s*voicePanels\(\);\s*const cut = pauseCut/, "every block redraws the pill");
+    assert.match(script, /\} else if \(line\?\.look === "recording"\) \{\s*panel\.voicePill\.style\.backgroundSize = `\$\{\(dictation\.meter \* 100\)\.toFixed\(1\)\}% 100%`;/);
+    assert.match(script, /dictation\.meter = 0;\s*dictation\.clock = setInterval\(voicePanels, 1000\);/, "a new recording starts empty");
+  });
+
   // A double click on Stop, voice turned off while recording, the worklet's wiring throwing, and a
   // second tab: none of them drops a dictation or leaves the microphone open.
   it("never cancels on a double click's second click, releases the microphone whatever ends the recording, and says when another tab took the voice", () => {
