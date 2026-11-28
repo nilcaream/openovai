@@ -227,4 +227,56 @@ describe("the speech process", () => {
     assert.equal(speech.VOICE, "af_heart");
     assert.ok(speech.VOICES.includes(speech.VOICE));
   });
+
+  // A sample is kept on disk inside the install, in a directory named by the sample's text, so a
+  // new model or a new text makes new ones; after a restart it is played from there.
+  it("keeps each voice's sample on disk, by the install and the text, and plays it from there after a restart", async () => {
+    installed();
+    speech.sync({ on: true, speaks: "bm_george", env });
+    const first = standIn();
+    const made = await speech.sample({ env, spawner: first.spawner });
+    const file = speech.sampleFile("bm_george", env);
+    assert.equal(path.dirname(path.dirname(file)), speech.home(env), "inside the install");
+    assert.equal(path.basename(path.dirname(file)), `samples-${sha(speech.SAMPLE).slice(0, 8)}`, "by the sample's text");
+    assert.deepEqual(fs.readFileSync(file), made);
+    assert.deepEqual(fs.readdirSync(path.dirname(file)), ["bm_george.wav"], "no part left behind");
+    speech.reset();
+    speech.sync({ on: true, speaks: "bm_george", env });
+    const again = standIn();
+    assert.deepEqual(await speech.sample({ env, spawner: again.spawner }), made);
+    assert.deepEqual([again.started.length, again.asked.length], [0, 0], "from disk: no process, nothing made");
+  });
+
+  // Once voice mode is on and ready the fill makes every sample not on disk yet, one at a time in
+  // the one process; a voice picked meanwhile is made next, and none is made twice.
+  it("fills the samples not on disk in the background, one queue in one process, a picked voice next", async () => {
+    installed();
+    const onDisk = speech.sampleFile("af_alloy", env);
+    fs.mkdirSync(path.dirname(onDisk), { recursive: true });
+    fs.writeFileSync(onDisk, "made before");
+    const { spawner, started, voices } = standIn();
+    speech.fill({ env, spawner });
+    assert.equal(voices.length + started.length, 0, "nothing while voice mode is off");
+    speech.sync({ on: true, speaks: "bm_lewis", env });
+    speech.fill({ env, spawner });
+    speech.fill({ env, spawner });
+    const picked = await speech.sample({ env, spawner });
+    assert.equal(picked.readInt16LE(44), speech.SAMPLE.length);
+    for (let wait = 0; wait < 200 && voices.length < 27; wait += 1) await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(voices.slice(0, 2), ["af_aoede", "bm_lewis"], "the one being made, then the voice picked");
+    assert.deepEqual([...voices].sort(), speech.VOICES.filter((id) => id !== "af_alloy"), "each voice once, none already on disk");
+    assert.equal(started.length, 1, "one process");
+    assert.equal(fs.readFileSync(onDisk, "utf8"), "made before");
+    assert.equal(fs.readdirSync(path.dirname(onDisk)).length, 28);
+  });
+
+  it("makes no more samples once voice mode is turned off", async () => {
+    installed();
+    const { spawner, voices } = standIn();
+    speech.sync({ on: true, env });
+    speech.fill({ env, spawner });
+    speech.sync({ on: false, env });
+    for (let wait = 0; wait < 50; wait += 1) await new Promise((resolve) => setImmediate(resolve));
+    assert.ok(voices.length <= 1, `only the one under way, not ${voices.length}`);
+  });
 });
