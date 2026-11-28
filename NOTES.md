@@ -65,6 +65,9 @@ button was redrawn many times a second, and a click caught between two redraws w
 While it waits for the answer, the Worker's panel shows an "Asking the advisor" row, and the
 Leader's line says the same.
 
+**A wake-up comes on its minute.** The Leader's `wake` used to fire at the server's next
+once-a-minute check, up to 59 seconds after the time it was set for; it now fires at that time.
+
 ## 0.28.0
 
 **This version pins Claude Code 2.1.329, where the last pinned 2.1.323.** Two of its changes show

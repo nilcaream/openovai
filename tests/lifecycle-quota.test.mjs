@@ -546,6 +546,19 @@ describe("the Leader's wake-up call", () => {
     assert.equal(shown.at(-1), null);
   });
 
+  // The wake-up comes at its time, not at the next tick: the clock passes it with no tick, and
+  // the Leader is told all the same.
+  it("wakes the Leader at the time it set without waiting for the minute's tick", async () => {
+    const minute = new Date(now + 10 * MINUTE);
+    minute.setSeconds(0, 0);
+    now = minute.getTime() - 50;
+    assert.equal((await tool(martin.secret, "wake", { at: hhmm(minute), why: "on the dot" })).refused, false);
+    now = minute.getTime() + 1;
+    assert.ok((await toldUntil(martin.log, '<server-event type="wake">on the dot</server-event>')).length > 0);
+    assert.equal(chat.wake, null);
+    assert.equal(shown.at(-1), null, "and the line drops it");
+  });
+
   // A Leader that runs is told as a stopped one is, and the line drops the time the same tick.
   it("leaves the line when a wake-up or a reset passes while the Leader runs", async () => {
     const at = now + 10 * MINUTE;
