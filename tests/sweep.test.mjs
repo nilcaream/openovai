@@ -70,6 +70,18 @@ describe("old runtimes", () => {
     assert.deepEqual(left(), ["claude/2.1.323", "claude/2.1.329", "node/24.20.0", "node/24.21.0", "voice/faster-whisper-new", WRITING, "voice/faster-whisper-old", "voice/install.log"]);
   });
 
+  // Voice mode's install sits beside voice input's under voice/, and the record names it too.
+  it("keeps voice mode's install its own record and another instance's name, and removes an old one", async () => {
+    entries("voice/kokoro-new", "voice/kokoro-lab", "voice/kokoro-old");
+    const lab = instance("lab", "24.21.0", "2.1.329");
+    record(lab, { voice: "faster-whisper-new", speech: "kokoro-lab" }, env);
+    const own = instance("own", "24.21.0", "2.1.329");
+    await sweep(own, { voice: "faster-whisper-new", speech: "kokoro-new" }, { env, listed: [], now: later });
+    assert.ok(left().includes("voice/kokoro-new") && left().includes("voice/kokoro-lab"), left().join(" "));
+    assert.ok(!left().includes("voice/kokoro-old"));
+    assert.deepEqual(JSON.parse(fs.readFileSync(recordFile(own, env), "utf8")), { root: own, voice: "faster-whisper-new", speech: "kokoro-new" });
+  });
+
   it("drops the record of an instance that is gone, and what only it used", async () => {
     const gone = instance("gone", "24.20.0", "2.1.300");
     record(gone, { voice: "faster-whisper-old" }, env);

@@ -1,0 +1,197 @@
+// Voice mode's speech (lib/chat/speech.mjs): the sentences of a summary, the WAV they are played
+// as, the setting's states and install, and the speech process, with stand-ins for the install
+// and the Python process. The real engine is never run here.
+
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import { EventEmitter } from "node:events";
+import fs from "node:fs";
+import path from "node:path";
+import { PassThrough } from "node:stream";
+import { afterEach, describe, it } from "node:test";
+
+import { subscribe } from "../lib/chat/events.mjs";
+import * as speech from "../lib/chat/speech.mjs";
+import { remove, scratch } from "./helpers.mjs";
+
+const data = scratch("speech");
+const env = { ...process.env, XDG_DATA_HOME: data };
+const sha = (text) => crypto.createHash("sha256").update(text).digest("hex");
+
+afterEach(() => {
+  speech.reset();
+  remove(data);
+});
+
+function installed() {
+  fs.mkdirSync(speech.home(env), { recursive: true });
+  fs.writeFileSync(path.join(speech.home(env), "installed"), "{}\n");
+}
+
+// A stand-in for tts.py: says ready, then answers each sentence with two samples of its length.
+function standIn({ ready = { ready: true } } = {}) {
+  const started = [];
+  const asked = [];
+  const spawner = (command, args) => {
+    const child = new EventEmitter();
+    child.stdin = new PassThrough();
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    child.kill = () => child.emit("exit", null, "SIGTERM");
+    started.push({ command, args });
+    setImmediate(() => child.stdout.write(`${JSON.stringify(ready)}\n`));
+    let buffered = "";
+    child.stdin.on("data", (chunk) => {
+      buffered += chunk;
+      let end;
+      while ((end = buffered.indexOf("\n")) >= 0) {
+        const { text } = JSON.parse(buffered.slice(0, end));
+        buffered = buffered.slice(end + 1);
+        asked.push(text);
+        const pcm = Buffer.alloc(4);
+        pcm.writeInt16LE(text.length, 0);
+        child.stdout.write(`${JSON.stringify({ pcm: pcm.toString("base64"), rate: 24000 })}\n`);
+      }
+    });
+    return child;
+  };
+  return { spawner, started, asked };
+}
+
+describe("a summary's sentences", () => {
+  it("cuts at a full stop, a question or an exclamation mark, takes Markdown's marks out, and keeps none without a word", () => {
+    assert.deepEqual(speech.sentences("Two **tests** fail on `main`.  Shall I fix them?\nYes! ... —"), ["Two tests fail on main.", "Shall I fix them?", "Yes!"]);
+    assert.deepEqual(speech.sentences(""), []);
+    assert.deepEqual(speech.sentences(null), []);
+  });
+
+  it("is played as a 16-bit mono WAV at the rate it was made at", () => {
+    const made = speech.wav(Buffer.from([1, 0, 2, 0]), 24000);
+    assert.equal(made.length, 48);
+    assert.equal(made.toString("ascii", 0, 4), "RIFF");
+    assert.equal(made.readUInt32LE(4), 40);
+    assert.equal(made.toString("ascii", 8, 16), "WAVEfmt ");
+    assert.deepEqual([made.readUInt16LE(20), made.readUInt16LE(22), made.readUInt32LE(24), made.readUInt32LE(28), made.readUInt16LE(32), made.readUInt16LE(34)], [1, 1, 24000, 48000, 2, 16]);
+    assert.equal(made.toString("ascii", 36, 40), "data");
+    assert.equal(made.readUInt32LE(40), 4);
+  });
+});
+
+describe("the setting", () => {
+  it("is off until turned on, and ready at once with the engine on the machine", () => {
+    const told = [];
+    const unsubscribe = subscribe((event) => event.name === "speech" && told.push(event.data));
+    speech.sync({ on: false, env });
+    assert.deepEqual(speech.state(), { on: false, state: "off", detail: "", tab: null });
+    installed();
+    speech.sync({ on: true, env, install: async () => assert.fail("nothing to install") });
+    assert.deepEqual(speech.state(), { on: true, state: "ready", detail: "", tab: null });
+    unsubscribe();
+    assert.deepEqual(told, [{ on: true, state: "ready", detail: "", tab: null }], "the page is told each change once");
+  });
+
+  it("installs on its first switch-on, saying each step, and waits for the User's retry after a failure", async () => {
+    let installs = 0;
+    let fail = true;
+    const install = async ({ at }) => {
+      installs += 1;
+      at("Speech 3/4: voices...");
+      if (fail) throw new Error("no network");
+      installed();
+    };
+    speech.sync({ on: true, env, platform: "linux-x64", install });
+    assert.deepEqual(speech.state(), { on: true, state: "installing", detail: "Speech 3/4: voices...", tab: null });
+    speech.sync({ on: true, env, platform: "linux-x64", install });
+    await new Promise(setImmediate);
+    assert.deepEqual(speech.state(), { on: true, state: "failed", detail: "no network", tab: null });
+    speech.sync({ on: true, env, platform: "linux-x64", install });
+    assert.equal(installs, 1, "a failed install is not tried again by the tick");
+    fail = false;
+    speech.retry();
+    speech.sync({ on: true, env, platform: "linux-x64", install });
+    await new Promise(setImmediate);
+    assert.equal(installs, 2);
+    assert.equal(speech.state().state, "ready");
+  });
+
+  it("says it cannot run on a machine onnxruntime has no wheel for, and installs nothing", () => {
+    speech.sync({ on: true, env, platform: "darwin-x64", install: async () => assert.fail("nothing to install") });
+    assert.deepEqual(speech.state(), { on: true, state: "unsupported", detail: "voice mode runs on linux-x64, linux-arm64, darwin-arm64, and this machine is darwin-x64", tab: null });
+  });
+
+  it("plays in the tab that claimed it, none once that tab left, and forgets the tab when turned off", () => {
+    installed();
+    speech.sync({ on: true, env });
+    speech.claim("tab-1");
+    speech.left("tab-2");
+    assert.equal(speech.state().tab, "tab-1");
+    speech.sync({ on: true, env });
+    assert.equal(speech.state().tab, "tab-1", "a tick keeps the tab");
+    speech.left("tab-1");
+    assert.equal(speech.state().tab, null);
+    speech.claim("tab-3");
+    speech.sync({ on: false, env });
+    assert.equal(speech.state().tab, null);
+  });
+});
+
+describe("the install", () => {
+  it("is voice input's pinned install with Kokoro's wheels, model and voices, in a directory of its own, saying Speech n/4", async () => {
+    const runs = [];
+    const run = async (where, args) => runs.push([where, ...args]);
+    const unpack = async (archive, into) => fs.mkdirSync(path.join(into, "python", "bin"), { recursive: true });
+    const asked = [];
+    const get = async (url) => {
+      asked.push(url);
+      const bytes = Buffer.from(url.endsWith(".tar.gz") ? "the python" : `the ${url.split("/").at(-1)}`);
+      return new Response(bytes, { status: 200, headers: { "content-length": String(bytes.length) } });
+    };
+    const files = Object.fromEntries(Object.keys(speech.SPEECH_MODEL.files).map((name) => [name, sha(`the ${name}`)]));
+    const python = { name: "cpython.tar.gz", sum: sha("the python"), url: "https://example.invalid/cpython.tar.gz" };
+    const said = [];
+    await speech.installSpeech({ env, run, unpack, get, python, files, at: (what) => said.push(what) });
+    assert.equal(runs[0].at(-1), speech.SPEECH_REQUIREMENTS);
+    assert.match(runs[0][0], new RegExp(`${speech.SPEECH_KEY}\\.part-${process.pid}$`));
+    assert.deepEqual(asked, [python.url, `${speech.SPEECH_MODEL.release}/voices-v1.0.bin`, `${speech.SPEECH_MODEL.release}/kokoro-v1.0.onnx`]);
+    assert.equal(speech.isInstalled(env), true);
+    assert.equal(fs.readFileSync(path.join(speech.home(env), "model", "kokoro-v1.0.onnx"), "utf8"), "the kokoro-v1.0.onnx");
+    assert.deepEqual(said.slice(0, 4), ["Speech 1/4: runtime...", "Speech 2/4: dependencies...", "Speech 3/4: voices...", "Speech 4/4: model..."]);
+    assert.equal(said.at(-1), "Speech 4/4: model 100%");
+    assert.ok(fs.existsSync(path.join(data, "openovai", "voice", "speech-install.log")), "its log is its own, beside voice input's");
+    assert.match(speech.SPEECH_KEY, /^kokoro-[0-9a-f]{8}-cpython-3\.13\.18-v1\.0-beb0d184$/);
+  });
+});
+
+describe("the speech process", () => {
+  it("refuses while voice mode is not ready, and starts nothing", async () => {
+    const { spawner, started } = standIn();
+    await assert.rejects(speech.sentence({ seat: "Bobby", row: 1, n: 0, text: "Hi.", env, spawner }), /^Error: voice mode is off$/);
+    assert.equal(started.length, 0);
+  });
+
+  it("makes the sentence asked for and the one after it, in order, and answers null past the last", async () => {
+    installed();
+    speech.sync({ on: true, env });
+    const { spawner, started, asked } = standIn();
+    const text = "First one. Second one? Third!";
+    const first = await speech.sentence({ seat: "Bobby", row: 4, n: 0, text, env, spawner });
+    assert.equal(first.toString("ascii", 0, 4), "RIFF");
+    assert.equal(first.readInt16LE(44), "First one.".length);
+    await new Promise(setImmediate);
+    assert.deepEqual(asked, ["First one.", "Second one?"], "the next sentence is made while the first plays");
+    const second = await speech.sentence({ seat: "Bobby", row: 4, n: 1, text, env, spawner });
+    assert.equal(second.readInt16LE(44), "Second one?".length);
+    await new Promise(setImmediate);
+    assert.deepEqual(asked, ["First one.", "Second one?", "Third!"], "a sentence made is not made again");
+    assert.equal(await speech.sentence({ seat: "Bobby", row: 4, n: 3, text, env, spawner }), null);
+    assert.equal(started.length, 1, "one process for every sentence");
+    assert.deepEqual(started[0].args.slice(1), [speech.TTS, path.join(speech.home(env), "model"), speech.VOICE]);
+  });
+
+  it("says why when the process cannot load its model", async () => {
+    installed();
+    speech.sync({ on: true, env });
+    const { spawner } = standIn({ ready: { error: "there is no voice af_heart in voices-v1.0.bin" } });
+    await assert.rejects(speech.sentence({ seat: "Bobby", row: 1, n: 0, text: "Hi.", env, spawner }), /^Error: there is no voice af_heart in voices-v1\.0\.bin$/);
+  });
+});

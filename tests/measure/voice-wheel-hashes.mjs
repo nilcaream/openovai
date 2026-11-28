@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Prints lib/voice/requirements.txt with a sha256 for every wheel pip may install from it, read
-// from PyPI's JSON API, for whoever moves a pin there: run it, check the output, put it in the file.
+// Prints lib/voice/requirements.txt, or the requirements file named, with a sha256 for every wheel
+// pip may install from it, read from PyPI's JSON API, for whoever moves a pin there: run it, check
+// the output, put it in the file.
 //
-//   node tests/measure/voice-wheel-hashes.mjs
+//   node tests/measure/voice-wheel-hashes.mjs [lib/voice/speech-requirements.txt]
 //
-// Voice input installs with --require-hashes (lib/chat/voice.mjs), so a wheel whose sha256 is not
+// Voice input and voice mode install with --require-hashes (lib/chat/voice.mjs, speech.mjs), so a wheel whose sha256 is not
 // on its line is refused. A line lists every wheel of its version that pip may pick on a platform
 // voice input runs on, with the CPython it runs (PYTHON in lib/chat/voice.mjs, 3.13): Linux on
 // glibc (manylinux) and macOS, each on x86_64 and arm64. Every macOS version a wheel is built for
@@ -41,7 +42,7 @@ async function hashed(line) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const lines = fs.readFileSync(REQUIREMENTS, "utf8").split("\n");
+  const lines = fs.readFileSync(process.argv[2] ?? REQUIREMENTS, "utf8").split("\n");
   const notes = lines.filter((line) => line.startsWith("#"));
   const requirements = lines.filter((line) => /^[a-z]/i.test(line)).map((line) => line.replace(/\s*\\$/, ""));
   const out = [];
