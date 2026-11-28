@@ -775,7 +775,7 @@ describe("the script", () => {
     assert.match(script, /tools\.append\(commsSwitch\(rows\), statusSwitch\(standing\), gear\);/);
     assert.match(script, /gear\.before\(speaker\);/, "the speaker before the gear, out of the composer");
     assert.doesNotMatch(script, /controls\.append\(speaker\)/);
-    assert.match(script, /settingsSheet\(section, headLine, gear, \[\s*\["Look", themeToggle\],\s*\["Notifications", notifySwitch\(CARD\), notifySwitch\(REPLY\)\],\s*\["Voice", facts\.dictation, facts\.listens, facts\.voiceMode, facts\.voices\],\s*\["Sessions", facts\.auto\.leader, facts\.auto\.workers\],\s*\["Server", facts\.reload, facts\.restart\],\s*\]\);/);
+    assert.match(script, /settingsSheet\(section, headLine, gear, \[\s*\["Look", themeToggle\],\s*\["Notifications", notifySwitch\(CARD\), notifySwitch\(REPLY\)\],\s*\["Voice", facts\.dictation, facts\.voiceMode, facts\.voices\],\s*\["Sessions", facts\.auto\.leader, facts\.auto\.workers\],\s*\["Server", facts\.reload, facts\.restart\],\s*\]\);/);
     assert.match(script, /button\.innerHTML = `<span class="ico">\$\{icon\}<\/span><span class="what"><b>\$\{name\}<\/b><span>\$\{what\}<\/span><\/span>\$\{control\}`;/, "icon, name, what it does, the control");
     assert.match(script, /function switched\(button, on\) \{\s*button\.classList\.toggle\("on", on\);\s*button\.setAttribute\("aria-checked", String\(on\)\);/, "a switch says its state to a screen reader too");
     assert.match(script, /const ALERT = '<svg[^']*<circle cx="12" cy="12" r="9\.5"\/><path d="M12 7\.5v5\.5M12 16\.5h\.01"\/>/, "an exclamation mark in a circle");
@@ -805,14 +805,18 @@ describe("the script", () => {
   });
 
   // Dictation is a switch of the sheet's own, before voice mode, which needs it: its line says what
-  // turning it on means, the language is a read-only line under it, and while it is off voice
-  // mode's switch is greyed with why and the head's microphone and speaker are away.
-  it("switches dictation from the sheet, the language read-only under it, and greys voice mode while it is off", () => {
+  // turning it on means and, once on, the language, and while it is off voice mode's switch is
+  // greyed with why and the head's microphone and speaker are away. The head's speaker is a toggle
+  // in the look of the others there: crossed out while off, plain and lit while on, no colour of its own.
+  it("switches dictation from the sheet, greys voice mode while it is off, and draws the head's speaker as the other toggles", () => {
     assert.match(script, /facts\.dictation = sheetRow\(MICROPHONE, "Dictation", "", SWITCH\);/);
     assert.match(script, /facts\.dictation\.addEventListener\("click", \(\) => switchVoice\(state\.voice\?\.on !== true\)\);/);
     assert.match(script, /call\("\/voice\/switch", \{ method: "POST", headers: \{ "content-type": "application\/json" \}, body: JSON\.stringify\(\{ on \}\) \}\)/);
     assert.match(script, /panel\.facts\.dictation\.querySelector\("\.what span"\)\.textContent = listens\?\.what \?\? "";\s*switched\(panel\.facts\.dictation, listens\?\.on === true\);/);
-    assert.match(script, /panel\.facts\.listens\.textContent = dictationLine\(state\.voice\) \?\? "";/);
+    assert.doesNotMatch(script, /facts\.listens|dictationLine/, "no separate language line");
+    assert.match(script, /speaker\.innerHTML = SPEAKER_LIT \+ SPEAKER_SLASHED;/);
+    assert.match(script, /const SPEAKER_SLASHED = '<svg class="slashed"[^']*<path d="M1 1l22 22"\/><\/svg>';/, "crossed out as the other toggles are");
+    assert.match(script, /speaker\.className = "notify";/, "no look of its own: the toggles' .on");
     assert.match(script, /sheetMode\.querySelector\("\.what span"\)\.textContent = speaks\.disabled \? "Needs dictation, above" : "Hear each answer's summary";/);
     assert.match(script, /panel\.speaker\.hidden = !speaks\.shown \|\| state\.voice\?\.on !== true;/, "the head's speaker goes with the microphone");
   });

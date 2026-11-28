@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { VOICES } from "../lib/chat/speech.mjs";
 
-import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, voiceButton, voiceKey, voiceLine, speakerButton, speechLine, dictationLine, dictationSwitch, DICTATION_SIZE, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, SPEAKER_OFF_TITLE, SEND_AFTER, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
+import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, voiceButton, voiceKey, voiceLine, speakerButton, speechLine, dictationSwitch, DICTATION_SIZE, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, SPEAKER_OFF_TITLE, SEND_AFTER, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
 import { localAt, refTo, references } from "../lib/chat/refs.mjs";
 
 const LEADER = "Leader";
@@ -1157,19 +1157,17 @@ describe("voice mode on the page", () => {
     assert.equal(off.what, "Speech to text on this machine, the audio never leaves it. The first click on the microphone installs it, about 2.1 GB");
     assert.equal(DICTATION_SIZE, "about 2.1 GB", "the size measured on disk");
     assert.deepEqual(dictationSwitch({ ...voiceOn, on: false, state: "off", installed: true }), { on: false, what: "Speech to text on this machine, the audio never leaves it. Installed here already" }, "off keeps an install, and says so");
-    assert.deepEqual(dictationSwitch({ ...voiceOn, state: "uninstalled" }), { on: true, what: "The first click on the microphone, or Tab in the box, installs it, about 2.1 GB" }, "the install waits for the first press");
+    assert.deepEqual(dictationSwitch({ ...voiceOn, state: "uninstalled" }), { on: true, what: "English — ask the Leader to change it. The first click on the microphone installs it, about 2.1 GB" }, "the install waits for the first press");
     assert.deepEqual(dictationSwitch({ ...voiceOn, state: "installing", detail: "1/4" }), { on: true, what: "Being installed on this machine" });
     assert.deepEqual(dictationSwitch({ ...voiceOn, state: "failed", detail: "no network" }), { on: true, what: "Could not be installed — the voice pill retries" });
-    assert.deepEqual(dictationSwitch(voiceOn), { on: true, what: "The microphone in the box, or Tab there. Off keeps the install" });
+    assert.deepEqual(dictationSwitch(voiceOn), { on: true, what: "English — ask the Leader to change it" });
   });
 
-  it("says under it, read-only, the language dictation listens for", () => {
-    assert.equal(dictationLine(null), null, "nothing before the server says");
-    assert.equal(dictationLine({ ...voiceOn, on: false, state: "off" }), "Listens for English — ask the Leader to change it", "off says it too, before it is turned on");
-    assert.equal(dictationLine(voiceOn), "Listens for English — ask the Leader to change it");
-    assert.equal(dictationLine({ ...voiceOn, language: "pl" }), "Listens for Polish — ask the Leader to change it", "the language by its English name");
-    assert.equal(dictationLine({ ...voiceOn, language: "" }), "Listens for English — ask the Leader to change it", "no language is English");
-    assert.equal(dictationLine({ ...voiceOn, language: "not a code!" }), "Listens for not a code! — ask the Leader to change it", "a code with no name as it is");
+  it("says in that line, once dictation is on, the language it listens for, and none while it is off", () => {
+    assert.equal(dictationSwitch({ ...voiceOn, language: "pl" }).what, "Polish — ask the Leader to change it", "the language by its English name");
+    assert.equal(dictationSwitch({ ...voiceOn, language: "" }).what, "English — ask the Leader to change it", "no language is English");
+    assert.equal(dictationSwitch({ ...voiceOn, language: "not a code!" }).what, "not a code! — ask the Leader to change it", "a code with no name as it is");
+    assert.doesNotMatch(dictationSwitch({ ...voiceOn, on: false, state: "off", language: "pl", installed: true }).what, /Polish|English|Leader/, "off names no language");
   });
 });
 
