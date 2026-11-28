@@ -88,6 +88,21 @@ describe("the three frames", () => {
     assert.equal(queue.text, '<queue>\n  <user voice="true" at="11:05">push it</user>\n</queue>');
   });
 
+  it("marks every frame of a turn composed in voice mode, and none otherwise", () => {
+    const at = new Date(2026, 10, 22, 17, 40, 0).getTime();
+    const items = [
+      { frame: messageFrame("Paul", "done"), at },
+      { frame: serverEvent("restarted"), at },
+      { frame: userFrame("go on"), at },
+    ];
+    assert.equal(
+      queueFrame(items, { speak: true }).text,
+      '<queue>\n  <message from="Paul" at="17:40" speak="true">done</message>\n  <server-event type="restarted" at="17:40" speak="true"/>\n  <user at="17:40" speak="true">go on</user>\n</queue>',
+    );
+    assert.equal(queueFrame(items).text.includes("speak"), false);
+    assert.equal(queueFrame(items, { speak: "true" }).text.includes("speak"), false, "only true marks it");
+  });
+
   it("frames a message with who it is from", () => {
     assert.equal(messageFrame("Paul", "hello").text, '<message from="Paul">hello</message>');
   });

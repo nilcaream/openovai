@@ -2527,6 +2527,23 @@ describe("what a seat says", () => {
     assert.deepEqual(panel(instance, WORKER).map((row) => [row.from, row.text, row.noop]), [[WORKER, "  Desk updated.\n\n- waiting for Jane", undefined]]);
   });
 
+  // In voice mode an answer ends in its spoken summary: the row is the answer without it, and the
+  // summary is the row's `spoken`, which the page plays. One that is not at the end is words.
+  it("cuts the spoken summary an answer ends in off its row, into the row's spoken", async () => {
+    await endSeat(WORKER, 500);
+    remove(panelFile(instance, WORKER));
+    paul = await seatUp(WORKER, { OPENOVAI_STAND_IN_REPLY: "Two tests fail.\n\n<spoken>\n  Two tests fail. Shall I fix them?\n</spoken>\n" });
+    await tell(WORKER, userFrame("go")).answered;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.deepEqual(panel(instance, WORKER).map((row) => [row.from, row.text, row.spoken]), [[WORKER, "Two tests fail.", "Two tests fail. Shall I fix them?"]]);
+    await endSeat(WORKER, 500);
+    remove(panelFile(instance, WORKER));
+    paul = await seatUp(WORKER, { OPENOVAI_STAND_IN_REPLY: "a <spoken>x</spoken> block is said at the end" });
+    await tell(WORKER, userFrame("go")).answered;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.deepEqual(panel(instance, WORKER).map((row) => [row.text, row.spoken]), [["a <spoken>x</spoken> block is said at the end", undefined]]);
+  });
+
   // A progress note is a thinking block that the frame lists in narration_block_indexes: words the
   // model wrote between its calls. A thinking block the frame does not list is a reasoning summary,
   // and nothing of it is shown.
