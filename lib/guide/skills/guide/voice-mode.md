@@ -60,6 +60,16 @@ is made on this machine; nothing goes to a cloud service.
   summary being said; a second Esc within two seconds, or a click on the pill, stops every summary
   waiting.
 - Starting a dictation stops what is being said, so the speaker never reaches the microphone.
+- The Leader never talks over the person: while they dictate, while the words are turned into text,
+  and during "Sending…", a summary that arrives is not played. Its speaker glyph stays lit ("Not
+  played: you were speaking"), and a click plays it. A summary cut off by starting a dictation,
+  and any waiting behind it, are unheard too.
+- The person's next line to the Leader says how many summaries went unheard (`unheard="2"` on
+  the line), and the Leader's next answer covers them and the new words in one, as things stand
+  now. A replay of the newest unheard summary hears them all; of an older one, only that one.
+  Voice mode off forgets them.
+- While a dictation goes, a turn about to begin waits for the person's words, as it does while
+  they type (`typing.quiet`, `typing.cap`).
 - A dictation is sent when it stops: the text shows in the box for one second ("Sending…") and goes.
   Esc, or any key in the box, keeps it there unsent, to edit and send with Enter.
 - One tab plays: the last one to start a dictation, or the first one open when voice mode came on.

@@ -42,6 +42,14 @@ Linux and on Apple silicon Macs, not on an Intel Mac.
 **In voice mode a dictation is sent when it stops.** The text shows in the box for one second and
 goes; Esc, or any key in the box, keeps it there to edit and send with Enter.
 
+**In voice mode the Leader never talks over you.** While you dictate, while your words are turned
+into text, and during that second of "Sending…", a new spoken summary is not played: its speaker
+glyph stays lit, and a click plays it. Starting to dictate stops what is being said at once, and
+that summary and any waiting count as unheard too. Your next line tells the Leader how many of its
+summaries you did not hear, and its next answer is one: what those were for, as things stand after
+your words, with its answer to them. While you dictate, a turn about to begin waits for your words
+as it does while you type.
+
 **The voice pill shows how loud you are while it listens.** Its ground fills from the left with
 the microphone's level, empty in silence and full when loud, so you see your voice reach ovai
 before you stop. The level is read in the page and sent nowhere.
