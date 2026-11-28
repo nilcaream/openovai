@@ -13,10 +13,11 @@ import { SERVER, read } from "../lib/chat/conversation.mjs";
 import { subscribe } from "../lib/chat/events.mjs";
 import { userFrame } from "../lib/chat/frames.mjs";
 import { ADMIN_FILE } from "../lib/admin.mjs";
-import { BODY_CLOSING, BODY_CONFIG, CARD_TIMEOUT, SUBAGENT_CARD_TIMEOUT, adminTold, changedKeys, deliver, parkRoom, rereadConfig, settingsIn, tick, undelivered } from "../lib/chat/lifecycle.mjs";
+import { BODY_CLOSING, BODY_CONFIG, CARD_TIMEOUT, SUBAGENT_CARD_TIMEOUT, adminTold, changedKeys, deliver, parkRoom, rereadConfig, settingsIn, tick, undelivered, voiceModeOn } from "../lib/chat/lifecycle.mjs";
 import { answerRule, askedFor, parkRule, ruleAskedFor, rulesPending } from "../lib/chat/permissions.mjs";
 import * as quota from "../lib/chat/quota.mjs";
 import * as releases from "../lib/chat/releases.mjs";
+import * as speech from "../lib/chat/speech.mjs";
 import * as voice from "../lib/chat/voice.mjs";
 import { askDefaults } from "../lib/chat/server.mjs";
 import { RELEASES } from "../lib/release.mjs";
@@ -24,9 +25,9 @@ import { INTERRUPT_PATIENCE, end, endEvery, recordOf, running, tell } from "../l
 import { IGNORED_DEFAULTS, LEDGER, deskFile, hire } from "../lib/desks.mjs";
 import { CONFIG_FILE } from "../lib/seed.mjs";
 import { readSettings, writeSettings } from "../lib/settings.mjs";
-import { alive, heardIn, installed, notesIn, pageCookie, pidsIn, post as postPlain, readLog, remove, runToolLater, secretsIn, startChat, stopChat, waitFor, waitForAddress, writeStandIn } from "./helpers.mjs";
+import { alive, heardIn, queuesHeardIn, installed, notesIn, pageCookie, pidsIn, post as postPlain, readLog, remove, runToolLater, secretsIn, startChat, stopChat, waitFor, waitForAddress, writeStandIn } from "./helpers.mjs";
 
-import { setup, LEADER, WORKER, OTHER, WORKER_MODEL, MINUTE, panel, base, instance, standIn, unexpected, options, configOf, said, chat, server, seatUp, spawnedBy, page, call, tool, asked, told, stillRunning, gone, callsThen, writesDesk, deskOf, sessionsListed, settle, pair, awake } from "./lifecycle-helpers.mjs";
+import { setup, LEADER, WORKER, OTHER, WORKER_MODEL, MINUTE, panel, base, instance, standIn, unexpected, options, configOf, said, chat, server, url, seatUp, spawnedBy, page, call, tool, asked, told, stillRunning, gone, callsThen, writesDesk, deskOf, sessionsListed, settle, pair, awake } from "./lifecycle-helpers.mjs";
 
 let now = Date.now();
 // Ann is hired before the first check: these checks start her without a hire of their own, as
@@ -939,14 +940,48 @@ describe("openovai.json changed while the server runs", () => {
     try {
       const changed = await tool(leader.secret, "settings", { change: { "voice.on": true, "voice.language": "de" } });
       assert.deepEqual(changed, { text: "Written to openovai.json and applied now, with no restart: voice.language, voice.on.", refused: false, error: null });
-      assert.deepEqual(settingsIn(chat.config).voice, { on: true, language: "de" });
+      assert.deepEqual(settingsIn(chat.config).voice, { on: true, language: "de", speak: false });
     } finally {
       await tool(leader.secret, "settings", { change: { "voice.on": null, "voice.language": null } });
       delete chat.voiceInstall;
       voice.reset();
     }
-    assert.deepEqual(settingsIn(chat.config).voice, { on: false, language: "en" });
-    assert.deepEqual(settingsIn({ voice: { on: "yes", language: "klingon" } }).voice, { on: false, language: "en" }, "a hand-written value of the wrong kind reads as the default");
+    assert.deepEqual(settingsIn(chat.config).voice, { on: false, language: "en", speak: false });
+    assert.deepEqual(settingsIn({ voice: { on: "yes", language: "klingon", speak: 1 } }).voice, { on: false, language: "en", speak: false }, "a hand-written value of the wrong kind reads as the default");
+  });
+
+  // Voice mode is the speaker button's: the page writes voice.speak, the tab that turned it on
+  // plays, and it is on only while voice input is too.
+  it("switches voice mode from the page, which plays in the tab that switched it, and only with voice on", async () => {
+    chat.voiceInstall = () => new Promise(() => {});
+    chat.speechInstall = () => new Promise(() => {});
+    const post = (body) => page("POST", "/speech/switch", body);
+    try {
+      assert.equal((await post({ on: "yes" })).status, 400);
+      const answered = await post({ on: true, tab: "tab-1" });
+      assert.equal(answered.status, 200);
+      assert.equal(settingsIn(chat.config).voice.speak, true);
+      assert.equal(voiceModeOn(chat.config), false, "voice input is off, so voice mode is too");
+      assert.deepEqual(JSON.parse(answered.body), { on: false, state: "off", detail: "", tab: null });
+      await tool(leader.secret, "settings", { change: { "voice.on": true } });
+      assert.equal(voiceModeOn(chat.config), true);
+      const on = JSON.parse((await post({ on: true, tab: "tab-1" })).body);
+      assert.deepEqual(on, { on: true, state: "installing", detail: "Speech 1/4: runtime...", tab: "tab-1" });
+      assert.equal((await page("GET", `/speech/${LEADER}/0/0`)).status, 404, "a row with no spoken summary has no speech");
+      assert.equal((await fetch(`${url}/speech/${LEADER}/0/0`)).status, 401, "nor is it served to a page not signed in");
+      await tell(LEADER, userFrame("how is it going")).answered;
+      assert.match(queuesHeardIn(leader.log).at(-1), /^<queue>\n {2}<user at="\d\d:\d\d" speak="true">how is it going<\/user>\n<\/queue>$/, "the Leader's frames say voice mode is on");
+      await post({ on: false });
+      assert.equal(settingsIn(chat.config).voice.speak, false);
+      await tell(LEADER, userFrame("and now")).answered;
+      assert.equal(queuesHeardIn(leader.log).at(-1).includes("speak"), false, "and nothing once it is off");
+    } finally {
+      await tool(leader.secret, "settings", { change: { "voice.on": null, "voice.speak": null } });
+      delete chat.voiceInstall;
+      delete chat.speechInstall;
+      voice.reset();
+      speech.reset();
+    }
   });
 
   // The tick looks for a newer release once the setting is on, and the snapshot names what it

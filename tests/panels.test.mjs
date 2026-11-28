@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, voiceButton, voiceKey, voiceLine, VOICE_OFF_TITLE, CUT_BY, CUT_FROM, FILL_SHORT, PAUSE_FRAMES, QUIET_DB, fillOf, pauseCut, windowStart, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
+import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, voiceButton, voiceKey, voiceLine, VOICE_OFF_TITLE, speakerButton, speechLine, escapeAction, SPEAKER_OFF_TITLE, SEND_AFTER, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, PAUSE_FRAMES, QUIET_DB, fillOf, pauseCut, windowStart, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
 import { localAt, refTo, references } from "../lib/chat/refs.mjs";
 
 const LEADER = "Leader";
@@ -1092,6 +1092,45 @@ describe("a page left open across an update", () => {
 });
 
 // A dictation is cut at pauses while the User speaks, so each stretch is turned into text at once.
+describe("voice mode on the page", () => {
+  const voiceOn = { on: true, state: "ready", detail: "", language: "en" };
+  const mode = (state, detail = "") => ({ on: true, state, detail, tab: null });
+
+  it("has its speaker button where the microphone is, greyed with it while voice is off, and lit while on", () => {
+    assert.deepEqual(speakerButton(null, null), { shown: false, disabled: true, on: false, title: "" });
+    assert.deepEqual(speakerButton({ ...voiceOn, on: false }, mode("ready")), { shown: true, disabled: true, on: false, title: SPEAKER_OFF_TITLE });
+    const off = speakerButton(voiceOn, { on: false, state: "off", detail: "", tab: null });
+    assert.deepEqual([off.shown, off.disabled, off.on], [true, false, false]);
+    assert.match(off.title, /the first time installs local text-to-speech/);
+    assert.deepEqual(speakerButton(voiceOn, null).on, false, "not told yet is off");
+    assert.equal(speakerButton(voiceOn, mode("ready")).on, true);
+    assert.match(speakerButton(voiceOn, mode("installing", "Speech 2/4: dependencies...")).title, /^Voice mode is being installed \(Speech 2\/4: dependencies\.\.\.\); click to turn it off$/);
+    assert.match(speakerButton(voiceOn, mode("failed", "no network")).title, /^Voice mode cannot speak: no network\. Click to turn it off$/);
+    assert.equal(speakerButton({ ...voiceOn, state: "uninstalled" }, mode("ready")).disabled, false, "voice mode does not wait for dictation's install");
+  });
+
+  it("says in the voice pill its install, why it cannot speak, and that it speaks", () => {
+    assert.equal(speechLine({ speech: null }), null);
+    assert.equal(speechLine({ speech: { on: false, state: "off", detail: "", tab: null }, playing: true }), null);
+    assert.deepEqual(speechLine({ speech: mode("installing", "Speech 4/4: model 12%") }).text, "Speech 4/4: model 12%");
+    assert.deepEqual(speechLine({ speech: mode("failed", "x") }).look, "failed");
+    assert.deepEqual(speechLine({ speech: mode("unsupported", "voice mode runs on …") }), { look: "said", text: "No voice mode here", title: "voice mode runs on …" });
+    assert.equal(speechLine({ speech: mode("ready") }), null);
+    assert.equal(speechLine({ speech: mode("ready"), playing: true }).text, "Speaking…");
+  });
+
+  it("gives Esc to a dictation first, then to a line about to be sent, then skips a summary, and stops them all on a second Esc soon after", () => {
+    assert.equal(escapeAction({ dictating: true, sending: true, playing: true }), "dictation");
+    assert.equal(escapeAction({ sending: true, playing: true }), "keep");
+    assert.equal(escapeAction({ playing: true, now: 10_000 }), "skip");
+    assert.equal(escapeAction({ playing: true, lastEscape: 10_000, now: 10_000 + ESC_AGAIN }), "clear");
+    assert.equal(escapeAction({ playing: false, waiting: 2, lastEscape: 10_000, now: 10_500 }), "clear", "the second Esc may land between two summaries");
+    assert.equal(escapeAction({ playing: true, lastEscape: 10_000, now: 10_001 + ESC_AGAIN }), "skip", "too late for a second: a skip of its own");
+    assert.equal(escapeAction({ lastEscape: 10_000, now: 10_500 }), null, "nothing said, nothing to do");
+    assert.equal(SEND_AFTER, 1000);
+  });
+});
+
 describe("a dictation cut at pauses", () => {
   // Levels per 30 ms: speech at -20 dBFS, a pause at -60 from `from` for `frames`.
   const speech = (length, pauses = []) => {

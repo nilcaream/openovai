@@ -905,7 +905,9 @@ describe("the script", () => {
     const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
     assert.match(script, /function installVoice\(\) \{\s*call\("\/voice\/install", \{ method: "POST" \}\)/);
     assert.match(script, /if \(state\.voice\?\.state === "uninstalled" \|\| state\.voice\?\.state === "failed"\) \{\s*installVoice\(\);\s*return;\s*\}/, "the button's click and Tab install");
-    assert.match(script, /voicePill\.addEventListener\("click", \(\) => \{\s*if \(state\.voice\?\.state === "failed"\) installVoice\(\);\s*\}\);/, "a click on a failed install's pill tries again");
+    assert.match(script, /voicePill\.addEventListener\("click", \(\) => \{\s*if \(state\.voice\?\.on === true && state\.voice\.state === "failed"\) installVoice\(\);/, "a click on a failed install's pill tries again");
+    assert.match(script, /else if \(state\.speech\?\.on === true && state\.speech\.state === "failed"\) call\("\/speech\/retry", \{ method: "POST" \}\)/, "a click on voice mode's failed install tries again");
+    assert.match(script, /else if \(playback\.current !== null\) clearSpeech\(\);/, "a click on the pill while a summary is said stops them all");
     assert.match(script, /voiceKey\(event, \{ usable: !look\.disabled, /, "Tab tries again with the button gone");
     assert.match(script, /const line = voiceLine\(\{ voice: state\.voice, /, "the pill is drawn with the button gone");
     assert.equal(declared(".pills .voice-pill.failed").cursor, "pointer");
@@ -1387,7 +1389,7 @@ describe("the script", () => {
     assert.match(script, /call\("\/sessions"\)\.then\(\s*\(answered\) => \(answered\.status === 503 \? setTimeout\(probe, 1000\) : connect\(\)\),\s*\(\) => \{\s*lost\(\);\s*setTimeout\(probe, 1000\);/);
     assert.match(script, /if \(answered\.status === 503\) \{\s*applyEvent\(state, \{ name: "stopping", data: \{\} \}\);\s*draw\(\);/);
     assert.match(script, /stream\.addEventListener\("open", \(\) => \{\s*state\.connection = CONNECTED;\s*draw\(\);/);
-    assert.match(script, /const EVENTS = \["snapshot", "rows", "row", "asking", "seat", "quota", "auto", "status", "wake", "release", "voice", "going", "stopping"\];/);
+    assert.match(script, /const EVENTS = \["snapshot", "rows", "row", "asking", "seat", "quota", "auto", "status", "wake", "release", "voice", "speech", "going", "stopping"\];/);
     assert.ok(!script.includes("STOPPING"), "the page still carries a stopping word");
   });
 

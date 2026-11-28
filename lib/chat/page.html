@@ -298,6 +298,13 @@
   .composer .voice.recording { color: var(--bad); animation: voice-pulse 1.2s ease-in-out infinite; }
   .composer .voice.cancel { color: var(--fg); }
   @keyframes voice-pulse { 50% { opacity: .35; } }
+  /* the speaker button beside it, which switches voice mode: lit in the link colour while on */
+  .composer .voice.speaker.on { color: var(--accent); }
+  /* a row with a spoken summary: a speaker glyph in its label row plays it again */
+  .msg .replay { border: 0; background: none; padding: 0 2px; margin-left: 4px; color: var(--fg-faint); cursor: pointer; vertical-align: middle; }
+  .msg .replay:hover { color: var(--accent); }
+  .msg .replay svg { width: 12px; height: 12px; display: block; }
+  .pills .voice-pill.speaking { color: var(--accent); border-color: var(--accent); cursor: pointer; }
   /* the Leader's box while it records or turns speech into text: greyed and read-only, with no
      caret, so nothing is typed into it and the text lands where the caret was */
   .composer textarea.dictating { color: var(--fg-dim); background: var(--panel); caret-color: transparent; cursor: default; }
@@ -324,7 +331,7 @@
 
   import { answerOf, dialogOf } from "./dialog.mjs";
   import { stampOf } from "./clock.mjs";
-  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, voiceButton, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, versionTitle, windowStart, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
+  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, voiceButton, speakerButton, speechLine, escapeAction, SEND_AFTER, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, versionTitle, windowStart, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
   import { html as markdownOf, row as rowOf, talks, unseen } from "./render.mjs";
   import { refTo, references } from "./refs.mjs";
 
@@ -527,6 +534,7 @@
   const SQUARE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>';
   const MICROPHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>';
   const CANCEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const SPEAKER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
   // The copy button's icon: the clipboard, and the tick the stylesheet shows in its place while
   // the button says copied.
   const CLIPBOARD = '<svg class="clip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -849,12 +857,15 @@
       doing.addEventListener("pointerleave", hideTip);
       document.addEventListener("keydown", hideTip);
       // The voice pill (voiceLine), drawn by drawVoice: at the left, shown only while there is
-      // something to say about the install or dictation. A click on it after a failed install tries again.
+      // something to say about the install, dictation or voice mode (speechLine). A click on it
+      // after a failed install tries again; one while a summary is said stops them all.
       voicePill = document.createElement("div");
       voicePill.className = "voice-pill";
       voicePill.setAttribute("aria-live", "polite");
       voicePill.addEventListener("click", () => {
-        if (state.voice?.state === "failed") installVoice();
+        if (state.voice?.on === true && state.voice.state === "failed") installVoice();
+        else if (state.speech?.on === true && state.speech.state === "failed") call("/speech/retry", { method: "POST" }).catch(() => {});
+        else if (playback.current !== null) clearSpeech();
       });
       pills = document.createElement("div");
       pills.className = "pills";
@@ -987,6 +998,8 @@
       });
       controls.append(voice);
       box.addEventListener("input", () => {
+        // A key in the box takes a line about to be sent back: it is the User's to send now.
+        if (!sending.putting) keepUnsent();
         if (box.value.trim() === "") spoken.dictated = false;
         if (dictation.said !== null) {
           dictation.said = null;
@@ -1009,6 +1022,17 @@
       box.addEventListener("mousedown", (event) => {
         if (dictation.phase !== "idle") event.preventDefault();
       });
+    }
+    // The speaker button, at the right of the microphone: voice mode on and off (speakerButton).
+    const speaker = leads ? document.createElement("button") : null;
+    if (speaker !== null) {
+      speaker.type = "button";
+      speaker.className = "voice speaker";
+      speaker.hidden = true;
+      speaker.setAttribute("aria-label", "Voice mode");
+      speaker.innerHTML = SPEAKER;
+      speaker.addEventListener("click", () => switchSpeech(state.speech?.on !== true));
+      controls.append(speaker);
     }
     // When the server was last told a key went in, for the typing hold: a key that changes what is
     // in the box is told, at most once a beat, and nothing else is.
@@ -1065,7 +1089,7 @@
     // them), `quiet` whether the comms switch hid the messages when the window was last settled,
     // and `crowded` whether rows came or went since, so the window may hold more than it should.
     // `leave` puts the draft back in a box that shows an earlier prompt.
-    return { name, leads, section, nameLine, info, word, fitPlaceholder, facts, composer, stop, voice, voicePill, spoken, rows, cards, jump, unread, tail, doing, tip, standing, stood: null, box, leave, view, keep, shown: 0, from: 0, quiet: false, crowded: false, drawn: new Map(), loading: false, last: null, lines: new Map(), bubbles: new Map(), waiting: new Map() };
+    return { name, leads, section, nameLine, info, word, fitPlaceholder, facts, composer, stop, voice, speaker, voicePill, spoken, rows, cards, jump, unread, tail, doing, tip, standing, stood: null, box, leave, view, keep, shown: 0, from: 0, quiet: false, crowded: false, drawn: new Map(), loading: false, last: null, lines: new Map(), bubbles: new Map(), waiting: new Map() };
   }
 
   // When a row was written, in the reader's own zone (clock.mjs), and the clock alone where the
@@ -1175,7 +1199,14 @@
     if (panel.voice.innerHTML !== glyph) panel.voice.innerHTML = glyph;
     panel.voice.setAttribute("aria-label", look.look === "cancel" ? "Cancel the dictation" : "Dictate");
     panel.voice.classList.toggle("cancel", look.look === "cancel");
-    const line = voiceLine({ voice: state.voice, phase: dictation.phase, elapsed: Date.now() - dictation.started, said: dictation.said });
+    const speaks = speakerButton(state.voice, state.speech);
+    panel.speaker.hidden = !speaks.shown;
+    panel.speaker.disabled = speaks.disabled;
+    panel.speaker.title = speaks.title;
+    panel.speaker.classList.toggle("on", speaks.on);
+    panel.speaker.setAttribute("aria-pressed", String(speaks.on));
+    const line = voiceLine({ voice: state.voice, phase: dictation.phase, elapsed: Date.now() - dictation.started, said: dictation.said }) ?? speechLine({ speech: state.speech, playing: playback.current !== null });
+    panel.voicePill.classList.toggle("speaking", line?.look === "speaking");
     panel.voicePill.classList.toggle("show", line !== null);
     panel.voicePill.classList.toggle("failed", line?.look === "failed");
     panel.voicePill.classList.toggle("recording", line?.look === "recording");
@@ -1225,8 +1256,141 @@
     box.value = put.value;
     box.setSelectionRange(put.caret, put.caret);
     panel.spoken.dictated = true;
+    sending.putting = true;
     box.dispatchEvent(new Event("input"));
+    sending.putting = false;
     if (!box.disabled) box.focus();
+    // In voice mode the line is sent when the dictation stops: it shows in the box for SEND_AFTER,
+    // and Esc, or a key in the box, keeps it there unsent.
+    if (state.speech?.on === true && !box.disabled) {
+      keepUnsent();
+      sending.timer = setTimeout(() => {
+        sending.timer = null;
+        if (box.value.trim() !== "") panel.composer.requestSubmit();
+        dictation.said = null;
+        voicePanels();
+      }, SEND_AFTER);
+      voiceSaid("Sending…", "Voice mode sends a dictation when it stops. Esc, or a key in the box, keeps it there unsent.");
+    }
+  }
+
+  // A dictated line about to be sent in voice mode: its timer, and whether the box is being filled
+  // by the dictation itself, which is no key of the User's.
+  const sending = { timer: null, putting: false };
+
+  function keepUnsent() {
+    if (sending.timer === null) return false;
+    clearTimeout(sending.timer);
+    sending.timer = null;
+    voiceSaid("Kept in the box", "The dictated line was not sent: read it, edit it, and press Enter to send it.");
+    return true;
+  }
+
+  // -------------------------------------------------------------------------------- voice mode
+
+  // Voice mode's speech, played here when this tab is the one that plays: each of the Leader's rows
+  // with a spoken summary that lands while the page is open is queued, and each is fetched and
+  // played one sentence at a time (GET /speech/<seat>/<row>/<n>, speech.mjs) with Web Audio, the
+  // next sentence fetched while one plays. `current` is the summary being said, `{ seat, index,
+  // abort }`; `played` the rows already queued once, so a row told again is not said twice.
+  const TAB = crypto.randomUUID();
+  const playback = { queue: [], current: null, context: null, source: null, lastEscape: null, played: new Set() };
+
+  const plays = () => state.speech?.on === true && state.speech.state === "ready" && state.speech.tab === TAB;
+
+  function audio() {
+    if (playback.context === null) playback.context = new AudioContext();
+    if (playback.context.state === "suspended") playback.context.resume().catch(() => {});
+    return playback.context;
+  }
+
+  // The speaker button: voice mode on or off for every tab, and this one plays.
+  function switchSpeech(on) {
+    if (on) audio();
+    else clearSpeech();
+    call("/speech/switch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ on, tab: TAB }) }).catch(() => {});
+  }
+
+  function saySpoken(seat, index) {
+    playback.queue.push({ seat, index });
+    if (playback.current === null) playNext();
+  }
+
+  async function sentenceAt(seat, index, n, signal) {
+    const answered = await fetch(`/speech/${encodeURIComponent(seat)}/${index}/${n}`, { signal, credentials: "same-origin" });
+    if (answered.status === 404) return null;
+    if (!answered.ok) throw new Error((await answered.json().catch(() => ({}))).error ?? `HTTP ${answered.status}`);
+    return audio().decodeAudioData(await answered.arrayBuffer());
+  }
+
+  async function playNext() {
+    const next = playback.queue.shift();
+    if (next === undefined) {
+      playback.current = null;
+      voicePanels();
+      return;
+    }
+    const abort = new AbortController();
+    playback.current = { ...next, abort };
+    voicePanels();
+    try {
+      let coming = sentenceAt(next.seat, next.index, 0, abort.signal);
+      for (let n = 0; ; n += 1) {
+        const buffer = await coming;
+        if (buffer === null || abort.signal.aborted) break;
+        coming = sentenceAt(next.seat, next.index, n + 1, abort.signal);
+        coming.catch(() => {});
+        await new Promise((resolve) => {
+          const source = audio().createBufferSource();
+          source.buffer = buffer;
+          source.connect(audio().destination);
+          source.onended = resolve;
+          abort.signal.addEventListener("abort", resolve, { once: true });
+          playback.source = source;
+          source.start();
+        });
+        playback.source = null;
+        if (abort.signal.aborted) break;
+      }
+    } catch (error) {
+      if (!abort.signal.aborted) voiceSaid("Not spoken", error.message);
+    }
+    if (playback.current?.abort === abort) playNext();
+  }
+
+  // Esc: the summary being said stops and the next one plays.
+  function skipSpeech() {
+    if (playback.current === null) return;
+    const { abort } = playback.current;
+    playback.current = null;
+    abort.abort();
+    try {
+      playback.source?.stop();
+    } catch (error) {}
+    playback.source = null;
+    playNext();
+  }
+
+  // A second Esc, the pill, the microphone, or voice mode off: nothing more is said.
+  function clearSpeech() {
+    playback.queue = [];
+    skipSpeech();
+  }
+
+  // A row the server told: one of the Leader's with a spoken summary is said, once.
+  function rowArrived({ seat, index, row }) {
+    if (seat !== state.leader || typeof row?.spoken !== "string" || !plays()) return;
+    const key = `${seat}/${index}`;
+    if (playback.played.has(key)) return;
+    playback.played.add(key);
+    saySpoken(seat, index);
+  }
+
+  // Voice mode as the server now holds it: off stops what is said here, and with no tab playing,
+  // this one claims it.
+  function speechChanged() {
+    if (state.speech?.on !== true || state.speech.state !== "ready" || state.speech.tab !== TAB) clearSpeech();
+    if (state.speech?.on === true && state.speech.tab === null) call(`/speech/claim?tab=${TAB}`, { method: "POST" }).catch(() => {});
   }
 
   // The dictation is stopped: by the button or Esc while it is turned into text, or by Esc while
@@ -1419,7 +1583,11 @@
       return;
     }
     if (dictation.phase !== "idle") return;
-    // Starting: the microphone is asked for, and nothing else starts until it answers.
+    // Starting: the microphone is asked for, and nothing else starts until it answers. What voice
+    // mode is saying stops, so it never reaches the microphone, and this tab plays from now on.
+    clearSpeech();
+    keepUnsent();
+    if (state.speech?.on === true && state.speech.tab !== TAB) call(`/speech/claim?tab=${TAB}`, { method: "POST" }).catch(() => {});
     dictation.phase = "starting";
     let capture;
     try {
@@ -1481,10 +1649,24 @@
     voiceSaid(VOICE_TAKEN, "A dictation started in another tab, and one runs at a time: this one ended there. What is in the box stays.");
   }
 
+  // Esc (escapeAction): a dictation going is cancelled; else a line about to be sent is kept; else
+  // the summary being said is skipped, and a second Esc soon after stops them all.
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && (dictation.phase === "recording" || dictation.phase === "working")) {
-      cancelDictation([...sections.values()].find((panel) => panel.voice !== null));
-    }
+    if (event.key !== "Escape") return;
+    const now = Date.now();
+    const does = escapeAction({
+      dictating: dictation.phase === "recording" || dictation.phase === "working",
+      sending: sending.timer !== null,
+      playing: playback.current !== null,
+      waiting: playback.queue.length,
+      lastEscape: playback.lastEscape,
+      now,
+    });
+    if (does === "dictation") cancelDictation([...sections.values()].find((panel) => panel.voice !== null));
+    else if (does === "keep") keepUnsent();
+    else if (does === "skip") skipSpeech();
+    else if (does === "clear") clearSpeech();
+    playback.lastEscape = does === "skip" ? now : null;
   });
 
   // Samples as the server takes them: mono, 16 kHz, 16-bit little-endian, from samples at `rate`.
@@ -1665,6 +1847,20 @@
     time.dataset.clock = when.clock;
     time.textContent = when.whole;
     meta.append(who, time);
+    // A Leader's row with a spoken summary (voice mode): its speaker glyph says it again.
+    if (panel.leads && typeof entry.spoken === "string") {
+      const replay = document.createElement("button");
+      replay.type = "button";
+      replay.className = "replay";
+      replay.title = "Play the spoken summary again";
+      replay.setAttribute("aria-label", replay.title);
+      replay.innerHTML = SPEAKER;
+      replay.addEventListener("click", () => {
+        audio();
+        saySpoken(panel.name, index);
+      });
+      who.append(replay);
+    }
     if (shown.status !== undefined) {
       const st = document.createElement("span");
       st.className = "st";
@@ -2276,7 +2472,7 @@
   // One stream from the server: what to draw first, then everything as it happens. The page
   // connects again itself when the stream drops, with the counts it has, so nothing arrives
   // twice and nothing is missed. The browser carries the session cookie on it, as on every call.
-  const EVENTS = ["snapshot", "rows", "row", "asking", "seat", "quota", "auto", "status", "wake", "release", "voice", "going", "stopping"];
+  const EVENTS = ["snapshot", "rows", "row", "asking", "seat", "quota", "auto", "status", "wake", "release", "voice", "speech", "going", "stopping"];
   let stream = null;
 
   // The stream opened again on a server of another version — an update, then a start — and this
@@ -2303,7 +2499,8 @@
       .filter((panel) => panel.rows !== null)
       .map((panel) => `since=${encodeURIComponent(`${panel.name}:${panel.rows.length}`)}`)
       .join("&");
-    stream = new EventSource(since === "" ? "/events" : `/events?${since}`);
+    // The page's id goes with it, so the server knows when the tab that plays voice mode goes.
+    stream = new EventSource(`/events?${since === "" ? "" : `${since}&`}tab=${TAB}`);
     for (const name of EVENTS) {
       stream.addEventListener(name, (event) => {
         const data = JSON.parse(event.data);
@@ -2318,6 +2515,8 @@
         draw();
         if (notice !== null) notified(notice);
         if (name === "voice") voiceChanged();
+        if (name === "speech" || name === "snapshot") speechChanged();
+        if (name === "row") rowArrived(data);
         // Once the patience is out the Leader's line has new words with nothing arriving to draw
         // them; and a server still here then never went, so nothing is on its way.
         if (name === "going") {
