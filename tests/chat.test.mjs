@@ -3197,7 +3197,7 @@ describe("who writes to a session", () => {
     assert.match(speech[0], /own\.child\.stdin\.write\(`\$\{JSON\.stringify\(\{ pcm: /, "the speech process is written one recording at a time");
     const spoken = all.filter((line) => /lib\/chat\/speech\.mjs:\d+:/.test(line));
     assert.equal(spoken.length, 1, found.stdout);
-    assert.match(spoken[0], /own\.child\.stdin\.write\(`\$\{JSON\.stringify\(\{ text \}\)\}\\n`\)/, "the speaking process is written one sentence at a time");
+    assert.match(spoken[0], /own\.child\.stdin\.write\(`\$\{JSON\.stringify\(\{ text, voice: said \}\)\}\\n`\)/, "the speaking process is written one sentence at a time, in its voice");
     const lines = all.filter((line) => !speech.includes(line) && !spoken.includes(line));
     assert.equal(lines.length, 6, found.stdout);
     for (const line of lines) {

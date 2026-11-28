@@ -3,7 +3,7 @@
 # per line on stdin with one answer per line on stdout, in order, until stdin closes.
 #
 #   python tts.py <model directory> <voice>
-#   in:  {"text": "One sentence."}
+#   in:  {"text": "One sentence.", "voice": "bf_emma"}   (voice optional: the one it was started with)
 #   out: {"ready": true} once, when the model is loaded; then per request
 #        {"pcm": "<base64 of 16-bit little-endian mono samples>", "rate": 24000} or {"error": "..."}
 #
@@ -36,13 +36,17 @@ def main():
     if voice not in model.get_voices():
         say({"error": f"there is no voice {voice} in {VOICES}"})
         return 2
-    # A British voice (its name starts with b) is said with British English phonemes.
-    lang = "en-gb" if voice.startswith("b") else "en-us"
+    voices = set(model.get_voices())
     say({"ready": True})
     for line in sys.stdin:
         try:
-            text = json.loads(line)["text"]
-            samples, rate = model.create(text, voice=voice, speed=1.0, lang=lang)
+            asked = json.loads(line)
+            text, speaker = asked["text"], asked.get("voice", voice)
+            if speaker not in voices:
+                raise ValueError(f"there is no voice {speaker} in {VOICES}")
+            # A British voice (its name starts with b) is said with British English phonemes.
+            lang = "en-gb" if speaker.startswith("b") else "en-us"
+            samples, rate = model.create(text, voice=speaker, speed=1.0, lang=lang)
             pcm = (numpy.clip(numpy.asarray(samples, dtype=numpy.float32), -1.0, 1.0) * 32767).astype("<i2")
             say({"pcm": base64.b64encode(pcm.tobytes()).decode("ascii"), "rate": int(rate)})
         except Exception as error:  # one bad request is answered, and the next one is read

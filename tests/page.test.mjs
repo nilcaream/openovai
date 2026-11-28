@@ -782,15 +782,21 @@ describe("the script", () => {
     assert.equal(rules.find((rule) => rule.selector === ".sheet .group:not(:has(> .opt:not([hidden])))")?.declarations.display, "none", "a group with nothing shown is not drawn");
   });
 
-  // While voice mode is on, the Voice group has one small named button per voice, the one set lit;
-  // a press sets it for every tab and, once voice mode is ready, says the sample here at once.
-  it("picks the voice voice mode speaks in from small named buttons, and plays its sample at once", () => {
-    assert.match(script, /for \(const id of SPEAK_VOICES\) \{[\s\S]{0,300}pick\.addEventListener\("click", \(\) => pickVoice\(id\)\);/);
+  // While voice mode is on, the Voice group picks the voice: US or UK and female or male, then the
+  // voice's name between a step back and a step on through that pair. A toggle goes to its pair's
+  // first voice, a step to the next or the one before; each sets it for every tab and, once voice
+  // mode is ready, says the sample here at once. A press on the name says it again.
+  it("picks the voice voice mode speaks in from two toggles and a stepper, and plays its sample at once", () => {
+    assert.match(script, /pickVoice\(voicesOf\(toggle\.dataset\.accent \?\? accent, toggle\.dataset\.sex \?\? sex\)\[0\]\);/, "a toggle goes to its pair's first voice");
+    assert.match(script, /by\.addEventListener\("click", \(\) => pickVoice\(stepVoice\(voiceNow\(\), Number\(by\.dataset\.by\)\)\)\)/);
+    assert.match(script, /querySelector\("\.named"\)\.addEventListener\("click", \(\) => sayVoice\(\+\+voicePick\.ticket\)\);/, "the name says it again");
     assert.match(script, /panel\.facts\.voices\.hidden = !speaks\.on;/, "only while voice mode is on");
-    assert.match(script, /const set = \(state\.speech\?\.voice \?\? SPEAK_VOICES\[0\]\) === pick\.dataset\.voice;\s*pick\.classList\.toggle\("on", set\);/, "the one the server says is set is lit");
+    assert.match(script, /panel\.facts\.voices\.querySelector\("\.named"\)\.textContent = now\.name;/);
     assert.match(script, /call\("\/speech\/voice", \{ method: "POST", headers: \{ "content-type": "application\/json" \}, body: JSON\.stringify\(\{ voice: id \}\) \}\)/);
-    assert.match(script, /\(await answered\.json\(\)\)\.state !== "ready"\) return;\s*try \{\s*const got = await call\("\/speech\/sample"\);/, "the sample only once voice mode is ready");
-    assert.equal(rules.find((rule) => rule.selector === ".sheet .voices button.on")?.declarations.color, "var(--accent)");
+    assert.match(script, /\(await answered\.json\(\)\)\.state !== "ready"\) return;\s*await sayVoice\(ticket\);/, "the sample only once voice mode is ready");
+    assert.match(script, /if \(ticket !== voicePick\.ticket\) return;/, "only the newest press plays");
+    assert.doesNotMatch(source, /<select/, "no dropdown");
+    assert.equal(rules.find((rule) => rule.selector === ".sheet .voices .seg button.on")?.declarations.color, "var(--accent)");
   });
 
   // The sheet slides down from under the head over the rows, never pushing them: out of the flow,

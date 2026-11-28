@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { VOICES } from "../lib/chat/speech.mjs";
 
-import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, voiceButton, voiceKey, voiceLine, VOICE_OFF_TITLE, speakerButton, speechLine, dictationLine, SPEAK_VOICES, speakVoiceLabel, escapeAction, SPEAKER_OFF_TITLE, SEND_AFTER, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
+import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, voiceButton, voiceKey, voiceLine, VOICE_OFF_TITLE, speakerButton, speechLine, dictationLine, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, SPEAKER_OFF_TITLE, SEND_AFTER, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
 import { localAt, refTo, references } from "../lib/chat/refs.mjs";
 
 const LEADER = "Leader";
@@ -1137,12 +1137,18 @@ describe("voice mode on the page", () => {
     assert.equal(escapeAction({ sheet: true }), "sheet", "with nothing else going");
   });
 
-  it("offers the voices the server speaks in, each named, with its accent and sex in the hover", () => {
-    assert.deepEqual(SPEAK_VOICES, VOICES, "the page's buttons are the server's voices");
-    assert.deepEqual(speakVoiceLabel("af_heart"), { name: "Heart", title: "Heart: American English, female (af_heart)" });
-    assert.deepEqual(speakVoiceLabel("bm_george"), { name: "George", title: "George: British English, male (bm_george)" });
-    assert.equal(speakVoiceLabel("am_michael").title, "Michael: American English, male (am_michael)");
-    assert.equal(speakVoiceLabel("bf_emma").title, "Emma: British English, female (bf_emma)");
+  it("offers the voices the server speaks in, by accent and sex, and steps through a pair round", () => {
+    assert.deepEqual(SPEAK_VOICES, VOICES, "the page's voices are the server's");
+    assert.equal(SPEAK_VOICES.length, 28);
+    assert.deepEqual(voiceOf("af_heart"), { accent: "US", sex: "female", name: "Heart" });
+    assert.deepEqual(voiceOf("bm_george"), { accent: "UK", sex: "male", name: "George" });
+    assert.deepEqual(voicesOf("UK", "female"), ["bf_alice", "bf_emma", "bf_isabella", "bf_lily"]);
+    assert.deepEqual(["US female", "US male", "UK female", "UK male"].map((pair) => voicesOf(...pair.split(" ")).length), [11, 9, 4, 4]);
+    assert.equal(stepVoice("af_heart", 1), "af_jessica");
+    assert.equal(stepVoice("af_heart", -1), "af_bella");
+    assert.equal(stepVoice("bm_lewis", 1), "bm_daniel", "round from the last to the first");
+    assert.equal(stepVoice("bm_daniel", -1), "bm_lewis", "and back");
+    assert.equal(stepVoice("am_santa", 1), "am_adam", "never into another pair");
   });
 
   it("says in one read-only line whether dictation is on and the language it listens for", () => {

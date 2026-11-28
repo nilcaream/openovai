@@ -32,6 +32,7 @@ function installed() {
 function standIn({ ready = { ready: true } } = {}) {
   const started = [];
   const asked = [];
+  const voices = [];
   const spawner = (command, args) => {
     const child = new EventEmitter();
     child.stdin = new PassThrough();
@@ -45,9 +46,10 @@ function standIn({ ready = { ready: true } } = {}) {
       buffered += chunk;
       let end;
       while ((end = buffered.indexOf("\n")) >= 0) {
-        const { text } = JSON.parse(buffered.slice(0, end));
+        const { text, voice } = JSON.parse(buffered.slice(0, end));
         buffered = buffered.slice(end + 1);
         asked.push(text);
+        voices.push(voice);
         const pcm = Buffer.alloc(4);
         pcm.writeInt16LE(text.length, 0);
         child.stdout.write(`${JSON.stringify({ pcm: pcm.toString("base64"), rate: 24000 })}\n`);
@@ -55,7 +57,7 @@ function standIn({ ready = { ready: true } } = {}) {
     });
     return child;
   };
-  return { spawner, started, asked };
+  return { spawner, started, asked, voices };
 }
 
 describe("a summary's sentences", () => {
@@ -195,16 +197,17 @@ describe("the speech process", () => {
     await assert.rejects(speech.sentence({ seat: "Bobby", row: 1, n: 0, text: "Hi.", env, spawner }), /^Error: there is no voice af_heart in voices-v1\.0\.bin$/);
   });
 
-  it("speaks in the voice set: another voice starts a process of its own and makes again what the old one made", async () => {
+  it("speaks in the voice set: each sentence names its voice, and another voice makes again what the old one made, in the same process", async () => {
     installed();
     speech.sync({ on: true, env });
-    const { spawner, started, asked } = standIn();
+    const { spawner, started, asked, voices } = standIn();
     await speech.sentence({ seat: "Bobby", row: 2, n: 0, text: "Only one.", env, spawner });
     speech.sync({ on: true, speaks: "bm_george", env });
     assert.equal(speech.state().voice, "bm_george", "the page is told the voice");
     await speech.sentence({ seat: "Bobby", row: 2, n: 0, text: "Only one.", env, spawner });
-    assert.deepEqual(started.map((one) => one.args.at(-1)), ["af_heart", "bm_george"]);
     assert.deepEqual(asked, ["Only one.", "Only one."], "nothing said in the old voice is played in the new");
+    assert.deepEqual(voices, ["af_heart", "bm_george"]);
+    assert.equal(started.length, 1, "the model stays loaded across a change of voice");
   });
 
   it("says the sample in the voice set, once per voice, and only while voice mode is ready", async () => {
@@ -219,7 +222,9 @@ describe("the speech process", () => {
     speech.sync({ on: true, speaks: "am_michael", env });
     await speech.sample({ env, spawner });
     assert.deepEqual(asked, [speech.SAMPLE, speech.SAMPLE], "and again in another voice");
-    assert.deepEqual(speech.VOICES, ["af_heart", "am_michael", "bf_emma", "bm_george"]);
+    assert.equal(speech.VOICES.length, 28, "every English voice in voices-v1.0.bin");
+    assert.ok(speech.VOICES.every((id) => /^[ab][fm]_[a-z]+$/.test(id)));
     assert.equal(speech.VOICE, "af_heart");
+    assert.ok(speech.VOICES.includes(speech.VOICE));
   });
 });
