@@ -940,14 +940,14 @@ describe("openovai.json changed while the server runs", () => {
     try {
       const changed = await tool(leader.secret, "settings", { change: { "voice.on": true, "voice.language": "de" } });
       assert.deepEqual(changed, { text: "Written to openovai.json and applied now, with no restart: voice.language, voice.on.", refused: false, error: null });
-      assert.deepEqual(settingsIn(chat.config).voice, { on: true, language: "de", speak: false });
+      assert.deepEqual(settingsIn(chat.config).voice, { on: true, language: "de", speak: false, speakVoice: "af_heart" });
     } finally {
       await tool(leader.secret, "settings", { change: { "voice.on": null, "voice.language": null } });
       delete chat.voiceInstall;
       voice.reset();
     }
-    assert.deepEqual(settingsIn(chat.config).voice, { on: false, language: "en", speak: false });
-    assert.deepEqual(settingsIn({ voice: { on: "yes", language: "klingon", speak: 1 } }).voice, { on: false, language: "en", speak: false }, "a hand-written value of the wrong kind reads as the default");
+    assert.deepEqual(settingsIn(chat.config).voice, { on: false, language: "en", speak: false, speakVoice: "af_heart" });
+    assert.deepEqual(settingsIn({ voice: { on: "yes", language: "klingon", speak: 1, speakVoice: "af_nobody" } }).voice, { on: false, language: "en", speak: false, speakVoice: "af_heart" }, "a hand-written value of the wrong kind reads as the default");
   });
 
   // Voice mode is the speaker button's: the page writes voice.speak, the tab that turned it on
@@ -962,11 +962,11 @@ describe("openovai.json changed while the server runs", () => {
       assert.equal(answered.status, 200);
       assert.equal(settingsIn(chat.config).voice.speak, true);
       assert.equal(voiceModeOn(chat.config), false, "voice input is off, so voice mode is too");
-      assert.deepEqual(JSON.parse(answered.body), { on: false, state: "off", detail: "", tab: null });
+      assert.deepEqual(JSON.parse(answered.body), { on: false, state: "off", detail: "", tab: null, voice: "af_heart" });
       await tool(leader.secret, "settings", { change: { "voice.on": true } });
       assert.equal(voiceModeOn(chat.config), true);
       const on = JSON.parse((await post({ on: true, tab: "tab-1" })).body);
-      assert.deepEqual(on, { on: true, state: "installing", detail: "Speech 1/4: runtime...", tab: "tab-1" });
+      assert.deepEqual(on, { on: true, state: "installing", detail: "Speech 1/4: runtime...", tab: "tab-1", voice: "af_heart" });
       assert.equal((await page("GET", `/speech/${LEADER}/0/0`)).status, 404, "a row with no spoken summary has no speech");
       assert.equal((await fetch(`${url}/speech/${LEADER}/0/0`)).status, 401, "nor is it served to a page not signed in");
       await tell(LEADER, userFrame("how is it going")).answered;
@@ -980,6 +980,26 @@ describe("openovai.json changed while the server runs", () => {
       delete chat.voiceInstall;
       delete chat.speechInstall;
       voice.reset();
+      speech.reset();
+    }
+  });
+
+  // The voice buttons in the settings sheet: the page writes voice.speakVoice, only one of the
+  // voices speech.mjs offers, and the speech state says which is set. The sample waits for voice
+  // mode to be ready.
+  it("sets the voice voice mode speaks in from the page, only one it offers, and says it in the speech state", async () => {
+    const post = (body) => page("POST", "/speech/voice", body);
+    try {
+      assert.equal((await post({ voice: "af_nobody" })).status, 400);
+      assert.equal(settingsIn(chat.config).voice.speakVoice, "af_heart", "the default, untouched");
+      const answered = await post({ voice: "bm_george" });
+      assert.equal(answered.status, 200);
+      assert.equal(settingsIn(chat.config).voice.speakVoice, "bm_george");
+      assert.equal(JSON.parse(answered.body).voice, "bm_george");
+      assert.equal((await page("GET", "/speech/sample")).status, 409, "no sample while voice mode is off");
+      assert.equal((await fetch(`${url}/speech/sample`)).status, 401, "nor for a page not signed in");
+    } finally {
+      await tool(leader.secret, "settings", { change: { "voice.speakVoice": null } });
       speech.reset();
     }
   });

@@ -85,10 +85,12 @@
   .phead .version.takes:hover { text-decoration: underline; }
   /* a usage reading more than a quarter of an hour old: the same words, a little nearer the head's ground */
   .phead .quota.old { color: color-mix(in srgb, var(--fg-dim) 70%, var(--panel-2)); }
-  /* the Leader's head buttons, pushed to its right edge from the first: one icon button each, lit
-     while on, the same icon with a slash across it while off; both drawings are in the DOM and the
-     switch's state picks the one drawn */
-  .phead .notify.push { margin-left: auto; }
+  /* the Leader's head buttons, one group held at its right edge on the head's own ground: a head
+     too narrow for its words clips them under the group, so the gear is always there to press */
+  .phead.leads { position: relative; }
+  .phead .tools { position: absolute; top: 0; right: 0; bottom: 0; display: flex; align-items: center; padding: 0 8px 0 10px; background: var(--panel-2); }
+  /* each one an icon button, lit while on, the same icon with a slash across it while off; both
+     drawings are in the DOM and the switch's state picks the one drawn */
   .phead .notify { margin-left: 4px; align-self: center; flex: 0 0 auto; width: 22px; height: 22px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; color: var(--fg-faint); background: none; cursor: pointer; }
   .phead .notify:hover { color: var(--fg); background: var(--line); }
   .phead .notify.on { color: var(--fg); }
@@ -112,7 +114,7 @@
   .sheet-clip { position: absolute; left: 0; right: 0; top: 0; max-height: 55%; display: flex; flex-direction: column; overflow: hidden; z-index: 5; visibility: hidden; pointer-events: none; transition: visibility 0s .15s; }
   .sheet-clip.open { visibility: visible; pointer-events: auto; transition: none; }
   /* the groups side by side while the panel is wide, one under another while it is narrow */
-  .sheet { flex: 0 1 auto; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 8px 14px 10px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--panel-2); transform: translateY(-100%); transition: transform .15s ease-out; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); align-items: start; gap: 4px 20px; }
+  .sheet { flex: 0 1 auto; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 8px 14px 10px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--panel-2); transform: translateY(-100%); transition: transform .15s ease-out; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: start; gap: 4px 20px; }
   .sheet-clip.open .sheet { transform: none; }
   @media (prefers-reduced-motion: reduce) {
     .sheet, .sheet-clip { transition: none; }
@@ -143,6 +145,11 @@
   .sheet .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--fg-faint); transition: left .12s; }
   .sheet .opt.on .switch { background: var(--accent); }
   .sheet .opt.on .switch::after { left: 14px; background: var(--panel-2); }
+  /* the voice buttons, small and named, side by side; the one set lit */
+  .sheet .opt .what .voices { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+  .sheet .voices button { font: .74rem var(--sans); padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--fg-dim); cursor: pointer; }
+  .sheet .voices button:hover { color: var(--fg); }
+  .sheet .voices button.on { color: var(--accent); border-color: var(--accent); }
   /* what a button's press does, in a pill */
   .sheet .press { font: .74rem var(--mono); color: var(--fg-dim); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
   .sheet .opt:hover .press { color: var(--fg); }
@@ -375,7 +382,7 @@
 
   import { answerOf, dialogOf } from "./dialog.mjs";
   import { stampOf } from "./clock.mjs";
-  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, voiceButton, speakerButton, speechLine, dictationLine, escapeAction, SEND_AFTER, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, versionTitle, windowStart, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
+  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, voiceButton, speakerButton, speechLine, dictationLine, SPEAK_VOICES, speakVoiceLabel, escapeAction, SEND_AFTER, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, versionTitle, windowStart, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
   import { html as markdownOf, row as rowOf, talks, unseen } from "./render.mjs";
   import { refTo, references } from "./refs.mjs";
 
@@ -421,8 +428,8 @@
   const ALERT = '<svg class="lit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>';
   const BELL = '<svg class="lit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
   const NOTIFY = {
-    [CARD]: { key: "openovai-notify-action", label: "Action-needed notifications", icon: ALERT, name: "Action needed", what: "A notification when someone needs you while this page is hidden", on: "Notifying when someone requires your action while this page is not visible — click to stop", off: "Not notifying when someone requires your action — click to start" },
-    [REPLY]: { key: "openovai-notify-turn", label: "End-of-turn notifications", icon: BELL, name: "End of turn", what: "A notification when the Leader finishes a turn while this page is hidden", on: "Notifying when the Leader finishes a turn while this page is not visible — click to stop", off: "Not notifying when the Leader finishes a turn — click to start" },
+    [CARD]: { key: "openovai-notify-action", label: "Action-needed notifications", icon: ALERT, name: "Action needed", what: "Notify me when someone needs me", on: "Notifying when someone requires your action while this page is not visible — click to stop", off: "Not notifying when someone requires your action — click to start" },
+    [REPLY]: { key: "openovai-notify-turn", label: "End-of-turn notifications", icon: BELL, name: "End of turn", what: "Notify me when the Leader is done", on: "Notifying when the Leader finishes a turn while this page is not visible — click to stop", off: "Not notifying when the Leader finishes a turn — click to start" },
   };
   function notifyOn(kind) {
     try { return localStorage.getItem(NOTIFY[kind].key) === "on"; } catch (error) { return false; }
@@ -497,8 +504,8 @@
   const BOLT = '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>';
   const BOLTS = '<path d="M12.75 1.5 8.25 7.5h3.5l-.5 4 4.5-6h-3.5zM6.5 12 2 18h3.5l-.5 4 4.5-6H6zM19 12l-4.5 6H18l-.5 4 4.5-6h-3.5z"/>';
   const AUTO_ICONS = {
-    leader: { icon: BOLT, weight: 2, name: "Leader's auto mode", what: "Calls no rule settles are judged on their own, not asked on a card" },
-    workers: { icon: BOLTS, weight: 1.25, name: "Workers' auto mode", what: "The same for every Worker's session" },
+    leader: { icon: BOLT, weight: 2, name: "Leader's auto mode", what: "A classifier judges calls, not a card" },
+    workers: { icon: BOLTS, weight: 1.25, name: "Workers' auto mode", what: "The same, for every Worker" },
   };
   function autoSwitch(who) {
     const { icon, weight, name, what } = AUTO_ICONS[who];
@@ -531,6 +538,7 @@
   // anywhere outside it and the gear slides it up again. `settings.slide(false)` is how Esc does.
   const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
   const settings = { open: false, slide: () => {} };
+  const WAVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>';
   function settingsSheet(section, headLine, gear, groups) {
     const clip = document.createElement("div");
     clip.className = "sheet-clip";
@@ -753,9 +761,10 @@
           version: document.createElement("span"),
           quota: document.createElement("span"),
           auto: { leader: autoSwitch("leader"), workers: autoSwitch("workers") },
-          restart: serverButton(POWER, RESTART_TITLE, "/restart", () => RESTART_ASK, "Restart", "Stop and start the server; every Worker is closed", "Restart"),
-          reload: serverButton(RELOAD, RELOAD_TITLE, "/reload", null, "Reload", "Skills and plugins again, in every running session", "Reload"),
+          restart: serverButton(POWER, RESTART_TITLE, "/restart", () => RESTART_ASK, "Restart", "Every Worker is closed", "Restart"),
+          reload: serverButton(RELOAD, RELOAD_TITLE, "/reload", null, "Reload", "Skills and plugins, in every session", "Reload"),
           voiceMode: null,
+          voices: null,
           dictation: null,
         }
       : null;
@@ -779,29 +788,44 @@
     const gear = leads ? document.createElement("button") : null;
     if (leads) {
       standing.className = "standing";
-      const comms = commsSwitch(rows);
-      comms.classList.add("push");
+      headLine.classList.add("leads");
+      const tools = document.createElement("span");
+      tools.className = "tools";
       gear.type = "button";
       gear.className = "notify gear";
       gear.setAttribute("aria-label", "Settings");
       gear.setAttribute("aria-expanded", "false");
       gear.title = "Settings";
       gear.innerHTML = GEAR;
-      headLine.append(comms, statusSwitch(standing), gear);
-      themeToggle = sheetRow(SUN + MOON, "Dark theme", "Light or dark, for this browser", SWITCH);
+      tools.append(commsSwitch(rows), statusSwitch(standing), gear);
+      headLine.append(tools);
+      themeToggle = sheetRow(SUN + MOON, "Dark theme", "In this browser", SWITCH);
       themeToggle.setAttribute("aria-label", "Light or dark");
       themeToggle.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
       applyTheme(document.documentElement.dataset.theme);
-      facts.voiceMode = sheetRow(SPEAKER, "Voice mode", "Each answer of the Leader's ends in a short summary read aloud", SWITCH);
+      facts.voiceMode = sheetRow(SPEAKER, "Voice mode", "Hear each answer's summary", SWITCH);
       facts.voiceMode.setAttribute("aria-label", "Voice mode");
       facts.voiceMode.addEventListener("click", () => switchSpeech(state.speech?.on !== true));
+      // While voice mode is on, the voice it speaks in: one small named button each, the one set
+      // lit; a press sets it and says the sample in it (pickVoice).
+      facts.voices = document.createElement("div");
+      facts.voices.className = "opt static";
+      facts.voices.innerHTML = `<span class="ico">${WAVE}</span><span class="what"><b>Voice</b><span class="voices"></span></span>`;
+      for (const id of SPEAK_VOICES) {
+        const pick = document.createElement("button");
+        pick.type = "button";
+        pick.dataset.voice = id;
+        ({ name: pick.textContent, title: pick.title } = speakVoiceLabel(id));
+        pick.addEventListener("click", () => pickVoice(id));
+        facts.voices.querySelector(".voices").append(pick);
+      }
       facts.dictation = document.createElement("div");
       facts.dictation.className = "opt static";
       facts.dictation.innerHTML = `<span class="ico">${MICROPHONE}</span><span class="what"><b>Dictation</b><span></span></span>`;
       settingsSheet(section, headLine, gear, [
         ["Look", themeToggle],
         ["Notifications", notifySwitch(CARD), notifySwitch(REPLY)],
-        ["Voice", facts.voiceMode, facts.dictation],
+        ["Voice", facts.voiceMode, facts.voices, facts.dictation],
         ["Sessions", facts.auto.leader, facts.auto.workers],
         ["Server", facts.reload, facts.restart],
       ]);
@@ -1139,7 +1163,7 @@
       speaker.setAttribute("aria-label", "Voice mode");
       speaker.innerHTML = SPEAKER;
       speaker.addEventListener("click", () => switchSpeech(state.speech?.on !== true));
-      headLine.insertBefore(speaker, gear);
+      gear.before(speaker);
     }
     // When the server was last told a key went in, for the typing hold: a key that changes what is
     // in the box is told, at most once a beat, and nothing else is.
@@ -1319,6 +1343,12 @@
     sheetMode.disabled = speaks.disabled;
     sheetMode.title = speaks.title;
     switched(sheetMode, speaks.on);
+    panel.facts.voices.hidden = !speaks.on;
+    for (const pick of panel.facts.voices.querySelectorAll("button")) {
+      const set = (state.speech?.voice ?? SPEAK_VOICES[0]) === pick.dataset.voice;
+      pick.classList.toggle("on", set);
+      pick.setAttribute("aria-pressed", String(set));
+    }
     const listens = dictationLine(state.voice);
     panel.facts.dictation.hidden = listens === null;
     panel.facts.dictation.querySelector(".what span").textContent = listens ?? "";
@@ -1414,7 +1444,7 @@
   // next sentence fetched while one plays. `current` is the summary being said, `{ seat, index,
   // abort }`; `played` the rows already queued once, so a row told again is not said twice.
   const TAB = crypto.randomUUID();
-  const playback = { queue: [], current: null, context: null, source: null, lastEscape: null, played: new Set() };
+  const playback = { queue: [], current: null, context: null, source: null, lastEscape: null, played: new Set(), sample: null };
 
   const plays = () => state.speech?.on === true && state.speech.state === "ready" && state.speech.tab === TAB;
 
@@ -1429,6 +1459,28 @@
     if (on) audio();
     else clearSpeech();
     call("/speech/switch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ on, tab: TAB }) }).catch(() => {});
+  }
+
+  // A voice button in the settings sheet: the voice set for every tab, and, once voice mode is
+  // ready, the sample said in it here at once, cutting off a sample still playing.
+  async function pickVoice(id) {
+    audio();
+    clearSpeech();
+    const answered = await call("/speech/voice", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ voice: id }) }).catch(() => null);
+    if (answered === null || !answered.ok || (await answered.json()).state !== "ready") return;
+    try {
+      const got = await call("/speech/sample");
+      if (!got.ok) return;
+      const buffer = await audio().decodeAudioData(await got.arrayBuffer());
+      try {
+        playback.sample?.stop();
+      } catch (error) {}
+      const source = audio().createBufferSource();
+      source.buffer = buffer;
+      source.connect(audio().destination);
+      playback.sample = source;
+      source.start();
+    } catch (error) {}
   }
 
   function saySpoken(seat, index) {

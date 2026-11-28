@@ -82,12 +82,12 @@ describe("the setting", () => {
     const told = [];
     const unsubscribe = subscribe((event) => event.name === "speech" && told.push(event.data));
     speech.sync({ on: false, env });
-    assert.deepEqual(speech.state(), { on: false, state: "off", detail: "", tab: null });
+    assert.deepEqual(speech.state(), { on: false, state: "off", detail: "", tab: null, voice: "af_heart" });
     installed();
     speech.sync({ on: true, env, install: async () => assert.fail("nothing to install") });
-    assert.deepEqual(speech.state(), { on: true, state: "ready", detail: "", tab: null });
+    assert.deepEqual(speech.state(), { on: true, state: "ready", detail: "", tab: null, voice: "af_heart" });
     unsubscribe();
-    assert.deepEqual(told, [{ on: true, state: "ready", detail: "", tab: null }], "the page is told each change once");
+    assert.deepEqual(told, [{ on: true, state: "ready", detail: "", tab: null, voice: "af_heart" }], "the page is told each change once");
   });
 
   it("installs on its first switch-on, saying each step, and waits for the User's retry after a failure", async () => {
@@ -100,10 +100,10 @@ describe("the setting", () => {
       installed();
     };
     speech.sync({ on: true, env, platform: "linux-x64", install });
-    assert.deepEqual(speech.state(), { on: true, state: "installing", detail: "Speech 3/4: voices...", tab: null });
+    assert.deepEqual(speech.state(), { on: true, state: "installing", detail: "Speech 3/4: voices...", tab: null, voice: "af_heart" });
     speech.sync({ on: true, env, platform: "linux-x64", install });
     await new Promise(setImmediate);
-    assert.deepEqual(speech.state(), { on: true, state: "failed", detail: "no network", tab: null });
+    assert.deepEqual(speech.state(), { on: true, state: "failed", detail: "no network", tab: null, voice: "af_heart" });
     speech.sync({ on: true, env, platform: "linux-x64", install });
     assert.equal(installs, 1, "a failed install is not tried again by the tick");
     fail = false;
@@ -116,7 +116,7 @@ describe("the setting", () => {
 
   it("says it cannot run on a machine onnxruntime has no wheel for, and installs nothing", () => {
     speech.sync({ on: true, env, platform: "darwin-x64", install: async () => assert.fail("nothing to install") });
-    assert.deepEqual(speech.state(), { on: true, state: "unsupported", detail: "voice mode runs on linux-x64, linux-arm64, darwin-arm64, and this machine is darwin-x64", tab: null });
+    assert.deepEqual(speech.state(), { on: true, state: "unsupported", detail: "voice mode runs on linux-x64, linux-arm64, darwin-arm64, and this machine is darwin-x64", tab: null, voice: "af_heart" });
   });
 
   it("plays in the tab that claimed it, none once that tab left, and forgets the tab when turned off", () => {
@@ -193,5 +193,33 @@ describe("the speech process", () => {
     speech.sync({ on: true, env });
     const { spawner } = standIn({ ready: { error: "there is no voice af_heart in voices-v1.0.bin" } });
     await assert.rejects(speech.sentence({ seat: "Bobby", row: 1, n: 0, text: "Hi.", env, spawner }), /^Error: there is no voice af_heart in voices-v1\.0\.bin$/);
+  });
+
+  it("speaks in the voice set: another voice starts a process of its own and makes again what the old one made", async () => {
+    installed();
+    speech.sync({ on: true, env });
+    const { spawner, started, asked } = standIn();
+    await speech.sentence({ seat: "Bobby", row: 2, n: 0, text: "Only one.", env, spawner });
+    speech.sync({ on: true, speaks: "bm_george", env });
+    assert.equal(speech.state().voice, "bm_george", "the page is told the voice");
+    await speech.sentence({ seat: "Bobby", row: 2, n: 0, text: "Only one.", env, spawner });
+    assert.deepEqual(started.map((one) => one.args.at(-1)), ["af_heart", "bm_george"]);
+    assert.deepEqual(asked, ["Only one.", "Only one."], "nothing said in the old voice is played in the new");
+  });
+
+  it("says the sample in the voice set, once per voice, and only while voice mode is ready", async () => {
+    const { spawner, asked } = standIn();
+    await assert.rejects(speech.sample({ env, spawner }), /^Error: voice mode is off$/);
+    installed();
+    speech.sync({ on: true, speaks: "bf_emma", env });
+    const made = await speech.sample({ env, spawner });
+    assert.equal(made.readInt16LE(44), speech.SAMPLE.length);
+    await speech.sample({ env, spawner });
+    assert.deepEqual(asked, [speech.SAMPLE], "made once");
+    speech.sync({ on: true, speaks: "am_michael", env });
+    await speech.sample({ env, spawner });
+    assert.deepEqual(asked, [speech.SAMPLE, speech.SAMPLE], "and again in another voice");
+    assert.deepEqual(speech.VOICES, ["af_heart", "am_michael", "bf_emma", "bm_george"]);
+    assert.equal(speech.VOICE, "af_heart");
   });
 });

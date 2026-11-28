@@ -4,8 +4,9 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { VOICES } from "../lib/chat/speech.mjs";
 
-import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, voiceButton, voiceKey, voiceLine, VOICE_OFF_TITLE, speakerButton, speechLine, dictationLine, escapeAction, SPEAKER_OFF_TITLE, SEND_AFTER, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
+import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, voiceButton, voiceKey, voiceLine, VOICE_OFF_TITLE, speakerButton, speechLine, dictationLine, SPEAK_VOICES, speakVoiceLabel, escapeAction, SPEAKER_OFF_TITLE, SEND_AFTER, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
 import { localAt, refTo, references } from "../lib/chat/refs.mjs";
 
 const LEADER = "Leader";
@@ -1134,6 +1135,14 @@ describe("voice mode on the page", () => {
     assert.equal(escapeAction({ sheet: true, dictating: true, sending: true, playing: true }), "sheet");
     assert.equal(escapeAction({ sheet: false, dictating: true }), "dictation");
     assert.equal(escapeAction({ sheet: true }), "sheet", "with nothing else going");
+  });
+
+  it("offers the voices the server speaks in, each named, with its accent and sex in the hover", () => {
+    assert.deepEqual(SPEAK_VOICES, VOICES, "the page's buttons are the server's voices");
+    assert.deepEqual(speakVoiceLabel("af_heart"), { name: "Heart", title: "Heart: American English, female (af_heart)" });
+    assert.deepEqual(speakVoiceLabel("bm_george"), { name: "George", title: "George: British English, male (bm_george)" });
+    assert.equal(speakVoiceLabel("am_michael").title, "Michael: American English, male (am_michael)");
+    assert.equal(speakVoiceLabel("bf_emma").title, "Emma: British English, female (bf_emma)");
   });
 
   it("says in one read-only line whether dictation is on and the language it listens for", () => {

@@ -36,11 +36,13 @@ def main():
     if voice not in model.get_voices():
         say({"error": f"there is no voice {voice} in {VOICES}"})
         return 2
+    # A British voice (its name starts with b) is said with British English phonemes.
+    lang = "en-gb" if voice.startswith("b") else "en-us"
     say({"ready": True})
     for line in sys.stdin:
         try:
             text = json.loads(line)["text"]
-            samples, rate = model.create(text, voice=voice, speed=1.0, lang="en-us")
+            samples, rate = model.create(text, voice=voice, speed=1.0, lang=lang)
             pcm = (numpy.clip(numpy.asarray(samples, dtype=numpy.float32), -1.0, 1.0) * 32767).astype("<i2")
             say({"pcm": base64.b64encode(pcm.tobytes()).decode("ascii"), "rate": int(rate)})
         except Exception as error:  # one bad request is answered, and the next one is read

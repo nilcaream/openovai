@@ -2859,8 +2859,8 @@ describe("what the page is made of", () => {
     assert.deepEqual(pill, ["↓ Latest", "↓ ${count} new"], "the pill's two words, and no lifecycle word among them");
     assert.deepEqual([...script.matchAll(/\.textContent = ([A-Z_]+);/g)].map((found) => found[1]), ["LATEST", "LATEST", "STATUS_WHO"], "the pill says only its own two words, and the Leader's status its who");
     assert.equal([...script.matchAll(/\.textContent = panel\.unread\.count > 0 \? NEW_ROWS\(panel\.unread\.count\) : LATEST;/g)].length, 1, "the count, or LATEST when only tool lines landed");
-    const buttons = [...script.matchAll(/\.className = "(stop|theme|voice)";/g)].map((found) => found[1]);
-    assert.deepEqual(buttons, ["theme", "stop", "voice"], "a button of the page's own other than the theme toggle, the stop glyph and the Leader's voice button");
+    const buttons = [...script.matchAll(/\.className = "(stop|opt|voice)";/g)].map((found) => found[1]);
+    assert.deepEqual(buttons, ["opt", "stop", "voice"], "a button of the page's own other than a row of the settings sheet, the stop glyph and the Leader's voice button");
     assert.equal(source.split("<button").length - 1, 0, "a button in the markup");
   });
 

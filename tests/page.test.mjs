@@ -142,8 +142,11 @@ describe("the rules", () => {
     assert.equal(declared(".phead")["white-space"], "nowrap");
     for (const part of [".phead .info", ".phead .state", ".phead .version, .phead .quota"]) assert.equal(declared(part).flex, "0 0 auto", part);
     assert.equal(declared(".phead .info")["text-overflow"], undefined, "the model and the context are shown whole or clipped, never cut to a fragment");
-    assert.equal(declared(".phead .notify.push")["margin-left"], "auto");
-    assert.match(script, /const comms = commsSwitch\(rows\);\s*comms\.classList\.add\("push"\);/, "the first of them pushed, the rest beside it");
+    assert.equal(declared(".phead .tools").position, "absolute", "held at the right edge, so a narrow head clips its words under them and never the gear");
+    assert.equal(declared(".phead .tools").right, "0");
+    assert.equal(declared(".phead .tools").background, "var(--panel-2)");
+    assert.equal(declared(".phead.leads").position, "relative");
+    assert.match(script, /tools\.append\(commsSwitch\(rows\), statusSwitch\(standing\), gear\);\s*headLine\.append\(tools\);/);
   });
 
   // The stop glyph is out of the flow, over the box at its right edge: the box and the room for
@@ -768,15 +771,26 @@ describe("the script", () => {
   // The gear drops the settings sheet with everything else, grouped: a row each, its icon, its name
   // over one plain line of what it does, and its switch or what its press does.
   it("keeps four buttons on the Leader's head, the gear last, and puts the rest in the gear's sheet, grouped", () => {
-    assert.match(script, /headLine\.append\(comms, statusSwitch\(standing\), gear\);/);
-    assert.match(script, /headLine\.insertBefore\(speaker, gear\);/, "the speaker before the gear, out of the composer");
+    assert.match(script, /tools\.append\(commsSwitch\(rows\), statusSwitch\(standing\), gear\);/);
+    assert.match(script, /gear\.before\(speaker\);/, "the speaker before the gear, out of the composer");
     assert.doesNotMatch(script, /controls\.append\(speaker\)/);
-    assert.match(script, /settingsSheet\(section, headLine, gear, \[\s*\["Look", themeToggle\],\s*\["Notifications", notifySwitch\(CARD\), notifySwitch\(REPLY\)\],\s*\["Voice", facts\.voiceMode, facts\.dictation\],\s*\["Sessions", facts\.auto\.leader, facts\.auto\.workers\],\s*\["Server", facts\.reload, facts\.restart\],\s*\]\);/);
+    assert.match(script, /settingsSheet\(section, headLine, gear, \[\s*\["Look", themeToggle\],\s*\["Notifications", notifySwitch\(CARD\), notifySwitch\(REPLY\)\],\s*\["Voice", facts\.voiceMode, facts\.voices, facts\.dictation\],\s*\["Sessions", facts\.auto\.leader, facts\.auto\.workers\],\s*\["Server", facts\.reload, facts\.restart\],\s*\]\);/);
     assert.match(script, /button\.innerHTML = `<span class="ico">\$\{icon\}<\/span><span class="what"><b>\$\{name\}<\/b><span>\$\{what\}<\/span><\/span>\$\{control\}`;/, "icon, name, what it does, the control");
     assert.match(script, /function switched\(button, on\) \{\s*button\.classList\.toggle\("on", on\);\s*button\.setAttribute\("aria-checked", String\(on\)\);/, "a switch says its state to a screen reader too");
     assert.match(script, /const ALERT = '<svg[^']*<circle cx="12" cy="12" r="9\.5"\/><path d="M12 7\.5v5\.5M12 16\.5h\.01"\/>/, "an exclamation mark in a circle");
     assert.equal(rules.find((rule) => rule.selector === ".sheet .opt.on .switch")?.declarations.background, "var(--accent)", "a switch on is lit");
     assert.equal(rules.find((rule) => rule.selector === ".sheet .group:not(:has(> .opt:not([hidden])))")?.declarations.display, "none", "a group with nothing shown is not drawn");
+  });
+
+  // While voice mode is on, the Voice group has one small named button per voice, the one set lit;
+  // a press sets it for every tab and, once voice mode is ready, says the sample here at once.
+  it("picks the voice voice mode speaks in from small named buttons, and plays its sample at once", () => {
+    assert.match(script, /for \(const id of SPEAK_VOICES\) \{[\s\S]{0,300}pick\.addEventListener\("click", \(\) => pickVoice\(id\)\);/);
+    assert.match(script, /panel\.facts\.voices\.hidden = !speaks\.on;/, "only while voice mode is on");
+    assert.match(script, /const set = \(state\.speech\?\.voice \?\? SPEAK_VOICES\[0\]\) === pick\.dataset\.voice;\s*pick\.classList\.toggle\("on", set\);/, "the one the server says is set is lit");
+    assert.match(script, /call\("\/speech\/voice", \{ method: "POST", headers: \{ "content-type": "application\/json" \}, body: JSON\.stringify\(\{ voice: id \}\) \}\)/);
+    assert.match(script, /\(await answered\.json\(\)\)\.state !== "ready"\) return;\s*try \{\s*const got = await call\("\/speech\/sample"\);/, "the sample only once voice mode is ready");
+    assert.equal(rules.find((rule) => rule.selector === ".sheet .voices button.on")?.declarations.color, "var(--accent)");
   });
 
   // The sheet slides down from under the head over the rows, never pushing them: out of the flow,
@@ -794,7 +808,7 @@ describe("the script", () => {
     assert.equal(declared(".sheet")["overflow-y"], "auto");
     assert.equal(declared(".sheet").transform, "translateY(-100%)");
     assert.equal(declared(".sheet").transition, "transform .15s ease-out");
-    assert.equal(declared(".sheet")["grid-template-columns"], "repeat(auto-fit, minmax(190px, 1fr))", "columns while wide, one while narrow");
+    assert.equal(declared(".sheet")["grid-template-columns"], "repeat(auto-fit, minmax(160px, 1fr))", "columns while wide, one while narrow");
     assert.equal(declared(".sheet-clip.open .sheet").transform, "none");
     assert.equal(declared(".sheet, .sheet-clip", "(prefers-reduced-motion: reduce)")?.transition, "none");
     assert.match(script, /gear\.addEventListener\("click", \(\) => settings\.slide\(!settings\.open\)\);/);
@@ -820,7 +834,7 @@ describe("the script", () => {
   // the stylesheet hides by it, so a click redraws nothing; what the User typed to a Worker is
   // never among what it hides.
   it("hides the messages between sessions on the Leader's panel from a switch on its head, shown by default, in storage", () => {
-    assert.match(script, /rows\.className = "rows";\s*(?:\/\/[^\n]*\n\s*)*const standing = leads \? document\.createElement\("div"\) : null;[\s\S]{0,400}if \(leads\) \{\s*standing\.className = "standing";\s*const comms = commsSwitch\(rows\);/, "on the Leader's head only, first of its buttons");
+    assert.match(script, /rows\.className = "rows";\s*(?:\/\/[^\n]*\n\s*)*const standing = leads \? document\.createElement\("div"\) : null;[\s\S]{0,1200}tools\.append\(commsSwitch\(rows\), /, "on the Leader's head only, first of its buttons");
     assert.match(script, /const COMMS = \{ key: "openovai-comms", label: "Messages between the Leader and Workers", on: "Showing messages between the Leader and Workers — click to hide them", off: "Hiding messages between the Leader and Workers — click to show them" \};/);
     assert.match(script, /function commsShown\(\) \{\s*try \{ return localStorage\.getItem\(COMMS\.key\) !== "hidden"; \} catch \(error\) \{ return true; \}/, "shown until the store says hidden, and shown when there is no store");
     assert.match(script, /button\.addEventListener\("click", \(\) => \{\s*try \{ localStorage\.setItem\(COMMS\.key, commsShown\(\) \? "hidden" : "shown"\); \} catch \(error\) \{\}\s*show\(\);/);
@@ -1342,7 +1356,7 @@ describe("the script", () => {
   // word and no connection word: a Worker's head has the state word, and a lost stream is the
   // Leader's bottom pill, red.
   it("draws the version and the quota line on the Leader's head, no state or connection word, and marks a lost stream on the pill", () => {
-    assert.match(script, /headLine\.append\(facts\.version, facts\.quota\);[\s\S]{0,1200}headLine\.append\(comms, statusSwitch\(standing\), gear\);/);
+    assert.match(script, /headLine\.append\(facts\.version, facts\.quota\);[\s\S]{0,1600}headLine\.append\(tools\);/);
     assert.match(script, /headLine\.append\(nameLine, info\);[\s\S]{0,400}else headLine\.append\(word\);/, "only a Worker's head has the state word");
     assert.doesNotMatch(script, /facts\.conn/);
     assert.match(script, /panel\.doing\.firstElementChild\.textContent = pillLine\(state, panel\.name\);[\s\S]{0,200}?panel\.doing\.classList\.toggle\("off", state\.connection !== CONNECTED\);/);
