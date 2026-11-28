@@ -51,8 +51,11 @@ and a dictation is sent when it stops: see voice-mode.md.
 ## Using it
 - Click the button, or press Tab in the Leader's box, and speak. Click or press Tab again to stop.
   The text appears at the cursor in a few seconds, however long the recording. Esc while
-  recording stops it (see the cancel below). A recording has no length limit. Tab does this only in the
-  Leader's box and only while voice input is on; everywhere else it moves the focus as always.
+  recording stops it (see the cancel below). A recording has no length limit. Tab starts one only in
+  the Leader's box and only while voice input is on. While one records, Tab stops it from anywhere
+  on the page, so a scroll or a click that took the focus from the box changes nothing; while the
+  speech is turned into text, Tab does nothing anywhere. With nothing dictated, Tab moves the focus
+  as always.
 - The speech is turned into text while the person goes on speaking: the recording is cut at a
   pause once it is 20 seconds long (at 30 seconds, without a pause, at its quietest moment), and
   each part is turned into text on its own, told the text of the parts before it so it reads as

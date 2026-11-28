@@ -46,6 +46,12 @@ goes; Esc, or any key in the box, keeps it there to edit and send with Enter.
 the microphone's level, empty in silence and full when loud, so you see your voice reach ovai
 before you stop. The level is read in the page and sent nowhere.
 
+**A dictation stops wherever the focus went.** While it records, Tab stops it from anywhere on
+the page, not only in the Leader's box, so scrolling the rows or clicking elsewhere mid-sentence no
+longer sends Tab to the page's links; with nothing dictated, Tab moves the focus as ever. A click
+on the microphone, or on the cross while the speech is turned into text, now always takes: the
+button was redrawn many times a second, and a click caught between two redraws was lost.
+
 **A Worker can have an advisor.** Ask the Leader for one with the model, after a plus:
 "sonnet+opus", "haiku/low+sonnet". Claude may then consult that stronger model at key moments.
 While it waits for the answer, the Worker's panel shows an "Asking the advisor" row, and the
