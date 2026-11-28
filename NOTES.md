@@ -12,6 +12,20 @@ A call like that is settled by the instance's `rm` rule, so auto mode's classifi
 Before this, a delete inside a longer command went to the classifier whole, and the classifier
 blocks deleting files that existed before the session unless you named them.
 
+**Voice mode: the Leader's answers read aloud.** A speaker button beside the microphone in the
+Leader's box turns voice mode on and off (`voice.speak`); it needs voice input on, and is greyed
+while that is off. In voice mode each answer of the Leader's ends in a spoken summary of one to
+four short sentences, which the page reads aloud and never shows; a row that has one carries a
+small speaker glyph that plays it again. Esc skips the summary being said, a second Esc stops them
+all, and starting a dictation stops it too. The speech is made on this machine by Kokoro-82M with
+its `af_heart` voice, English only: the first time voice mode is turned on it downloads about 440 MB
+(620 MB on disk) beside voice input under `~/.local/share/openovai/voice/`, every file checked
+against a sha256 ovai ships, with the voice pill saying "Speech 1/4: runtime..." to "Speech 4/4: model 42%". It runs on
+Linux and on Apple silicon Macs, not on an Intel Mac.
+
+**In voice mode a dictation is sent when it stops.** The text shows in the box for one second and
+goes; Esc, or any key in the box, keeps it there to edit and send with Enter.
+
 ## 0.28.0
 
 **This version pins Claude Code 2.1.329, where the last pinned 2.1.323.** Two of its changes show

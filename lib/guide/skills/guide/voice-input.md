@@ -2,6 +2,8 @@
 
 A microphone button on the Leader's panel turns speech into text on this machine. The text lands
 in the message box, where the person reads it, edits it and presses Enter as for anything typed.
+The speaker button beside it is voice mode, where the Leader's answers are read aloud and a
+dictation is sent when it stops: see voice-mode.md.
 
 ## Turning it on and off
 - It is off until the person asks the Leader for it. The Leader sets `voice.on` in `openovai.json`
