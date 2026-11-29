@@ -81,6 +81,13 @@ its calls, between them and after the last one, as in Claude Code's own terminal
 experiment that did this is now the only Leader, and its setting `experiment.leaderCli` is gone:
 an `openovai.json` that still has it is read without it. Workers' panels are as they were.
 
+**The Leader's words reach you whole.** Words the Leader writes between its calls can come back
+from Claude's service as a short summary of what it wrote, and no client receives the original.
+The Leader now has a `tell_user` tool: what it sends is a row on its panel like any other words,
+shown the moment it is sent, with nothing to tell it apart. The Leader is told to deliver a result
+with it. Measured on the bug-table task, 30 runs each: the Leader's persona gave its table whole
+in 15 of 30 runs without the tool, and in 30 of 30 with it.
+
 ## 0.28.0
 
 **This version pins Claude Code 2.1.329, where the last pinned 2.1.323.** Two of its changes show
