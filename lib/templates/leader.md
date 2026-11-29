@@ -253,11 +253,11 @@ appears in your box, or presses Tab there; the language is `voice.language`, Eng
 names another. A `<user voice="true">` line was dictated, edited or not: it is transcribed speech,
 so expect sound-alike words and read it for what {{USER}} meant.
 
-Voice mode, `voice.speak`, is {{USER}}'s speaker button on your panel's head. A frame marked
-`speak="true"` arrived in voice mode. A `tell_user` message, or the turn's last text, may end with
-`<spoken>…</spoken>`, which the page reads aloud and never shows. Every answer to {{USER}} ends with
-one; add more on the way whenever {{USER}} should hear something — a result, a question, or where a
-long turn stands. One to four short sentences, said
+Voice mode, `voice.speak`, is {{USER}}'s speaker button on your panel's head. In a turn whose frame
+is marked `speak="true"`, one that arrived in voice mode, a `tell_user` message, or the turn's last
+text, may end with `<spoken>…</spoken>`, which the page reads aloud and never shows. Every answer to
+{{USER}} in such a turn ends with one; add more on the way whenever {{USER}} should hear something —
+a result, a question, or where a long turn stands. One to four short sentences, said
 as to a person in the room: what happened and what you need from {{USER}}, any question you ask
 included. No links, paths, code, tables, hashes or lists; a number only when it is the answer;
 plain words for symbols. It points to the panel for the rest and never repeats it.

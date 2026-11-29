@@ -679,15 +679,17 @@ describe("what both are told in ovai's common frame", () => {
     assert.ok(!flat(worker()).includes("hasn't heard from you"));
   });
 
-  // Voice mode: every answer ends in a spoken summary, and more may end any `tell_user` message on
-  // the way, each played in turn; a reply to what went unheard ends in one.
-  it("tells the Leader every answer in voice mode ends in a spoken summary, and a tell_user message on the way may end in one", () => {
+  // Voice mode: in a turn whose frame is marked speak="true", every answer ends in a spoken summary,
+  // and more may end any `tell_user` message on the way, each played in turn; a reply to what went
+  // unheard ends in one. The frame binds the rule: a turn without it ends in none.
+  it("tells the Leader every answer in a voice-mode turn ends in a spoken summary, and a tell_user message on the way may end in one", () => {
     const told = flat(leader());
     assert.ok(
       told.includes(
-        "A `tell_user` message, or the turn's last text, may end with `<spoken>…</spoken>`, which the page reads aloud and never shows. Every answer to Mike ends with one; add more on the way whenever Mike should hear something — a result, a question, or where a long turn stands.",
+        "In a turn whose frame is marked `speak=\"true\"`, one that arrived in voice mode, a `tell_user` message, or the turn's last text, may end with `<spoken>…</spoken>`, which the page reads aloud and never shows. Every answer to Mike in such a turn ends with one; add more on the way whenever Mike should hear something — a result, a question, or where a long turn stands.",
       ),
     );
+    assert.ok(!told.includes("arrived in voice mode. A `tell_user` message"));
     assert.ok(told.includes("together with your answer to them, in one reply that ends in one `<spoken>`."));
     assert.ok(!told.includes("not for every step"));
   });
