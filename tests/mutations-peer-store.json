@@ -1,0 +1,67 @@
+[
+  {
+    "name": "the certificate says it may sign other certificates",
+    "catches": "is read by openssl with its four extensions critical where they must be",
+    "edits": [{ "file": "lib/peer/x509.mjs", "from": "extension(\"2.5.29.19\", true, sequence()),", "to": "extension(\"2.5.29.19\", true, sequence(Buffer.from([0x01, 0x01, 0xff]))),"}]
+  },
+  {
+    "name": "the commitment leaves out ovai's fingerprint",
+    "catches": "commits the way a shell does",
+    "edits": [{ "file": "lib/peer/pairing.mjs", "from": "return sha256(lines(\"ovai-commit\", fC, fS, nC));", "to": "return sha256(lines(\"ovai-commit\", fC, nC));" }]
+  },
+  {
+    "name": "the digits leave out the names",
+    "catches": "gives the digits a shell gives",
+    "edits": [{ "file": "lib/peer/pairing.mjs", "from": "nC, nS, nameC, nameS));", "to": "nC, nS));" }]
+  },
+  {
+    "name": "a carriage return passes as text",
+    "catches": "refuses ill-formed Unicode and control characters but newline and tab",
+    "edits": [{ "file": "lib/peer/pairing.mjs", "from": "/[\\u0000-\\u0008\\u000b-\\u001f\\u007f-\\u009f]/", "to": "/[\\u0000-\\u0008\\u000b\\u000e-\\u001f\\u007f-\\u009f]/" }]
+  },
+  {
+    "name": "an unblock on disk is taken",
+    "catches": "takes nothing else, and says what it undid without a value",
+    "edits": [{ "file": "lib/peer/store.mjs", "from": "if (!entry.blocked && there.blocked) {", "to": "if (entry.blocked !== there.blocked) {" }, { "file": "lib/peer/store.mjs", "from": "      kept.blocked = true;", "to": "      kept.blocked = there.blocked;" }]
+  },
+  {
+    "name": "a higher limit on disk is taken",
+    "catches": "takes nothing else, and says what it undid without a value",
+    "edits": [{ "file": "lib/peer/store.mjs", "from": "if (there[side][key] < entry[side][key]) {", "to": "if (there[side][key] !== entry[side][key]) {" }]
+  },
+  {
+    "name": "a missing file means every entry gone",
+    "catches": "takes nothing from a missing or unreadable file, and says so",
+    "edits": [{ "file": "lib/peer/store.mjs", "from": "    return { table: next, taken, undone: [`${PEERS_FILE} was missing or did not read as a table`] };", "to": "    return { table: { peers: {} }, taken, undone: [`${PEERS_FILE} was missing or did not read as a table`] };" }]
+  },
+  {
+    "name": "a write does not look at the file first",
+    "catches": "writes only over the file it read, by its stamp",
+    "edits": [{ "file": "lib/peer/store.mjs", "from": "  if (stampOf(root) !== stamp) {\n    fs.rmSync(temporary, { force: true });", "to": "  if (false) {\n    fs.rmSync(temporary, { force: true });" }]
+  },
+  {
+    "name": "the stamp is the mtime alone",
+    "catches": "sees an edit with its mtime set back",
+    "edits": [{ "file": "lib/peer/store.mjs", "from": "return `${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}:${stat.ino}`;", "to": "return `${stat.mtimeNs}`;" }]
+  },
+  {
+    "name": "a seat's name in another case is a peer's name",
+    "catches": "refuses the reserved words, a seat's name in any case and the instance's own",
+    "edits": [{ "file": "lib/peer/store.mjs", "from": "if (seats.some((seat) => seat.toLowerCase() === as))", "to": "if (seats.some((seat) => seat === as))" }]
+  },
+  {
+    "name": "the pool does not look at the peers",
+    "catches": "keeps a peer's name from a hire, named or from the pool",
+    "edits": [{ "file": "lib/desks.mjs", "from": "return fs.existsSync(deskDirectory(root, name)) || peers.includes(name.toLowerCase());", "to": "return fs.existsSync(deskDirectory(root, name));" }]
+  },
+  {
+    "name": "a named hire does not look at the peers",
+    "catches": "keeps a peer's name from a hire, named or from the pool",
+    "edits": [{ "file": "lib/desks.mjs", "from": "  if (peerNames(root).includes(name.toLowerCase())) {", "to": "  if (false) {" }]
+  },
+  {
+    "name": "a body can close the peer frame",
+    "catches": "is one frame whatever its body holds",
+    "edits": [{ "file": "lib/chat/frames.mjs", "from": "(user|message|server-event|queue|ref|peer)(?![A-Za-z0-9_])", "to": "(user|message|server-event|queue|ref)(?![A-Za-z0-9_])" }]
+  }
+]

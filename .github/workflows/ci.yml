@@ -128,6 +128,19 @@ jobs:
       - name: Frame what a session is told
         run: node --test tests/frames.test.mjs
 
+  peer-store:
+    name: Peer store
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Keep what an instance holds for its peers, and only narrow it from disk
+        run: node --test tests/peer-store.test.mjs
+
   secrets:
     name: Secrets
     runs-on: ubuntu-latest

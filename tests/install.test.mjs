@@ -418,7 +418,7 @@ describe("what the installer made", () => {
     const deny = JSON.parse(contentOf(".claude", "settings.json")).permissions.deny;
     assert.ok(deny.includes("Read(/.local/.credentials.json)"), deny.join(", "));
     assert.ok(deny.includes("Edit(/.local/.credentials.json)"), deny.join(", "));
-    assert.deepEqual(deny.filter((rule) => rule.startsWith("Read(")), ["Read(/.local/.credentials.json)", "Read(/page-session)", "Read(/page-link)"]);
+    assert.deepEqual(deny.filter((rule) => rule.startsWith("Read(")), ["Read(/.local/.credentials.json)", "Read(/page-session)", "Read(/page-link)", "Read(/peers/**)", "Read(/peers.json)"]);
   });
 
   // The page's two keys at the root sign a browser in as the page, and the page answers cards: a
@@ -525,7 +525,16 @@ describe("what the installer made", () => {
   // on.
   it("refuses nothing about anybody's work beyond the push, the root and the other hosts", () => {
     const deny = JSON.parse(contentOf(".claude", "settings.json")).permissions.deny;
-    assert.deepEqual(deny.filter((rule) => !rule.startsWith("Edit(/.claude") && !rule.startsWith("Edit(/.local") && rule !== "Read(/.local/.credentials.json)" && rule !== "Edit(/openovai.json)" && !/^(Read|Edit)\(\/page-(session|link)\)$/.test(rule)), ["Bash(git push:*)", "Bash(sudo:*)", "Bash(ssh:*)"]);
+    assert.deepEqual(deny.filter((rule) => !rule.startsWith("Edit(/.claude") && !rule.startsWith("Edit(/.local") && rule !== "Read(/.local/.credentials.json)" && rule !== "Edit(/openovai.json)" && !/^(Read|Edit)\(\/page-(session|link)\)$/.test(rule) && !/^(Read|Edit)\(\/peers(\/\*\*|\.json)\)$/.test(rule)), ["Bash(git push:*)", "Bash(sudo:*)", "Bash(ssh:*)"]);
+  });
+
+  // The keys and tokens an instance holds for its peers, and the table of what they are granted:
+  // refused to the tools that read and write files, so no session reads a key or widens a grant.
+  it("refuses the peer keys and the peer table to the tools that read and write files", () => {
+    const deny = JSON.parse(contentOf(".claude", "settings.json")).permissions.deny;
+    for (const rule of ["Read(/peers/**)", "Edit(/peers/**)", "Read(/peers.json)", "Edit(/peers.json)"]) {
+      assert.ok(deny.includes(rule), `${rule} not in ${deny.join(", ")}`);
+    }
   });
 
   // What the harness would add to every commit and pull request — a trailer naming the model, a

@@ -86,6 +86,7 @@ node --test tests/hook.test.mjs             # wire the subagent hook, take out t
 node --test tests/environment.test.mjs      # start a server or a seat with nothing of the session it was typed in
 node --test tests/dialog.test.mjs           # show a question in the words it was asked in
 node --test tests/frames.test.mjs           # frame what a session is told
+node --test tests/peer-store.test.mjs       # keep what an instance holds for its peers, and only narrow it from disk
 node --test tests/secrets.test.mjs          # mint, resolve and revoke a secret
 node --test tests/knowledge.test.mjs        # index and validate what the workspace knows
 node --test tests/personas.test.mjs         # tell a Leader and a Worker only what is there
