@@ -110,8 +110,8 @@
     ]
   },
   {
-    "name": "the Leader under the leaderCli experiment has the silent-turn reminder turned off",
-    "catches": "leaves Claude Code's silent-turn reminder to the Leader under the leaderCli experiment",
-    "edits": [{ "file": "lib/claude.mjs", "from": "    if (!cli && !env.CLAUDE_CODE_SILENT_TURN_REMINDER) {", "to": "    if (!env.CLAUDE_CODE_SILENT_TURN_REMINDER) {" }]
+    "name": "the Leader has the silent-turn reminder turned off",
+    "catches": "leaves Claude Code's silent-turn reminder to the Leader, whose words show as they come",
+    "edits": [{ "file": "lib/claude.mjs", "from": "    if (!live && !env.CLAUDE_CODE_SILENT_TURN_REMINDER) {", "to": "    if (!env.CLAUDE_CODE_SILENT_TURN_REMINDER) {" }]
   }
 ]

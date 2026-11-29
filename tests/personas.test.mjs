@@ -14,7 +14,7 @@ import { after, before, describe, it } from "node:test";
 import { EVENTS } from "../lib/chat/frames.mjs";
 import { toolsFor } from "../lib/chat/server.mjs";
 import { GUIDE, INTRODUCTION_TEMPLATE, LEADER, WORKER, introduction } from "../lib/desks.mjs";
-import { CLI_LEADER, asCli, persona } from "../lib/desks.mjs";
+import { persona } from "../lib/desks.mjs";
 import { BUILT_IN } from "../lib/plugins.mjs";
 import { remove, repo, scratch } from "./helpers.mjs";
 
@@ -309,21 +309,9 @@ describe("what the Leader is told", () => {
     assert.match(leader(), new RegExp(`<server-event type="status-check">\` — ${USER} clicked the stamp of your status and asks you to\\s+check it: edit STATUS\\.md if it is out of date, call \`confirm_status\` with or without an edit,\\s+and reply \`<noop/>\`\\.`));
   });
 
-  it("tells the Leader never to point back to an earlier list, and what code formatting is for", () => {
-    assert.match(leader(), /Never point back to a list you\s+wrote earlier/);
-    assert.match(leader(), /Whatever\s+you ask them to choose from has to be in the message that asks\./);
-    assert.match(leader(), /Code formatting is for code\./);
-    assert.match(leader(), /goes in a blockquote, which wraps like prose/);
-  });
-
   it("tells the Leader it has no channel to the User but the one", () => {
     assert.match(leader(), /There is no other channel/);
     assert.match(leader(), new RegExp(`Nothing you can run raises a notification on ${USER}'s desktop`));
-  });
-
-  it("tells the Leader to ask one thing at a time and hold the rest on its desk", () => {
-    assert.match(leader(), new RegExp(`Ask ${USER} one thing at a time`));
-    assert.match(leader(), /Hold the rest on your desk, and ask the\s+first/);
   });
 
   it("tells the Leader it is not shown a Worker's panel and no press is reported", () => {
@@ -630,25 +618,32 @@ describe("what both are told in ovai's common frame", () => {
     }
   });
 
+  // A Worker's words before a call are held and the Leader's are not, so nothing the common frame
+  // tells both says either: each role's frame says which it is.
+  it("tells neither, in the common frame, whether words before a call are held", () => {
+    for (const [text, role] of [[flat(leader()), "leader"], [flat(worker()), "worker"]]) {
+      const common = commonOf(text);
+      for (const either of ["held back", "held text", "the moment you write it", "Your thinking and your desk reach nobody", "Claude Code, which runs you, sometimes adds this line"]) {
+        assert.ok(!common.includes(either), `${role}: ${either}`);
+      }
+    }
+  });
+
   // A session has written its words and then made a call that does nothing, only to open a fresh
   // reply holding `<noop/>` alone. The call was noise, and with the hold it drops the words.
-  it("tells both that a turn ends once its answer is written, with no call after it", () => {
-    for (const [text, role] of [[flat(leader()), "leader"], [flat(worker()), "worker"]]) {
-      const common = text.slice(0, text.indexOf("</ovai>"));
-      assert.ok(common.includes("Once the answer is written, the turn ends: make no call after it."), role);
-    }
+  it("tells the Worker that a turn ends once its answer is written, with no call after it", () => {
+    assert.ok(roleOf(flat(worker())).includes("Once the answer is written, the turn ends: make no call after it."));
   });
 
   // Words written before a call are held, and a `<noop/>` drops them: a session that answered,
   // made a call, and was then told "words once written stay on the panel" ended in `<noop/>` and
-  // lost its answer. Nothing in the frame may say that words before a call are on the panel.
-  it("tells both that a <noop/> leaves held text unshown, and never that words once written stay on the panel", () => {
-    for (const [text, role] of [[flat(leader()), "leader"], [flat(worker()), "worker"]]) {
-      const common = text.slice(0, text.indexOf("</ovai>"));
-      assert.ok(common.includes("If the turn's last text is `<noop/>`, held text is never shown."), role);
-      assert.ok(!common.includes("Words once written stay on the panel"), role);
-      assert.ok(!common.includes("a turn that already said something just ends"), role);
-    }
+  // lost its answer. Nothing a Worker is told may say that words before a call are on the panel.
+  it("tells the Worker that a <noop/> leaves held text unshown, and never that words once written stay on the panel", () => {
+    const told = flat(worker());
+    assert.ok(roleOf(told).includes("If the turn's last text is `<noop/>`, held text is never shown."));
+    assert.ok(!told.includes("Words once written stay on the panel"));
+    assert.ok(!told.includes("a turn that already said something just ends"));
+    assert.ok(!told.includes("the moment you write it"));
   });
 
   // A desk that holds only the present needs the past somewhere a session can find it, and a place
@@ -666,42 +661,36 @@ describe("what both are told in ovai's common frame", () => {
   // showed nothing; "as above" then pointed at words nobody had seen.
   it("tells both that thinking and the desk reach nobody, and an answer is words in the reply", () => {
     for (const [text, role] of [[flat(leader()), "leader"], [flat(worker()), "worker"]]) {
-      const common = text.slice(0, text.indexOf("</ovai>"));
       assert.ok(
-        common.includes(`Your thinking and your desk reach nobody. An answer is said only when you write it as text. A turn that answers ${USER} is never a \`<noop/>\` turn. "Above" points only at words you wrote as text. Write an answer to ${USER} once, as the turn's last text, after all of the turn's calls. Never write it before a call, and never only in thinking.`),
+        roleOf(text).includes(`Your thinking and your desk reach nobody. An answer is said only when you write it as text. A turn that answers ${USER} is never a \`<noop/>\` turn. "Above" points only at words you wrote as text.`),
         role,
       );
     }
+    assert.ok(roleOf(flat(worker())).includes(`Write an answer to ${USER} once, as the turn's last text, after all of the turn's calls. Never write it before a call, and never only in thinking.`));
   });
 
-  // Claude Code's "no visible output" nudge looks at the last response of a turn only, and words
-  // written before a call are held back and dropped by a `<noop/>`: an answer that went out before
-  // a call is said again as the last words, or it is lost. The silent-turn reminder is off in a
-  // seat, so nothing is said of it.
-  it("tells both that words before a call are held, what the nudge means, and nothing of the reminder", () => {
-    for (const [text, role] of [[flat(leader()), "leader"], [flat(worker()), "worker"]]) {
-      const common = text.slice(0, text.indexOf("</ovai>"));
-      assert.ok(common.includes("A plan for your next call stays in thinking and is never written as text."), role);
-      assert.ok(
-        common.includes("Text you write before a call is held back while the turn runs. At the end of the turn, held text is shown only if nothing else the turn wrote was shown."),
-        role,
-      );
-      assert.ok(
-        common.includes('Claude Code, which runs you, sometimes adds this line to a turn: "[Your previous response had no visible output …]". It means only that your last response had no text. It does not know what your panel shows. Answer it with your answer as the turn\'s last text, written again if you wrote it before a call. If nothing in the turn is for the panel, answer it with `<noop/>`.'),
-        role,
-      );
-      assert.ok(!common.includes("hasn't heard from you"), role);
-    }
+  // Claude Code's "no visible output" nudge looks at the last response of a turn only, and a
+  // Worker's words written before a call are held back and dropped by a `<noop/>`: an answer that
+  // went out before a call is said again as the last words, or it is lost. The silent-turn reminder
+  // is off in a Worker, so nothing is said of it.
+  it("tells the Worker that words before a call are held, what the nudge means, and nothing of the reminder", () => {
+    const told = roleOf(flat(worker()));
+    assert.ok(told.includes("A plan for your next call stays in thinking and is never written as text."));
+    assert.ok(told.includes("Text you write before a call is held back while the turn runs. At the end of the turn, held text is shown only if nothing else the turn wrote was shown."));
+    assert.ok(
+      told.includes('Claude Code, which runs you, sometimes adds this line to a turn: "[Your previous response had no visible output …]". It means only that your last response had no text. It does not know what your panel shows. Answer it with your answer as the turn\'s last text, written again if you wrote it before a call. If nothing in the turn is for the panel, answer it with `<noop/>`.'),
+    );
+    assert.ok(!flat(worker()).includes("hasn't heard from you"));
   });
 
-  // The leaderCli experiment: the Leader is told its words show as they come, and loses the lines
-  // that exist only because they are held and its own lines of style; every structural rule stays.
-  // A Worker under the same file, and a Leader with the switch false, are told what they are today.
-  it("gives the Leader under the leaderCli experiment the lean persona, and nobody else", () => {
-    const on = { user: USER, leader: LEAD, experiment: { leaderCli: true } };
-    const lean = flat(persona(repo, LEAD, on));
+  // The Leader's words are rows as they come, as on Claude Code's own command line: it is told so,
+  // and none of the lines that exist only because words are held, nor its old lines of style;
+  // every structural rule stays.
+  it("tells the Leader its words show as they come, and nothing that exists only because words are held", () => {
+    const told = flat(leader());
     for (const gone of [
-      "Text you write before a call is held back while the turn runs",
+      "held back",
+      "held text",
       "Write an answer to Mike once, as the turn's last text",
       "A plan for your next call stays in thinking",
       "written again if you wrote it before a call",
@@ -709,30 +698,21 @@ describe("what both are told in ovai's common frame", () => {
       "Code formatting is for code.",
       "Ask Mike one thing at a time.",
     ]) {
-      assert.ok(!lean.includes(gone), gone);
+      assert.ok(!told.includes(gone), gone);
     }
     for (const kept of [
-      "Every text you write is on your panel the moment you write it, as on Claude Code's own command line",
-      "A turn that ends in `<noop/>` writes no words on its way.",
-      "what you wrote earlier in the turn is on your panel already.",
+      "Every text you write is on your panel the moment you write it, as on Claude Code's own command line: before a call, between calls and after the last one alike, in the order written. A turn that ends in `<noop/>` writes no words on its way.",
+      'Claude Code, which runs you, sometimes adds this line to a turn: "[Your previous response had no visible output …]". It means only that your last response had no text. It does not know what your panel shows: what you wrote earlier in the turn is on your panel already. If something is still to be said, say it; if not, answer it with `<noop/>`.',
       "What you say in a turn lands on your own panel and nowhere else. Nothing you say there reaches another session: whatever is for one goes through `message`.",
       "A turn with nothing in it for your panel is a `<noop/>` turn.",
-      "A turn that answers Mike is never a `<noop/>` turn.",
       "You do no project work.",
       "a line you address to a Worker at the end of its message's turn lands there, in front of Mike, and the Worker never sees it.",
       "A message says what happened; the status says only what waits. When Mike asks where things stand",
       "then call `confirm_status` as your last call.",
       "There is no other channel.",
     ]) {
-      assert.ok(lean.includes(kept), kept);
+      assert.ok(told.includes(kept), kept);
     }
-    assert.equal(persona(repo, PAUL, on), worker(), "a Worker is under the experiment");
-    assert.equal(persona(repo, LEAD, { ...on, experiment: { leaderCli: false } }), leader(), "the Leader with the switch off is not today's");
-  });
-
-  it("refuses to swap a passage the template no longer holds", () => {
-    const [from] = CLI_LEADER.leader[0];
-    assert.throws(() => asCli("leader", template("leader").replace(from, "")), /no longer holds a passage the leaderCli experiment swaps/);
   });
 
   // What both roles are told alike is said once, in the common frame, and not again in the role's.
@@ -745,8 +725,6 @@ describe("what both are told in ovai's common frame", () => {
       "The `message` tool is how you reach anybody else here, and the `room` tool says who that is",
       "What you say in a turn lands on your own panel and nowhere else",
       "A turn with nothing in it for your panel is a `<noop/>` turn",
-      "Claude Code, which runs you, sometimes adds this line to a turn",
-      "Text you write before a call is held back while the turn runs",
       '`<server-event type="restarted">` — you are the session after a restart on this desk',
       '`<server-event type="undelivered" to="…">` — a message you sent was never read',
       "Your session starts in Claude Code's auto mode",

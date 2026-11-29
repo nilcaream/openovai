@@ -907,16 +907,17 @@ describe("a line of the User's with no words after it", () => {
   };
   const quiet = () => new Promise((resolve) => setTimeout(resolve, 400));
 
-  // A turn with nothing, a turn with `<noop/>` alone, a turn with calls alone, and a turn that
-  // ends in `<noop/>` after a progress note or a text a call followed, which it held and dropped.
-  // The turn that reads the event says nothing either, and raises no second one.
+  // A turn with nothing, a turn with `<noop/>` alone, a turn with calls alone, and a turn whose
+  // only words were a progress note, shown as it came and not an answer, whether it ends in
+  // `<noop/>` or in nothing. The turn that reads the event says nothing either, and raises no
+  // second one.
   it("tells the Leader once when its turn put no words on the panel for the User's line", async () => {
     const endings = [
       { OPENOVAI_STAND_IN_EMPTY: "1" },
       { OPENOVAI_STAND_IN_REPLY: "<noop/>" },
       { OPENOVAI_STAND_IN_EMPTY: "1", OPENOVAI_STAND_IN_CALLS: JSON.stringify([[{ name: "Read", input: { file_path: "/x" } }]]) },
       { OPENOVAI_STAND_IN_NOTES: JSON.stringify([[{ text: "Found the cause in the parser; checking the test next." }]]), OPENOVAI_STAND_IN_REPLY: "<noop/>" },
-      { OPENOVAI_STAND_IN_CALLS: JSON.stringify([[{ name: "Read", input: { file_path: "/x" }, text: "Now the parser." }]]), OPENOVAI_STAND_IN_REPLY: "<noop/>" },
+      { OPENOVAI_STAND_IN_NOTES: JSON.stringify([[{ text: "Found the cause in the parser; checking the test next." }]]), OPENOVAI_STAND_IN_EMPTY: "1" },
     ];
     for (const knobs of endings) {
       await endEvery(500);
@@ -939,7 +940,7 @@ describe("a line of the User's with no words after it", () => {
     await told(martin.log, 1);
     assert.equal(await interrupt(LEADER, { patience: 200 }), true);
     await deaf;
-    assert.ok(await waitFor(() => (recordOf(LEADER).pending.length > 0 ? true : null)), "the freed run never said its late words");
+    assert.ok(await waitFor(() => (panel(instance, LEADER).some((row) => row.from === LEADER && row.text === "Hello") ? true : null)), "the freed run never said its late words");
     await tell(LEADER, userFrame("hello")).answered;
     const heard = await told(martin.log, 3);
     assert.equal(heard.at(-1), unanswered(martin.log, "hello"), heard.join("\n"));
@@ -985,13 +986,15 @@ describe("a line of the User's with no words after it", () => {
     assert.ok(!heardIn(successor.log).some((one) => one.startsWith('<server-event type="unanswered"')), heardIn(successor.log).join("\n"));
   });
 
-  it("tells nothing for a turn with words, one whose only words are a progress note or a text a call followed, one that failed, one stopped, one with no line of the User's, or a Worker's", async () => {
+  it("tells nothing for a turn with words, one whose only words are a text a call followed, one that failed, one stopped, one with no line of the User's, or a Worker's", async () => {
     // A seat's first turn failing ends the seat before anything is told, so the failed turn here
-    // comes after one that went through: a message, which asks nothing of the event either.
+    // comes after one that went through: a message, which asks nothing of the event either. A text
+    // a call followed is on the Leader's panel the moment it comes, and a `<noop/>` after it takes
+    // nothing back.
     const cases = [
       [LEADER, {}, [userFrame("hello")]],
-      [LEADER, { OPENOVAI_STAND_IN_NOTES: JSON.stringify([[{ text: "Found the cause in the parser; checking the test next." }]]), OPENOVAI_STAND_IN_EMPTY: "1" }, [userFrame("hello")]],
       [LEADER, { OPENOVAI_STAND_IN_CALLS: JSON.stringify([[{ name: "Read", input: { file_path: "/x" }, text: "Now the parser." }]]), OPENOVAI_STAND_IN_EMPTY: "1" }, [userFrame("hello")]],
+      [LEADER, { OPENOVAI_STAND_IN_CALLS: JSON.stringify([[{ name: "Read", input: { file_path: "/x" }, text: "Now the parser." }]]), OPENOVAI_STAND_IN_REPLY: "<noop/>" }, [userFrame("hello")]],
       [LEADER, { OPENOVAI_STAND_IN_EMPTY: "1", OPENOVAI_STAND_IN_FAILS: "[false, true]" }, [messageFrame(WORKER, "first"), userFrame("hello")]],
       [LEADER, { OPENOVAI_STAND_IN_EMPTY: "1", OPENOVAI_STAND_IN_SLOW: "2000" }, [userFrame("hello")], "stopped"],
       [LEADER, { OPENOVAI_STAND_IN_EMPTY: "1" }, [messageFrame(WORKER, "hello")]],

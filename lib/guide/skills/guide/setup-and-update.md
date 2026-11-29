@@ -59,9 +59,8 @@ To change a setting, ask the Leader: "raise the desk limit to 256 KB", "Workers 
 - `runs.most`, `runs.hours`: how many long runs (`ovai run`) one seat may have going at once, 8, and the hours a run may go before the server stops it, 24 (see panels-and-team.md).
 - `voice.on`, `voice.language`: whether the Leader's panel has the microphone button that dictates, `false`, the settings sheet's Dictation switch, and the language it listens for, `en` (see voice-input.md). `voice.speak`: voice mode, the speaker button on the Leader's head and the sheet's Voice mode switch, `false`; `voice.speakVoice`: the voice it speaks in, one of Kokoro's 28 English voices, `af_heart` (see voice-mode.md).
 - `outputStyle.leader`: the Leader's Claude Code output style, one of `default`, `Concise`, `Proactive`, `Explanatory` or `Learning`, from its next turn; unset, ovai sets none and the person's own Claude Code settings decide (see claude-code-settings.md, "Output style").
-- `experiment.leaderCli`: `true` runs the Leader like Claude Code's command line, its words shown as they come and none held back, `false`. It is an experiment and may change or go in a later release (see panels-and-team.md).
 
-All of them, and `models.leader` and `models.worker`, take effect while the server runs: the server reads the file again within about 5 seconds of a save, and tells the Leader the names of the keys that changed. A model applies from each session's next start; a running session keeps the one it started on. `experiment.leaderCli` applies from the Leader's next start.
+All of them, and `models.leader` and `models.worker`, take effect while the server runs: the server reads the file again within about 5 seconds of a save, and tells the Leader the names of the keys that changed. A model applies from each session's next start; a running session keeps the one it started on.
 
 `user`, `leader`, `port` and `auth` take effect only at `ovai restart`, and only by hand: the Leader does not change them. A save that changes them is told to the Leader as not applied.
 

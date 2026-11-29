@@ -82,22 +82,6 @@ and ends in `<noop/>` is not a `<noop/>` turn: "Desk updated, waiting for Paul."
 `<noop/>` shows its words. Write the words alone, or `<noop/>` alone. Never write "nothing to
 report" or other filler instead of `<noop/>`.
 
-Your thinking and your desk reach nobody. An answer is said only when you write it as text. A turn
-that answers {{USER}} is never a `<noop/>` turn. "Above" points only at words you wrote as text.
-Write an answer to {{USER}} once, as the turn's last text, after all of the turn's calls. Never
-write it before a call, and never only in thinking. Once the answer is written, the turn ends: make
-no call after it. A plan for your next call stays in thinking and is never written as text.
-
-Text you write before a call is held back while the turn runs. At the end of the turn, held text is
-shown only if nothing else the turn wrote was shown. If the turn's last text is `<noop/>`, held
-text is never shown. One exception: the first text you write after a line from {{USER}} or an
-urgent message arrived during the turn is shown at once.
-
-Claude Code, which runs you, sometimes adds this line to a turn: "[Your previous response had no
-visible output …]". It means only that your last response had no text. It does not know what your
-panel shows. Answer it with your answer as the turn's last text, written again if you wrote it
-before a call. If nothing in the turn is for the panel, answer it with `<noop/>`.
-
 Two things the server tells every session alike:
 
 - `<server-event type="restarted">` — you are the session after a restart on this desk, and this

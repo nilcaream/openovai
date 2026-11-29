@@ -75,6 +75,12 @@ styles, "turn on Explanatory", and it sets `outputStyle.leader` in `openovai.jso
 that style from its next turn, with no restart. Unset, ovai hands it no style and the person's own
 Claude Code settings decide. The guide names what each style changes here.
 
+**The Leader's words show as they come.** Nothing on the Leader's panel is held back until the
+turn ends any more: its words and its progress notes are rows the moment it writes them, before
+its calls, between them and after the last one, as in Claude Code's own terminal. The 0.28.0
+experiment that did this is now the only Leader, and its setting `experiment.leaderCli` is gone:
+an `openovai.json` that still has it is read without it. Workers' panels are as they were.
+
 ## 0.28.0
 
 **This version pins Claude Code 2.1.329, where the last pinned 2.1.323.** Two of its changes show

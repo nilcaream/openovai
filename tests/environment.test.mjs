@@ -99,12 +99,12 @@ describe("what a process started here carries of its starter", () => {
     }
   });
 
-  it("leaves Claude Code's silent-turn reminder to the Leader under the leaderCli experiment", () => {
+  it("leaves Claude Code's silent-turn reminder to the Leader, whose words show as they come", () => {
     const kept = process.env.CLAUDE_CODE_SILENT_TURN_REMINDER;
     try {
       delete process.env.CLAUDE_CODE_SILENT_TURN_REMINDER;
-      assert.equal(environment(root, "inherit", "Martin", { cli: true }).CLAUDE_CODE_SILENT_TURN_REMINDER, undefined);
-      assert.equal(environment(root, "inherit", "Martin", { cli: false }).CLAUDE_CODE_SILENT_TURN_REMINDER, "0");
+      assert.equal(environment(root, "inherit", "Martin", { live: true }).CLAUDE_CODE_SILENT_TURN_REMINDER, undefined);
+      assert.equal(environment(root, "inherit", "Martin", { live: false }).CLAUDE_CODE_SILENT_TURN_REMINDER, "0");
     } finally {
       if (kept === undefined) delete process.env.CLAUDE_CODE_SILENT_TURN_REMINDER;
       else process.env.CLAUDE_CODE_SILENT_TURN_REMINDER = kept;

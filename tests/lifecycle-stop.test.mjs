@@ -13,7 +13,7 @@ import { SERVER, read } from "../lib/chat/conversation.mjs";
 import { subscribe } from "../lib/chat/events.mjs";
 import { userFrame } from "../lib/chat/frames.mjs";
 import { ADMIN_FILE } from "../lib/admin.mjs";
-import { BODY_CLOSING, BODY_CONFIG, CARD_TIMEOUT, SUBAGENT_CARD_TIMEOUT, adminTold, changeSettings, changedKeys, deliver, parkRoom, rereadConfig, settingsIn, tick, undelivered, voiceModeOn } from "../lib/chat/lifecycle.mjs";
+import { BODY_CLOSING, CARD_TIMEOUT, SUBAGENT_CARD_TIMEOUT, adminTold, changeSettings, changedKeys, deliver, parkRoom, rereadConfig, settingsIn, tick, undelivered, voiceModeOn } from "../lib/chat/lifecycle.mjs";
 import { answerRule, askedFor, parkRule, ruleAskedFor, rulesPending } from "../lib/chat/permissions.mjs";
 import * as quota from "../lib/chat/quota.mjs";
 import * as releases from "../lib/chat/releases.mjs";
@@ -870,8 +870,8 @@ describe("openovai.json changed while the server runs", () => {
   it("lists every setting as the server holds it, the defaults marked, and the restart-only keys apart", async () => {
     const listed = await tool(leader.secret, "settings", {});
     assert.equal(listed.refused, false, listed.text);
-    assert.match(listed.text, /^Applied the moment they are written, with no restart; a model from each seat's next start, and experiment\.leaderCli from the Leader's:\n/);
-    assert.match(listed.text, /\nexperiment\.leaderCli: false \(default\)\n/, "the experiment is off unless the file turns it on");
+    assert.match(listed.text, /^Applied the moment they are written, with no restart; a model from each seat's next start:\n/);
+    assert.doesNotMatch(listed.text, /experiment/, "the Leader runs one way, with no setting for another");
     assert.match(listed.text, /\ndesk\.limit: 98304\n/);
     assert.match(listed.text, /\nidle\.force: 55 \(default\)\n/);
     assert.match(listed.text, /\nquota\.5h: \[50,60\]\n/);
@@ -906,21 +906,6 @@ describe("openovai.json changed while the server runs", () => {
       changeSettings(chat, { "idle.force": 40 });
     }
     assert.equal(settingsIn(chat.config).idle.force, 40);
-  });
-
-  // The experiment is read when the Leader starts: the answer says so, as it does for a model.
-  it("says experiment.leaderCli applies from the Leader's next start, not now", async () => {
-    try {
-      const changed = await tool(leader.secret, "settings", { change: { "experiment.leaderCli": true } });
-      assert.deepEqual(changed, {
-        text: "Written to openovai.json and applied now, with no restart: experiment.leaderCli. experiment.leaderCli applies from the Leader's next start; the Leader running now keeps how it started.",
-        refused: false,
-        error: null,
-      });
-    } finally {
-      await tool(leader.secret, "settings", { change: { "experiment.leaderCli": null } });
-    }
-    assert.match(BODY_CONFIG("Mike", ["experiment.leaderCli", "idle.force"], []), /Applied now, with no restart: experiment\.leaderCli, idle\.force\. experiment\.leaderCli applies from the Leader's next start;/);
   });
 
   it("refuses a key it does not write and a value of the wrong kind, the file untouched", async () => {

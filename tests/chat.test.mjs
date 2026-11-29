@@ -2706,19 +2706,13 @@ describe("what a seat says", () => {
     assert.ok(answered !== -1 && read > answered, `the line went in while the advisor was out:\n${lines.join("\n")}`);
   });
 
-  // The leaderCli experiment: the Leader's words are rows as they come, as on Claude Code's own
-  // command line — a text a call follows is on the panel while the call is out, a note too, and a
-  // `<noop/>` at the end takes back nothing already shown. A Worker under the same file holds as
-  // before.
-  describe("under the leaderCli experiment", () => {
-    after(() => {
-      delete chat.config.experiment;
-    });
-
+  // The Leader's words are rows as they come, as on Claude Code's own command line — a text a call
+  // follows is on the panel while the call is out, a note too, and a `<noop/>` at the end takes
+  // back nothing already shown. A Worker holds them.
+  describe("the Leader's words as they come", () => {
     it("shows the Leader's text and note before a call while the call is out, and keeps them past a <noop/>", async () => {
       await endSeat(LEADER, 500);
       remove(panelFile(instance, LEADER));
-      chat.config.experiment = { leaderCli: true };
       await seatUp(LEADER, {
         OPENOVAI_STAND_IN_NOTES: JSON.stringify([[{ text: NOTE }]]),
         OPENOVAI_STAND_IN_CALLS: JSON.stringify([[{ ...READING, text: LOOKING }]]),
@@ -2738,7 +2732,6 @@ describe("what a seat says", () => {
     });
 
     it("leaves a Worker holding its text a call follows", async () => {
-      chat.config.experiment = { leaderCli: true };
       const rows = await noted([], { OPENOVAI_STAND_IN_CALLS: JSON.stringify([[{ ...READING, text: LOOKING }]]), OPENOVAI_STAND_IN_REPLY: "<noop/>" });
       assert.deepEqual(rows.map((row) => [row.from, row.text, row.line, row.noop]), [[WORKER, undefined, "Reading /srv/app/lib/parser.mjs", undefined], [WORKER, "<noop/>", undefined, true]]);
     });
