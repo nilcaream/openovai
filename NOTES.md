@@ -39,7 +39,9 @@ and kept on disk with the install, so a voice plays the moment you pick it; one 
 turn is made next. The first time voice mode is turned on it downloads about 440 MB
 (620 MB on disk) beside voice input under `~/.local/share/openovai/voice/`, every file checked
 against a sha256 ovai ships, with the voice pill saying "Speech 1/4: runtime..." to "Speech 4/4: model 42%". It runs on
-Linux and on Apple silicon Macs, not on an Intel Mac.
+Linux and on Apple silicon Macs, not on an Intel Mac. A summary belongs to a turn that arrived in
+voice mode: measured on one task, the Leader's answer ended in one in 10 of 10 runs with voice mode
+on, and in 1 of 30 with it off.
 
 **In voice mode a dictation is sent when it stops.** The text shows in the box for one second and
 goes; Esc, or any key in the box, keeps it there to edit and send with Enter.
@@ -86,8 +88,8 @@ from Claude's service as a short summary of what it wrote, and no client receive
 The Leader now has a `tell_user` tool: what it sends is a row on its panel like any other words,
 shown the moment it is sent, with nothing to tell it apart. The Leader is told to deliver a result
 with it. Measured on the bug-table task, 30 runs each: the Leader's persona gave its table whole
-in 11 of 30 runs without the tool, and in 29 of 30 with it; the one other run never wrote the
-table at all.
+in 11 of 30 runs without the tool, and in 27 of 30 with it; in the other 3 the table reached no
+client.
 
 ## 0.28.0
 
