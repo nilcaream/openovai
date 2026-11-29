@@ -26,8 +26,8 @@ dictation is off there is no microphone button, and the install stays on disk.
 
 **Voice mode: the Leader's answers read aloud.** A speaker button on the Leader's head, and the
 Voice mode switch in the settings sheet, turn voice mode on and off (`voice.speak`); it needs
-dictation on, and the speaker is away while that is off. In voice mode each answer of the Leader's ends in a spoken summary of one to
-four short sentences, which the page reads aloud and never shows; a row that has one carries a
+dictation on, and the speaker is away while that is off. In voice mode the Leader's answers carry spoken summaries of one to
+four short sentences each, which the page reads aloud and never shows; a row that has one carries a
 speaker button, in the look of the head's, that plays it again: it cuts off whatever is being said
 and drops the summaries waiting, and while its own summary is said it shows a stop square, a click
 on which stops it. Esc skips the summary being said, a second Esc stops them

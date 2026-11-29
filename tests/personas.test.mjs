@@ -679,6 +679,19 @@ describe("what both are told in ovai's common frame", () => {
     assert.ok(!flat(worker()).includes("hasn't heard from you"));
   });
 
+  // Voice mode: every answer ends in a spoken summary, and more may end any `tell_user` message on
+  // the way, each played in turn; a reply to what went unheard ends in one.
+  it("tells the Leader every answer in voice mode ends in a spoken summary, and a tell_user message on the way may end in one", () => {
+    const told = flat(leader());
+    assert.ok(
+      told.includes(
+        "A `tell_user` message, or the turn's last text, may end with `<spoken>…</spoken>`, which the page reads aloud and never shows. Every answer to Mike ends with one; add more on the way whenever Mike should hear something — a result, a question, or where a long turn stands.",
+      ),
+    );
+    assert.ok(told.includes("together with your answer to them, in one reply that ends in one `<spoken>`."));
+    assert.ok(!told.includes("not for every step"));
+  });
+
   // The Leader's words are rows as they come, as on Claude Code's own command line: it is told so,
   // and none of the lines that exist only because words are held, nor its old lines of style;
   // every structural rule stays.

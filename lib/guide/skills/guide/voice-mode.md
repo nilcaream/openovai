@@ -1,7 +1,7 @@
 # Voice mode
 
-Voice mode is a conversation by voice with the Leader. Each answer of the Leader's ends in a short
-spoken summary that the page reads aloud, and a dictation is sent as soon as it stops. The speech
+Voice mode is a conversation by voice with the Leader. The Leader's answers carry short spoken
+summaries that the page reads aloud, and a dictation is sent as soon as it stops. The speech
 is made on this machine; nothing goes to a cloud service.
 
 ## Turning it on and off
@@ -54,7 +54,9 @@ is made on this machine; nothing goes to a cloud service.
 ## Using it
 - In voice mode the Leader ends each answer meant for the person with a spoken summary: one to four
   short sentences, what happened and what it needs, any question included. The page reads it aloud
-  and never shows it; the rest of the answer is on the panel as always.
+  and never shows it; the rest of the answer is on the panel as always. A summary may also end any
+  message the Leader sends with `tell_user` on its way, so one turn can bring several, each played
+  after the one before: a result, a question, or where a long turn stands.
 - A row with a spoken summary has a speaker button beside its name, a toggle: a click plays the
   summary again, cutting off whatever is being said and dropping the summaries waiting. While a
   row's summary is said, its button shows a stop square, and a click on it stops it.
@@ -93,4 +95,4 @@ is made on this machine; nothing goes to a cloud service.
 ## What it does not do
 - No language but English, and no voice but Kokoro's 28 English ones.
 - No spoken summaries for Workers: voice mode is for the Leader's panel.
-- No reading aloud of a whole answer: only its spoken summary.
+- No reading aloud of a whole answer: only its spoken summaries.
