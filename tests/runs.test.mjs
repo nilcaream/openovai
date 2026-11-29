@@ -124,7 +124,8 @@ describe("a run stopped, lost, and started again", () => {
   it("starts the same name again in the same directory, its end and telling gone, its log kept", async () => {
     startRun(root, SEAT, "again", ["echo", "first"], { env: seatShell });
     await until(() => readRun(root, SEAT, "again").state === ENDED, "the first run to end");
-    markTold(root, SEAT, "again");
+    const first = readRun(root, SEAT, "again").started;
+    markTold(root, SEAT, "again", first);
     assert.equal(readRun(root, SEAT, "again").told, true);
     startRun(root, SEAT, "again", ["echo", "second"], { env: seatShell });
     assert.equal(readRun(root, SEAT, "again").told, false);
@@ -133,6 +134,18 @@ describe("a run stopped, lost, and started again", () => {
     assert.equal(log[0], "first");
     assert.match(log[1], /^--- started again \d{4}-/);
     assert.equal(log[2], "second");
+  });
+
+  it("keeps the run started again untold when the end of the one before reaches a session after that start", async () => {
+    startRun(root, SEAT, "late", ["true"], { env: seatShell });
+    await until(() => readRun(root, SEAT, "late").state === ENDED, "the first run to end");
+    const first = readRun(root, SEAT, "late").started;
+    // The seat starts the name again inside the turn the first end's frame waits on.
+    startRun(root, SEAT, "late", ["true"], { env: seatShell, now: new Date(Date.parse(first) + 1000) });
+    // The frame is written when that turn is over: told for the first run, after the second began.
+    markTold(root, SEAT, "late", first);
+    await until(() => readRun(root, SEAT, "late").state === ENDED, "the second run to end");
+    assert.equal(readRun(root, SEAT, "late").told, false, "the second run's end is still to tell");
   });
 });
 
