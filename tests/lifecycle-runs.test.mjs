@@ -77,6 +77,22 @@ describe("a run that ended is told", () => {
   });
 });
 
+describe("a run that ends by itself is told at once, not at the next tick", () => {
+  after(() => endEvery(500));
+
+  it("from the exit it writes, in a run directory the tick began watching and in one started after it", async () => {
+    await endEvery(500);
+    const paul = await seatUp(WORKER);
+    startRun(instance, WORKER, "quick", ["sleep", "1"]);
+    // The one tick: it reads the run as going and watches its directory. Nothing ticks after it.
+    tick(chat);
+    assert.ok(await waitFor(() => (runEnded(paul.log).some((one) => one.includes('run="quick"')) ? true : null)), heardIn(paul.log).join("\n"));
+    // A run started now, in the runs directory already watched, is watched from its start.
+    startRun(instance, WORKER, "quicker", ["sleep", "1"]);
+    assert.ok(await waitFor(() => (runEnded(paul.log).some((one) => one.includes('run="quicker"')) ? true : null)), heardIn(paul.log).join("\n"));
+  });
+});
+
 describe("a parked room", () => {
   after(() => endEvery(500));
 
