@@ -88,7 +88,7 @@ const realData = process.env.XDG_DATA_HOME;
 // in this process. `now` is the suite's clock: it reads the suite's own `now`, which its checks move
 // by hand. `hired` is who has a desk before the first check: a suite whose checks start a seat
 // without hiring it names that seat here.
-export function setup(name, now, { hired = [WORKER] } = {}) {
+export function setup(name, now, { hired = [WORKER], extra = {} } = {}) {
   clock = now;
   base = scratch(name);
   instance = `${base}-instance`;
@@ -107,7 +107,7 @@ export function setup(name, now, { hired = [WORKER] } = {}) {
   }
 
   before(async () => {
-    chat = { root: instance, config: configOf(instance), plugins: [], clock: () => clock() };
+    chat = { root: instance, config: configOf(instance), plugins: [], clock: () => clock(), ...extra };
     sink((row) => said.push(sansMoment(row)));
     // Any spawn the chat makes on its own finds the stand-in, and one nobody arranged a log for
     // writes to the one every "no spawn" check reads.

@@ -141,6 +141,19 @@ jobs:
       - name: Keep what an instance holds for its peers, and only narrow it from disk
         run: node --test tests/peer-store.test.mjs
 
+  peer-api:
+    name: Peer API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Pair a client, carry its messages both ways, refuse what the threat table refuses
+        run: node --test tests/peer-api.test.mjs
+
   secrets:
     name: Secrets
     runs-on: ubuntu-latest

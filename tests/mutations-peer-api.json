@@ -1,0 +1,90 @@
+[
+  {
+    "name": "the window admits any unpinned certificate after start",
+    "catches": "binds the window to the first certificate: another one, or another address, is reset",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    return window.bound === null || window.bound === fp;", "to": "    return true;" }]
+  },
+  {
+    "name": "reveal never checks the commitment",
+    "catches": "ends the window at a revealed nonce that does not match the commitment, with no card",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "if (!same(commitmentOf(attempt.fC, self.fS, body.nonce), attempt.commitment)) {", "to": "if (false) {" }]
+  },
+  {
+    "name": "any token is taken",
+    "catches": "refuses a missing token, a wrong one, and the token under another certificate",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "      if (!same(tokenHash(presented), entry.token)) {", "to": "      if (false) {" }]
+  },
+  {
+    "name": "a block leaves open connections open",
+    "catches": "blocks at once: a held GET ends, the next call is 403, and the row says what was dropped",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    const fp = fpOfEntry(entry);\n    ended(fp);\n    dialled.stop?.(name);\n    const dropped = dropQueues(fp);\n    const said = `Blocked", "to": "    const fp = fpOfEntry(entry);\n    dialled.stop?.(name);\n    const dropped = dropQueues(fp);\n    const said = `Blocked" }]
+  },
+  {
+    "name": "a block on disk is not taken while running",
+    "catches": "takes a block written to disk within a tick, and writes a widening back",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "      } else if (after.blocked && !entry.blocked) {\n        ended(fpOfEntry(entry), \"blocked\");", "to": "      } else if (false) {\n        ended(fpOfEntry(entry), \"blocked\");" }]
+  },
+  {
+    "name": "a widening on disk stays on disk",
+    "catches": "takes a block written to disk within a tick, and writes a widening back",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    if (found.undone.length > 0) {\n      writeBack();", "to": "    if (found.undone.length > 0) {\n      table = disk.table ?? table;" }]
+  },
+  {
+    "name": "the secret scan is off",
+    "catches": "refuses a send that holds one of this instance's secrets, and says which kind, not the secret",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    const secret = secretIn(text);", "to": "    const secret = null;" }]
+  },
+  {
+    "name": "a peer's text starts a stopped Leader",
+    "catches": "keeps what a peer sends a stopped Leader on disk, answers waiting, and starts nobody",
+    "edits": [
+      { "file": "lib/chat/peers.mjs", "from": "      if (!leaderTakes(instance)) return \"no\";\n      const told", "to": "      const told" },
+      { "file": "lib/peer/service.mjs", "from": "    const takes = !queued && hooks.leaderTakes();", "to": "    const takes = !queued;" }
+    ]
+  },
+  {
+    "name": "nothing is counted before TLS",
+    "catches": "drops a ninth connection from one address before TLS",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "            (openBy.get(address) ?? 0) >= limits.openPerAddress ||", "to": "            false ||" }]
+  },
+  {
+    "name": "session tickets are on",
+    "catches": "takes no session ticket, so a second connection is never resumed",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "      secureOptions: crypto.constants.SSL_OP_NO_TICKET,", "to": "      secureOptions: 0," }]
+  },
+  {
+    "name": "a control character passes in a peer's text",
+    "catches": "refuses a body that is not exactly {text}, a control character, ill-formed Unicode, and a text over the size limit",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    const problem = textProblem(text);\n    if (problem !== null) return { status: 400, sentence: `The ${problem}.` };", "to": "    const problem = null;\n    if (problem !== null) return { status: 400, sentence: `The ${problem}.` };" }]
+  },
+  {
+    "name": "no rate per minute",
+    "catches": "answers 429 with retry-after past ten a minute",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "const wait = overRate(inbound.get(fp), entry.in, bytes, now, { perMinute: entry.in.perMinute });", "to": "const wait = overRate(inbound.get(fp), entry.in, bytes, now, {});" }]
+  },
+  {
+    "name": "the card's digits leave out the client's name",
+    "catches": "shows the client's six digits on the card, and hands the token over at Pair",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "nameC: attempt.name, nameS: own })", "to": "nameC: own, nameS: own })" }]
+  },
+  {
+    "name": "the listener binds the address the Leader names, whatever it is",
+    "catches": "binds 127.0.0.1 only, and never a wildcard",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    if (address !== \"127.0.0.1\") return \"the listener binds 127.0.0.1 only in this version\";", "to": "" }]
+  },
+  {
+    "name": "windows are not counted",
+    "catches": "opens at most three windows and dial-outs an hour",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    return opened.length < limits.opensPerHour ? 0 :", "to": "    return true ? 0 :" }]
+  },
+  {
+    "name": "start answers a name other than the one the digits use",
+    "catches": "pairs with curl and openssl alone, and a message goes each way",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "json(response, 200, { name: own, nonce: window.attempt.nS });", "to": "json(response, 200, { name: `${own}x`, nonce: window.attempt.nS });" }]
+  },
+  {
+    "name": "a Pair before confirm is forgotten",
+    "catches": "keeps a Pair pressed before confirm for the bound certificate's one confirm",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "        if (window.pressed) {\n          handOver(response);\n          return;\n        }", "to": "" }]
+  }
+]
