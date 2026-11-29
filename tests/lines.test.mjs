@@ -144,6 +144,9 @@ describe("what a tool call is drawn as", () => {
     // A message to another seat is recorded by the server itself, with its outcome: a line for
     // the call would draw the same message twice.
     assert.equal(line("mcp__openovai__message", { to: "Paul", text: "hello" }), null);
+    // The Leader's words by a call are a row of words already, the same as a text: the call itself
+    // is not shown, not even as what the Leader is at.
+    assert.equal(line("mcp__openovai__tell_user", { message: "The table." }), null);
   });
 
   it("carries no forbidden word in anything it can say", () => {

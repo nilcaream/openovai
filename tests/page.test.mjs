@@ -683,6 +683,15 @@ describe("the script", () => {
     assert.match(script, /drawVoice\(panel\);\s*if \(dictation\.phase !== "idle"\) panel\.typed\(\);/);
   });
 
+  // Several summaries in one turn, a row each: each waits its place in the queue and is said after
+  // the one before has ended, and each that lands while the User speaks is one more unheard.
+  it("says the summaries of several rows one after the other, in the order they came", () => {
+    assert.match(script, /function saySpoken\(seat, index\) \{\s*playback\.queue\.push\(\{ seat, index \}\);\s*if \(playback\.current === null\) playNext\(\);\s*\}/);
+    assert.match(script, /const next = playback\.queue\.shift\(\);/, "the oldest goes first");
+    assert.match(script, /if \(playback\.current\?\.abort === abort\) playNext\(\);/, "the next starts when this one has ended");
+    assert.match(script, /function unheard\(more, replaced = playback\.unheard\) \{\s*playback\.unheard = new Set\(\[\.\.\.replaced, \.\.\.more\]\);/, "each unheard row adds to those already unheard");
+  });
+
   // Voice mode never talks over the User: a summary that lands while the User speaks is left
   // unheard and lit, one cut off by the microphone is too, and the next line says how many.
   it("leaves a spoken summary unheard while the User speaks, and says how many with the next line", () => {

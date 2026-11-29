@@ -499,7 +499,7 @@ describe("restart_session and stop_session", () => {
 
   it("the cut row counts a message sent as something done, and a turn with no frame as the seat's own", () => {
     const at = new Date(2026, 10, 13, 11, 15, 57).getTime();
-    const calls = [{ name: "ToolSearch", input: { query: "select:x" }, at }, { name: "mcp__openovai__message", input: { to: "Ann", text: "go" }, at }];
+    const calls = [{ name: "ToolSearch", input: { query: "select:x" }, at }, { name: "mcp__openovai__tell_user", input: { message: "The table." }, at }, { name: "mcp__openovai__message", input: { to: "Ann", text: "go" }, at }];
     assert.equal(
       cutWords("Bob", { of: [{ kind: "user" }], calls }, instance, CUT),
       `Bob got your message and did 1 thing:\n- Sent a message to Ann (11:15:57)\n\nThen Claude's service failed, so Bob could not reply. That thing is done and Bob remembers it. Nothing needs repeating: send "go on" to get the reply.${SOURCE}`,
@@ -891,6 +891,75 @@ describe("context", () => {
   it("is what the page and the room report as the seat's context", async () => {
     const listed = (await sessionsListed()).sessions.find((seat) => seat.name === LEADER);
     assert.equal(listed.context, 211_204);
+  });
+});
+
+// `tell_user`: the Leader's words by a call, a row the same as a text the moment the call is made,
+// counted as words said. Offered to the Leader only.
+describe("tell_user", () => {
+  after(async () => {
+    await endEvery(500);
+  });
+
+  const TABLE = "| function | bug |\n|---|---|\n| total | adds the tax twice |\n| money | rounds down |";
+  const tells = (message) => ({ OPENOVAI_STAND_IN_TOOL: JSON.stringify([{ name: "tell_user", arguments: { message } }]), OPENOVAI_STAND_IN_REPLY: "<noop/>" });
+  const listed = async (secret) => JSON.parse((await call(secret, "tools/list")).body).result.tools.map((entry) => entry.name);
+  const rowsOf = (seat) => panel(instance, seat).filter((row) => row.from === seat && row.noop !== true).map(({ at, ...row }) => row);
+
+  it("is offered to the Leader, and to no Worker", async () => {
+    await endEvery(500);
+    const martin = await seatUp(LEADER);
+    const paul = await seatUp(WORKER);
+    assert.ok((await listed(martin.secret)).includes("tell_user"));
+    assert.ok(!(await listed(paul.secret)).includes("tell_user"));
+    assert.deepEqual(await tool(paul.secret, "tell_user", { message: "x" }), { text: "tell_user is not offered to you", refused: true, error: null });
+  });
+
+  it("puts the message on the Leader's panel as a row the same as a text, answers that it is there, and counts it as words said", async () => {
+    await endEvery(500);
+    remove(path.join(instance, "desks", LEADER, "conversation.json"));
+    const martin = await seatUp(LEADER, tells(TABLE));
+    await tell(LEADER, userFrame("hello")).answered;
+    assert.deepEqual(rowsOf(LEADER), [{ from: LEADER, text: TABLE }]);
+    assert.ok(readLog(martin.log).includes("tool: tell_user -> On the panel."), readLog(martin.log));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    assert.deepEqual(heardIn(martin.log), ["<user>hello</user>"], "a turn whose words went by tell_user was told it said none");
+  });
+
+  it("keeps a spoken summary the message ends in, as a text's", async () => {
+    await endEvery(500);
+    remove(path.join(instance, "desks", LEADER, "conversation.json"));
+    await seatUp(LEADER, tells("The table is done.\n\n<spoken>The table is done.</spoken>"));
+    await tell(LEADER, userFrame("hello")).answered;
+    assert.deepEqual(rowsOf(LEADER), [{ from: LEADER, text: "The table is done.", spoken: "The table is done." }]);
+  });
+
+  // Several spoken summaries in one turn: each row keeps its own, in the order said, which is the
+  // order the page queues them in and plays them, one after the other.
+  it("keeps a spoken summary on every row of a turn that says several, in the order said", async () => {
+    await endEvery(500);
+    remove(path.join(instance, "desks", LEADER, "conversation.json"));
+    await seatUp(LEADER, {
+      OPENOVAI_STAND_IN_TOOL: JSON.stringify([
+        { name: "tell_user", arguments: { message: "Half the suite is green.\n<spoken>Half the suite passes.</spoken>" } },
+        { name: "tell_user", arguments: { message: TABLE } },
+        { name: "tell_user", arguments: { message: "One question.\n<spoken>Should I push?</spoken>" } },
+      ]),
+      OPENOVAI_STAND_IN_REPLY: "All of it is green.\n<spoken>All of it passes.</spoken>",
+    });
+    await tell(LEADER, userFrame("hello")).answered;
+    assert.deepEqual(rowsOf(LEADER), [
+      { from: LEADER, text: "Half the suite is green.", spoken: "Half the suite passes." },
+      { from: LEADER, text: TABLE },
+      { from: LEADER, text: "One question.", spoken: "Should I push?" },
+      { from: LEADER, text: "All of it is green.", spoken: "All of it passes." },
+    ]);
+  });
+
+  it("refuses a message with no words in it", async () => {
+    await endEvery(500);
+    const martin = await seatUp(LEADER);
+    assert.deepEqual(await tool(martin.secret, "tell_user", { message: " \n" }), { text: "the message has no words in it", refused: true, error: null });
   });
 });
 

@@ -252,7 +252,7 @@ describe("what the Leader is told", () => {
 
   it("tells the Leader that a line of the User's its turn put no words on the panel for is answered now", () => {
     assert.ok(
-      flat(leader()).includes(`\`<server-event type="unanswered">\` — the turn before this one held a line from ${USER}, at the time the event names, and put no words on your panel: nothing, only \`<noop/>\`, or only calls. Answer that line now, in words, in this reply. It comes once for that turn and never again for it.`),
+      flat(leader()).includes(`\`<server-event type="unanswered">\` — the turn before this one held a line from ${USER}, at the time the event names, and put no words on your panel: nothing, only \`<noop/>\`, or only calls other than \`tell_user\`. Answer that line now, in words, in this reply. It comes once for that turn and never again for it.`),
     );
   });
 
@@ -660,12 +660,8 @@ describe("what both are told in ovai's common frame", () => {
   // A session answered in its thinking or on its desk, ended the turn as `<noop/>`, and the panel
   // showed nothing; "as above" then pointed at words nobody had seen.
   it("tells both that thinking and the desk reach nobody, and an answer is words in the reply", () => {
-    for (const [text, role] of [[flat(leader()), "leader"], [flat(worker()), "worker"]]) {
-      assert.ok(
-        roleOf(text).includes(`Your thinking and your desk reach nobody. An answer is said only when you write it as text. A turn that answers ${USER} is never a \`<noop/>\` turn. "Above" points only at words you wrote as text.`),
-        role,
-      );
-    }
+    assert.ok(roleOf(flat(worker())).includes(`Your thinking and your desk reach nobody. An answer is said only when you write it as text. A turn that answers ${USER} is never a \`<noop/>\` turn. "Above" points only at words you wrote as text.`));
+    assert.ok(roleOf(flat(leader())).includes(`Your thinking and your desk reach nobody. An answer is said only when you write it as text or send it with \`tell_user\`. A turn that answers ${USER} is never a \`<noop/>\` turn.`));
     assert.ok(roleOf(flat(worker())).includes(`Write an answer to ${USER} once, as the turn's last text, after all of the turn's calls. Never write it before a call, and never only in thinking.`));
   });
 
@@ -697,12 +693,21 @@ describe("what both are told in ovai's common frame", () => {
       "Never point back to a list you wrote earlier",
       "Code formatting is for code.",
       "Ask Mike one thing at a time.",
+      "An answer is said only when you write it as text.",
+      "points only at words you wrote as text.",
+      "writes no words on its way.",
+      "what you wrote earlier in the turn",
+      "or only calls.",
     ]) {
       assert.ok(!told.includes(gone), gone);
     }
+    // `tell_user` is words on the panel like a text, wherever the persona says what words are.
     for (const kept of [
-      "Every text you write is on your panel the moment you write it, as on Claude Code's own command line: before a call, between calls and after the last one alike, in the order written. A turn that ends in `<noop/>` writes no words on its way.",
-      'Claude Code, which runs you, sometimes adds this line to a turn: "[Your previous response had no visible output …]". It means only that your last response had no text. It does not know what your panel shows: what you wrote earlier in the turn is on your panel already. If something is still to be said, say it; if not, answer it with `<noop/>`.',
+      "An answer is said only when you write it as text or send it with `tell_user`.",
+      "\"Above\" points only at words you wrote as text or sent with `tell_user`.",
+      "Every text you write is on your panel the moment you write it, as on Claude Code's own command line: before a call, between calls and after the last one alike, in the order written. A turn that ends in `<noop/>` writes no words and sends no `tell_user` on its way. `tell_user` puts a message on your panel as a reply, word for word: use it to deliver a result, or anything Mike needs to read as you wrote it.",
+      'Claude Code, which runs you, sometimes adds this line to a turn: "[Your previous response had no visible output …]". It means only that your last response had no text. It does not know what your panel shows: what you wrote or sent with `tell_user` earlier in the turn is on your panel already. If something is still to be said, say it; if not, answer it with `<noop/>`.',
+      "nothing, only `<noop/>`, or only calls other than `tell_user`.",
       "What you say in a turn lands on your own panel and nowhere else. Nothing you say there reaches another session: whatever is for one goes through `message`.",
       "A turn with nothing in it for your panel is a `<noop/>` turn.",
       "You do no project work.",
