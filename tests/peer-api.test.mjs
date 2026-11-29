@@ -426,6 +426,23 @@ describe("from a terminal", () => {
   });
 });
 
+describe("an ending pairing", () => {
+  it("is said on the panel 30 days ahead, and refused once it has ended", async () => {
+    const { client, token } = await paired("ending");
+    const until = Date.parse(readTable(instance).table.peers.ending.until);
+    offset += until - Date.now() - 29 * 86_400_000;
+    chat.peers.tick();
+    assert.ok(serverLines().some((line) => line.startsWith("The pairing with the peer ending ends ")));
+    assert.ok(serverLines().some((line) => line.startsWith("This instance's peer certificate ends ")));
+    offset += 30 * 86_400_000;
+    const answer = await call(port, client, { path: "/v1/messages", token });
+    assert.equal(answer.status, 403);
+    assert.deepEqual(answer.body, { error: "This pairing has ended." });
+    offset = 0;
+    await peer({ name: "ending", remove: true });
+  });
+});
+
 describe("robustness", () => {
   it("survives garbage, plain HTTP and half a handshake on the port, and the page still answers", async () => {
     const send = (bytes) =>

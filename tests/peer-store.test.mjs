@@ -13,6 +13,7 @@ import { neutralise, peerFrame, queueFrame } from "../lib/chat/frames.mjs";
 import { DeskError, OWN_ACCOUNT_RULES, hire, nextName } from "../lib/desks.mjs";
 import { commitmentOf, digitsOf, exactly, same, textProblem } from "../lib/peer/pairing.mjs";
 import { DEFAULT_IN, DEFAULT_OUT, emptyTable, identity, nameProblem, narrow, ownName, readTable, serialise, stampOf, tableOf, untilOf, writeTable } from "../lib/peer/store.mjs";
+import { PeerError, peerHere } from "../lib/peer/cli.mjs";
 import { fingerprint, issue } from "../lib/peer/x509.mjs";
 import { remove, scratch } from "./helpers.mjs";
 
@@ -227,6 +228,47 @@ describe("names", () => {
     const now = Date.parse("2026-11-30T00:00:00Z");
     assert.equal(untilOf("2030-01-01T00:00:00Z", now), "2027-11-30T00:00:00.000Z");
     assert.equal(untilOf("2027-01-01T00:00:00Z", now), "2027-01-01T00:00:00.000Z");
+  });
+});
+
+describe("ovai peer in a terminal", () => {
+  const quiet = async (act) => {
+    const log = console.log;
+    const said = [];
+    console.log = (line) => said.push(String(line));
+    try {
+      await act();
+    } finally {
+      console.log = log;
+    }
+    return said.join("\n");
+  };
+
+  it("lists, blocks and removes, and only narrows", async () => {
+    const at = root("cli");
+    const fp = "a".repeat(64);
+    writeTable(at, { listen: { address: "127.0.0.1", port: 21443 }, peers: { curl: entry() } }, stampOf(at));
+    fs.mkdirSync(path.join(at, "peers", fp), { recursive: true });
+    fs.writeFileSync(path.join(at, "peers", fp, "outbox.jsonl"), "{}\n");
+    const listed = await quiet(() => peerHere(at, [], { serving: async () => false }));
+    assert.match(listed, /Listener: 127\.0\.0\.1:21443/);
+    assert.match(listed, /curl: client, calls itself curl/);
+    await quiet(() => peerHere(at, ["block", "curl"], { serving: async () => false }));
+    assert.equal(readTable(at).table.peers.curl.blocked, true);
+    await assert.rejects(() => peerHere(at, ["unblock", "curl"], { serving: async () => false }), PeerError);
+    await quiet(() => peerHere(at, ["remove", "curl"], { serving: async () => false }));
+    assert.equal(readTable(at).table.peers.curl, undefined);
+    assert.equal(fs.existsSync(path.join(at, "peers", fp)), false);
+    await assert.rejects(() => peerHere(at, ["block", "nobody"], { serving: async () => false }), /no peer is called nobody/);
+  });
+
+  it("renews the key only with the server stopped", async () => {
+    const at = root("renew");
+    const first = identity(at);
+    await assert.rejects(() => peerHere(at, ["renew"], { serving: async () => true }), /server is running/);
+    assert.deepEqual(identity(at), first);
+    await quiet(() => peerHere(at, ["renew"], { serving: async () => false }));
+    assert.notEqual(identity(at).cert, first.cert);
   });
 });
 

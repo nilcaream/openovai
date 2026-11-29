@@ -78,6 +78,11 @@
     "edits": [{ "file": "lib/peer/service.mjs", "from": "    return opened.length < limits.opensPerHour ? 0 :", "to": "    return true ? 0 :" }]
   },
   {
+    "name": "an ended pairing is still served",
+    "catches": "is said on the panel 30 days ahead, and refused once it has ended",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    return !entry.blocked && Date.parse(entry.until) > now;", "to": "    return !entry.blocked;" }]
+  },
+  {
     "name": "start answers a name other than the one the digits use",
     "catches": "pairs with curl and openssl alone, and a message goes each way",
     "edits": [{ "file": "lib/peer/service.mjs", "from": "json(response, 200, { name: own, nonce: window.attempt.nS });", "to": "json(response, 200, { name: `${own}x`, nonce: window.attempt.nS });" }]

@@ -167,6 +167,32 @@ jobs:
       - name: Dial another ovai, pair on two cards, and read every answer as hostile
         run: node --test tests/peer-dial.test.mjs
 
+  peer-guard:
+    name: Peer guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Catch a fault in every entry point of the peer code, and go on serving
+        run: node --test tests/peer-guard.test.mjs
+
+  peer-storm:
+    name: Peer storm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Storm the peer listener with connections and malformed input, then serve
+        run: node --test tests/peer-storm.test.mjs
+
   secrets:
     name: Secrets
     runs-on: ubuntu-latest

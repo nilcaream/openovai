@@ -60,6 +60,16 @@
     "edits": [{ "file": "lib/desks.mjs", "from": "  if (peerNames(root).includes(name.toLowerCase())) {", "to": "  if (false) {" }]
   },
   {
+    "name": "renew does not ask whether the server runs",
+    "catches": "renews the key only with the server stopped",
+    "edits": [{ "file": "lib/peer/cli.mjs", "from": "    if (await serving(root)) {", "to": "    if (false) {" }]
+  },
+  {
+    "name": "a terminal removal leaves the queues",
+    "catches": "lists, blocks and removes, and only narrows",
+    "edits": [{ "file": "lib/peer/cli.mjs", "from": "      fs.rmSync(store.entryDirectory(root, entry.cert.slice(\"sha256:\".length)), { recursive: true, force: true });", "to": "" }]
+  },
+  {
     "name": "a body can close the peer frame",
     "catches": "is one frame whatever its body holds",
     "edits": [{ "file": "lib/chat/frames.mjs", "from": "(user|message|server-event|queue|ref|peer)(?![A-Za-z0-9_])", "to": "(user|message|server-event|queue|ref)(?![A-Za-z0-9_])" }]

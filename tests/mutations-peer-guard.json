@@ -1,0 +1,22 @@
+[
+  {
+    "name": "the guard catches nothing",
+    "catches": "in an API call, from inside an await: that socket ends, and the next is served",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "        return result !== null && typeof result?.then === \"function\" ? result.catch(caught) : result;", "to": "        return result;" }]
+  },
+  {
+    "name": "a synchronous throw is not caught",
+    "catches": "in a new connection, thrown at once: that connection is dropped, and the next is served",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "      } catch (error) {\n        return caught(error);\n      }", "to": "      } catch (error) {\n        throw error;\n      }" }]
+  },
+  {
+    "name": "a fault in a pairing call leaves the window open",
+    "catches": "in a pairing call: the window ends with nothing stored",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "        destroy(request?.socket);\n        closeWindow(\"a fault in the pairing code\");", "to": "        destroy(request?.socket);" }]
+  },
+  {
+    "name": "a fault in the collector stops it for good",
+    "catches": "in the collector: it backs off and comes back",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "() => backOff(name, state, \"a fault in the collector\")", "to": "() => {}" }]
+  }
+]

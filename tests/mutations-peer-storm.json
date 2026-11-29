@@ -1,0 +1,7 @@
+[
+  {
+    "name": "an admitted socket has no deadline of its own",
+    "catches": "leaves the page, the seats' door and a paired client working",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    socket.deadline = setTimeout(guard(\"a request's deadline\", () => destroy(socket)), limits.requestTimeout);", "to": "    socket.deadline = setTimeout(() => {}, limits.requestTimeout);" }]
+  }
+]
