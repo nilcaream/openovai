@@ -86,7 +86,8 @@ from Claude's service as a short summary of what it wrote, and no client receive
 The Leader now has a `tell_user` tool: what it sends is a row on its panel like any other words,
 shown the moment it is sent, with nothing to tell it apart. The Leader is told to deliver a result
 with it. Measured on the bug-table task, 30 runs each: the Leader's persona gave its table whole
-in 15 of 30 runs without the tool, and in 30 of 30 with it.
+in 11 of 30 runs without the tool, and in 29 of 30 with it; the one other run never wrote the
+table at all.
 
 ## 0.28.0
 
