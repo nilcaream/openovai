@@ -2625,5 +2625,30 @@
     "name": "the advisor's answer does not end its call",
     "catches": "is told on the seat at the turn, at each call and at each result, and gone with the turn — a search the line says nothing about leaves it as it was",
     "edits": [{ "file": "lib/chat/session.mjs", "from": "              }\n              returned({ id: block.tool_use_id });\n            } else if", "to": "              }\n            } else if" }]
+  },
+  {
+    "name": "the Leader is started without its output style",
+    "catches": "starts the Leader with the style beside the instructions list in the one --settings, and a Worker with neither",
+    "edits": [{ "file": "lib/chat/session.mjs", "from": "args.push(\"--settings\", style === null ? ownInstructions(instance.root) : instructionsWith(instance.root, { outputStyle: style }));", "to": "args.push(\"--settings\", ownInstructions(instance.root));" }]
+  },
+  {
+    "name": "a Worker is handed the Leader's output style",
+    "catches": "starts the Leader with the style beside the instructions list in the one --settings, and a Worker with neither",
+    "edits": [{ "file": "lib/chat/lifecycle.mjs", "from": "style: seat === leaderOf(instance) ? settingsIn(instance.config).outputStyle.leader : null,", "to": "style: settingsIn(instance.config).outputStyle.leader," }]
+  },
+  {
+    "name": "the running Leader is handed its style again when nothing changed",
+    "catches": "hands the running Leader its settings tool's change at once, nothing for the same value again, and null for none",
+    "edits": [{ "file": "lib/chat/session.mjs", "from": "if (record === undefined || record.style === style || !record.child.stdin.writable) {", "to": "if (record === undefined || !record.child.stdin.writable) {" }]
+  },
+  {
+    "name": "the tick does not hand the Leader a style written by hand",
+    "catches": "hands the running Leader a style written into openovai.json by hand, on the server's tick",
+    "edits": [{ "file": "lib/chat/server.mjs", "from": "        syncSpeech(instance);\n        syncStyle(instance);\n      }, USAGE_TICK);", "to": "        syncSpeech(instance);\n      }, USAGE_TICK);" }]
+  },
+  {
+    "name": "a style Claude Code refused is taken as held",
+    "catches": "hands the style again at the next sync when Claude Code did not take it",
+    "edits": [{ "file": "lib/chat/session.mjs", "from": "      record.style = held;\n", "to": "" }]
   }
 ]

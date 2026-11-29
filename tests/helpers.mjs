@@ -210,6 +210,8 @@ export function installed(options, environment) {
 //                             (measured 2026-09-12: subtype error_during_execution, 13 ms after)
 //   OPENOVAI_STAND_IN_RELOAD        how reload_skills and reload_plugins are answered: "held",
 //                             "error" or "silent"; without it, both succeed
+//   OPENOVAI_STAND_IN_FLAG          "error" answers apply_flag_settings with an error; without
+//                             it, it succeeds
 // It records what a session was given — its arguments, the environment it can be identified
 // by, and every frame it was told — so a check can read what a seat was told rather than
 // trusting what the server says it sent.
@@ -372,6 +374,11 @@ process.stdin.on("data", (chunk) => {
     if (said.type === "control_request" && said.request?.subtype === "set_permission_mode") {
       note("mode: " + said.request.mode);
       frame({ type: "control_response", response: { subtype: "success", request_id: said.request_id, response: { mode: said.request.mode } } });
+      continue;
+    }
+    if (said.type === "control_request" && said.request?.subtype === "apply_flag_settings") {
+      note("flag: " + JSON.stringify(said.request.settings));
+      frame({ type: "control_response", response: process.env.OPENOVAI_STAND_IN_FLAG === "error" ? { subtype: "error", request_id: said.request_id, error: "refused" } : { subtype: "success", request_id: said.request_id } });
       continue;
     }
     // The reloads, answered in the shapes measured on 2.1.322: "held" holds the plugins with one

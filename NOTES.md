@@ -70,10 +70,10 @@ Leader's line says the same.
 **A wake-up comes on its minute.** The Leader's `wake` used to fire at the server's next
 once-a-minute check, up to 59 seconds after the time it was set for; it now fires at that time.
 
-**The guide says how to use an output style.** Claude Code's `outputStyle` works for every
-session on the page from its next turn when written into `.claude/settings.local.json` or
-`.claude/settings.json`; the guide names what each style changes here and why admin mode cannot
-set one.
+**The Leader's output style is a setting.** Ask the Leader for one of Claude Code's output
+styles, "turn on Explanatory", and it sets `outputStyle.leader` in `openovai.json`; it writes in
+that style from its next turn, with no restart. Unset, ovai hands it no style and the person's own
+Claude Code settings decide. The guide names what each style changes here.
 
 ## 0.28.0
 

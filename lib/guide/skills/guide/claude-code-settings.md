@@ -15,19 +15,20 @@ Every session is a normal Claude Code, started by ovai with the instance as its 
 - Sessions read their settings when they start. After a change, restart them: ask the Leader, or run `ovai restart`. Two exceptions: a permission rule applies at each session's next call (see permissions.md), and the output style at each session's next turn (below).
 
 ## Output style
-- Claude Code's output style, the setting `outputStyle`, works under ovai, but it shows less than in a plain Claude Code. ovai's own instructions already shape how the Leader writes.
-- The styles are Concise, Proactive, Explanatory and Learning; unset is Claude Code's default. Measured on Claude Code 2.1.329, with the Leader's instructions:
+- Claude Code's output style shapes how the Leader writes its answers. To change it, ask the Leader: "turn on Explanatory", "back to the default". It sets `outputStyle.leader` in `openovai.json` (setup-and-update.md) and writes in that style from its next turn, with no restart and nothing lost.
+- The styles are `default`, `Concise`, `Proactive`, `Explanatory` and `Learning`, as the pinned Claude Code names them.
+- `default` and unset differ: `default` keeps Claude Code's own style even when your Claude Code settings name another; unset leaves the choice to those settings (below).
+- The style is the Leader's alone: ovai hands Workers none.
+- It shows less than in a plain Claude Code, since ovai's own instructions already shape how the Leader writes. Measured on Claude Code 2.1.329, with the Leader's instructions:
   - Explanatory adds a "★ Insight" box to every answer;
   - Concise drops headings and shortens an explanation by a sixth to a third, less the more an instance's `customization/` adds, and changes a status report little;
   - Proactive barely shows in words; its rules are about acting sooner and asking less;
-  - Learning has a session write a `TODO(human)` into code and wait for the person to fill it in, which suits neither the Leader, who does no project work, nor a Worker, who has nobody waiting.
-- To turn it on, write `"outputStyle": "Concise"` (or another style) into `.claude/settings.local.json` or `.claude/settings.json` at the instance root, in an editor. Every session on the page, the Leader and every Worker alike, takes it from its next turn, with no restart and nothing lost. Taking it out gives the default back the same way. In `.local/settings.json` it reaches admin mode too.
-- There is no style for the Leader alone: the sessions share these files.
+  - Learning has a session write a `TODO(human)` into code and wait for the person to fill it in, which suits the Leader poorly: it does no project work.
+- Cost: a change adds one message of about 1,500 characters to the Leader's conversation, and while a style is on, every later turn carries a short reminder of about 100 characters ("Concise output style is active. Be concise: …"). The cached prompt is kept, so a style costs only those messages.
+- By hand: `"outputStyle": "Concise"` written into `.claude/settings.local.json` or `.claude/settings.json` at the instance root reaches every session on the page, Workers too, from its next turn; in `.local/settings.json` it reaches admin mode too. While `outputStyle.leader` is set, it wins over these files for the Leader.
 - Two ways that do not work:
   - Typing `/output-style` on a panel: a panel line never runs as a slash command (slash-commands-and-admin-mode.md).
   - Admin mode: `/output-style` and `/config outputStyle=…` there answer that "Output styles are saved to local settings (.claude/settings.local.json), which this session doesn't load", and change nothing.
-- The Leader does not edit Claude Code's settings files; asked, it says how.
-- Cost: a change adds one message of about 1,500 characters to each running session's conversation, and while a style is on, every later turn carries a short reminder of about 100 characters ("Concise output style is active. Be concise: …"). The cached prompt is kept, so a style costs only those messages.
 
 ## The sandbox
 The sandbox is Claude Code's own; ovai adds nothing to it and changes nothing in it. Turn it on with a `"sandbox"` block in `.claude/settings.json` for the page's sessions, or in `.local/settings.json` for them and admin mode, then restart the sessions. Its keys and its platform requirements (bubblewrap on Linux; not native Windows) are on https://code.claude.com/docs/en/sandboxing, for the Claude Code version the release pins (see `lib/RUNTIME`).

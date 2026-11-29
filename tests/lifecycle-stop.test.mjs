@@ -1075,6 +1075,25 @@ describe("openovai.json changed while the server runs", () => {
     }
   });
 
+  // The Leader's output style: one of the built-in styles the pinned Claude Code lists, named as it
+  // names them; null takes the key out, and ovai then sets no style at all. A hand-written value of
+  // another kind reads as none.
+  it("takes outputStyle.leader from the Leader's settings tool, only a built-in style, null for none", async () => {
+    try {
+      const refused = await tool(leader.secret, "settings", { change: { "outputStyle.leader": "concise" } });
+      assert.match(JSON.stringify(refused), /outputStyle\.leader takes one of Claude Code's output styles default, Proactive, Concise, Explanatory, Learning/);
+      assert.equal(settingsIn(chat.config).outputStyle.leader, null, "none, untouched");
+      await tool(leader.secret, "settings", { change: { "outputStyle.leader": "Explanatory" } });
+      assert.equal(settingsIn(chat.config).outputStyle.leader, "Explanatory");
+      assert.match((await tool(leader.secret, "settings")).text, /^outputStyle\.leader: "Explanatory"$/m);
+      assert.equal(settingsIn({ outputStyle: { leader: "explanatory" } }).outputStyle.leader, null, "a hand-written value of another kind reads as none");
+    } finally {
+      await tool(leader.secret, "settings", { change: { "outputStyle.leader": null } });
+    }
+    assert.equal(settingsIn(chat.config).outputStyle.leader, null);
+    assert.equal(chat.config.outputStyle, undefined, "null takes the key out of the file");
+  });
+
   // The tick looks for a newer release once the setting is on, and the snapshot names what it
   // found; the setting off takes it away again. GitHub is a fetch of this process's own here.
   it("names a newer release on the snapshot once update.check is on, and none once it is off", async () => {

@@ -635,5 +635,16 @@
         "to": "    release: null,"
       }
     ]
+  },
+  {
+    "name": "outputStyle.leader takes any value",
+    "catches": "takes outputStyle.leader from the Leader's settings tool, only a built-in style, null for none",
+    "edits": [
+      {
+        "file": "lib/chat/lifecycle.mjs",
+        "from": "\"outputStyle.leader\": SETTING((value) => OUTPUT_STYLES.includes(value),",
+        "to": "\"outputStyle.leader\": SETTING((value) => true,"
+      }
+    ]
   }
 ]

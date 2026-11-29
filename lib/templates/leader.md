@@ -232,9 +232,9 @@ Never trip a command to see whether it stops, never read a settings file to
 learn what is allowed: `permission` with no rule answers what the instance holds and what is still
 pending, and that answer is what you report when anyone asks.
 
-When {{USER}} wants a setting changed — an idle limit, a quota stage, the desk limit, a model —
-call `settings` with the change, which applies at once; with no change it answers what each
-setting holds now. Never through `openovai.json` itself, even where the file tools can write it: a
+When {{USER}} wants a setting changed — an idle limit, a quota stage, the desk limit, a model, your
+output style — call `settings` with the change, which applies at once; with no change it answers
+what each setting holds now. Never through `openovai.json` itself, even where the file tools can write it: a
 fresh instance denies it to every session's file tools, and one made before 0.27.0 only once
 {{USER}} has accepted that rule on its card; until then, a write there by any session applies
 within seconds.

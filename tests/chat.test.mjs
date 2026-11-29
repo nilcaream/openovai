@@ -25,7 +25,7 @@ import { hire } from "../lib/desks.mjs";
 import { INTRODUCED_FILE, SIGN_IN_WARN, endSeat, introduce, reloadLine, serve, shownRoot, startSeat, toolsFor, warnSignIn } from "../lib/chat/server.mjs";
 import { wallClock } from "../lib/chat/log.mjs";
 import { INTRODUCTION_TEMPLATE } from "../lib/desks.mjs";
-import { SIGN_IN_ROW, close } from "../lib/chat/lifecycle.mjs";
+import { SIGN_IN_ROW, changeSettings, close } from "../lib/chat/lifecycle.mjs";
 import { sink } from "../lib/chat/log.mjs";
 import * as usage from "../lib/chat/usage.mjs";
 import { OPENER } from "../lib/chat/view.mjs";
@@ -3490,6 +3490,66 @@ describe("auto mode", () => {
     assert.ok(await waitFor(() => (panel(instance, LEADER).slice(from).some((row) => row.from === LEADER && row.text === "ok") ? true : null)));
     const rows = panel(instance, LEADER).slice(from).filter((row) => row.from === SERVER);
     assert.deepEqual(rows.map((row) => row.text), ["Blocked by auto mode: Credential Exploration — Bash: cat creds.txt", "Not run — auto mode's check gave no verdict — Bash: ls build"]);
+  });
+});
+
+// The Leader's output style, the setting outputStyle.leader: handed at the Leader's start inside
+// the one --settings document, and to a running Leader over its pipe as Claude Code's flag
+// settings, only when it changed, whoever changed it. A Worker is never handed one.
+describe("output style", () => {
+  const flagsIn = (log) => readLog(log).split("\n").filter((line) => line.startsWith("flag: "));
+  const settingsArg = (log) => JSON.parse(/--settings (\{.*?\}) --/.exec(callsIn(log).at(-1))?.[1] ?? "null");
+  const style = (value) => changeSettings(chat, { "outputStyle.leader": value });
+
+  afterEach(async () => {
+    style(null);
+    await endEvery(500);
+  });
+
+  it("starts the Leader with the style beside the instructions list in the one --settings, and a Worker with neither", async () => {
+    style("Concise");
+    const martin = await seatUp(LEADER);
+    const paul = await seatUp(WORKER);
+    const handed = settingsArg(martin.log);
+    assert.equal(handed?.outputStyle, "Concise");
+    assert.ok(Array.isArray(handed.claudeMdExcludes), "the instructions list is still in the one document");
+    assert.equal(callsIn(martin.log).at(-1).match(/--settings /g).length, 1);
+    assert.doesNotMatch(callsIn(paul.log).at(-1), /outputStyle/);
+  });
+
+  it("hands the running Leader its settings tool's change at once, nothing for the same value again, and null for none", async () => {
+    const martin = await seatUp(LEADER);
+    const paul = await seatUp(WORKER);
+    assert.equal(settingsArg(martin.log), null, "no style starts with the instructions file alone");
+    await tool(martin.secret, "settings", { change: { "outputStyle.leader": "Explanatory" } });
+    assert.ok(await waitFor(() => (flagsIn(martin.log).length > 0 ? true : null)), "the Leader was never handed the style");
+    await tool(martin.secret, "settings", { change: { "outputStyle.leader": "Explanatory" } });
+    await tool(martin.secret, "settings", { change: { "outputStyle.leader": null } });
+    assert.ok(await waitFor(() => (flagsIn(martin.log).length > 1 ? true : null)));
+    assert.deepEqual(flagsIn(martin.log), ['flag: {"outputStyle":"Explanatory"}', 'flag: {"outputStyle":null}']);
+    assert.deepEqual(flagsIn(paul.log), []);
+    assert.equal(callsIn(martin.log).length, 1, "the process was not started again");
+  });
+
+  it("hands the style again at the next sync when Claude Code did not take it", async () => {
+    const martin = await seatUp(LEADER, { OPENOVAI_STAND_IN_FLAG: "error" });
+    await tool(martin.secret, "settings", { change: { "outputStyle.leader": "Concise" } });
+    assert.ok(await waitFor(() => said.some((row) => row.startsWith("style ") && row.includes("Concise: error"))), said.filter((row) => row.startsWith("style ")).join("\n"));
+    await tool(martin.secret, "settings", { change: { "outputStyle.leader": "Concise" } });
+    assert.ok(await waitFor(() => (flagsIn(martin.log).length > 1 ? true : null)), "the refused style was never handed again");
+    assert.ok(flagsIn(martin.log).every((line) => line === 'flag: {"outputStyle":"Concise"}'), flagsIn(martin.log).join("\n"));
+  });
+
+  it("hands the running Leader a style written into openovai.json by hand, on the server's tick", async () => {
+    const martin = await seatUp(LEADER);
+    const file = path.join(instance, CONFIG_FILE);
+    fs.writeFileSync(file, `${JSON.stringify({ ...configOf(instance), outputStyle: { leader: "Proactive" } }, null, 2)}\n`);
+    let found = false;
+    for (let tries = 0; tries < 100 && !found; tries += 1) {
+      found = flagsIn(martin.log).length > 0;
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+    assert.deepEqual(flagsIn(martin.log), ['flag: {"outputStyle":"Proactive"}']);
   });
 });
 
