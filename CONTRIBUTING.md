@@ -88,6 +88,7 @@ node --test tests/dialog.test.mjs           # show a question in the words it wa
 node --test tests/frames.test.mjs           # frame what a session is told
 node --test tests/peer-store.test.mjs       # keep what an instance holds for its peers, and only narrow it from disk
 node --test tests/peer-api.test.mjs         # pair a client, carry its messages both ways, refuse what the threat table refuses
+node --test tests/peer-dial.test.mjs        # dial another ovai, pair on two cards, and read every answer as hostile
 node --test tests/secrets.test.mjs          # mint, resolve and revoke a secret
 node --test tests/knowledge.test.mjs        # index and validate what the workspace knows
 node --test tests/personas.test.mjs         # tell a Leader and a Worker only what is there

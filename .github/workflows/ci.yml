@@ -154,6 +154,19 @@ jobs:
       - name: Pair a client, carry its messages both ways, refuse what the threat table refuses
         run: node --test tests/peer-api.test.mjs
 
+  peer-dial:
+    name: Peer dial
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Dial another ovai, pair on two cards, and read every answer as hostile
+        run: node --test tests/peer-dial.test.mjs
+
   secrets:
     name: Secrets
     runs-on: ubuntu-latest

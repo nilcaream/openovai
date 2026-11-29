@@ -1,0 +1,63 @@
+[
+  {
+    "name": "the client sends to any certificate",
+    "catches": "a certificate other than the pinned one gets no byte and no token",
+    "edits": [{ "file": "lib/peer/client.mjs", "from": "      if (pin !== null && fS !== pin) {", "to": "      if (false) {" }]
+  },
+  {
+    "name": "the client reads an answer of any size",
+    "catches": "an answer over 1 MiB is not used",
+    "edits": [
+      { "file": "lib/peer/client.mjs", "from": "        if (Number.isFinite(declared) && declared > most) {", "to": "        if (false) {" },
+      { "file": "lib/peer/client.mjs", "from": "          if (size > most) {", "to": "          if (false) {" }
+    ]
+  },
+  {
+    "name": "ids are not checked to increase",
+    "catches": "a repeated id ends the call, and nothing past it is taken",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "      if (BigInt(one.id) <= last) {", "to": "      if (false) {" }]
+  },
+  {
+    "name": "a message that fails its checks stops the collector instead of being skipped",
+    "catches": "a message that fails its own checks is skipped, and the next one arrives",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "      if (outcome.status === 429) {", "to": "      if (outcome.status !== undefined) {" }]
+  },
+  {
+    "name": "an empty answer at once is asked again at once",
+    "catches": "an answer with nothing, at once, again and again, is met with longer pauses",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    if (clock() - began < (wait - 1) * 1000) {\n      backOff(name, state, null);", "to": "    if (false) {\n      backOff(name, state, null);" }]
+  },
+  {
+    "name": "the other side's error sentence reaches the Leader",
+    "catches": "a send's answer in a state nobody settled, or an error of its own words, reaches the Leader in ovai's words",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "        const why = client.sentenceForStatus(answer.status, client.retryOf(answer.headers));\n        sent(\"not sent\", why);", "to": "        const why = answer.body.error;\n        sent(\"not sent\", why);" }]
+  },
+  {
+    "name": "a stopped collector leaves its held GET open",
+    "catches": "a block bites on an open collector at once",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "      state.current?.();\n      collectors.delete(name);", "to": "      collectors.delete(name);" }]
+  },
+  {
+    "name": "a token of any length is taken",
+    "catches": "pairing answers held to the API's fields: a bad name, a short nonce, a long token",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "!exactly(answer.body, { token: (v) => typeof v === \"string\" && TOKEN.test(v) })", "to": "!exactly(answer.body, { token: (v) => typeof v === \"string\" })" }]
+  },
+  {
+    "name": "the collector takes past the rate",
+    "catches": "ten thousand messages: only what the limits allow is taken, and after goes no further",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "      if (outcome.status === 429) {\n        held = outcome;\n        break;\n      }", "to": "" }]
+  },
+  {
+    "name": "the dialling side's digits swap the names",
+    "catches": "pair: digits match on both cards, Pair on the dialling side then the listening side",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "nameC: own, nameS: started.body.name })", "to": "nameC: started.body.name, nameS: own })" }]
+  },
+  {
+    "name": "a dial entry's certificate is let in",
+    "catches": "a dial entry's certificate is never let in at the other's listener",
+    "edits": [
+      { "file": "lib/peer/service.mjs", "from": "          if (found.entry.token === undefined || (sockets.get(fp)?.size ?? 0) >= limits.openPerEntry) {", "to": "          if ((sockets.get(fp)?.size ?? 0) >= limits.openPerEntry) {" },
+      { "file": "lib/peer/service.mjs", "from": "      if (found === null || found.entry.token === undefined) {", "to": "      if (found === null) {" }
+    ]
+  }
+]
