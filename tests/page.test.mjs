@@ -1052,7 +1052,7 @@ describe("the script", () => {
   // press on one leaves the focus where it was, and each does what its key does.
   it("draws the dictation's controls right of the pill, each doing what its key does, and keeps a press on one its own", () => {
     const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
-    assert.match(script, /for \(const does of \["abort", "pause", "stop", "send"\]\) \{[^]*?button\.addEventListener\("mousedown", \(event\) => event\.preventDefault\(\)\);\s*button\.addEventListener\("click", \(\) => dictationDoes\(name, does\)\);/);
+    assert.match(script, /for \(const does of \["abort", "pause", "stop", "send"\]\) \{[^]*?button\.addEventListener\("mousedown", \(event\) => event\.preventDefault\(\)\);\s*button\.addEventListener\("click", \(\) => \{\s*typeHere\(\);\s*dictationDoes\(name, does\);\s*\}\);/);
     assert.match(script, /const controls = voiceControls\(\{ phase: dictation\.phase, sends: dictation\.sends \}\);\s*panel\.voiceBar\.hidden = controls === null;/);
     assert.match(script, /const glyph = control\.glyph;\s*if \(button\.dataset\.glyph !== glyph\) \{\s*button\.dataset\.glyph = glyph;\s*button\.innerHTML = DICTATION_GLYPHS\[glyph\];\s*\}/, "the glyph is written only when it changes");
     assert.match(script, /button\.title = control\.title;\s*button\.setAttribute\("aria-label", `\$\{control\.label\} \(\$\{control\.key\}\)`\);/, "the hover names what it does and its key");
@@ -1061,6 +1061,27 @@ describe("the script", () => {
     assert.match(script, /else if \(does === "abort" && dictation\.phase !== "idle" && dictation\.phase !== "starting"\) abortDictation\(panel\);/);
     assert.match(script, /else if \(does === "pause" && dictation\.phase === "recording"\) pauseDictation\(\);\s*else if \(does === "pause" && dictation\.phase === "paused"\) unpauseDictation\(\);/);
     assert.match(script, /else if \(\(does === "stop" \|\| does === "send"\) && \(dictation\.phase === "recording" \|\| dictation\.phase === "paused"\)\) finishDictation\(panel, does === "send"\);/);
+  });
+
+  // The User, 2026-12-03 (lab feedback 1): the pill is never Tab-selected. The Dictate pill and its
+  // four controls are out of the Tab order and never show a focus ring; a press on them takes no
+  // focus, and a click puts the focus back in the Leader's box, where the typing goes. The keys
+  // are the keyboard's way to them.
+  it("keeps the Dictate pill and its controls out of the Tab order, ringless, and the focus in the Leader's box", () => {
+    const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
+    assert.match(script, /voicePill\.className = "voice-pill";\s*voicePill\.tabIndex = -1;/);
+    assert.match(script, /button\.dataset\.does = does;\s*button\.tabIndex = -1;/);
+    assert.match(script, /voicePill\.addEventListener\("mousedown", \(event\) => \{\s*event\.preventDefault\(\);\s*pressed = voicePill\.dataset\.look \?\? null;\s*\}\);/, "a press takes no focus");
+    assert.match(script, /voicePill\.addEventListener\("click", \(\) => \{\s*const was = pressed;\s*pressed = null;\s*typeHere\(\);/);
+    assert.match(script, /const typeHere = \(\) => \{\s*if \(!box\.disabled\) box\.focus\(\);\s*\};/);
+    assert.deepEqual(declared(".pills .voice-pill:focus, .pills .voice-controls button:focus"), { outline: "none" });
+  });
+
+  // The User, 2026-12-03 (lab feedback 1): a notice such as "No speech heard" stays a second at most,
+  // then the pill says Dictate again.
+  it("keeps what came of a dictation in the pill for a second at most", () => {
+    assert.match(script, /const VOICE_SAID_FOR = 1000;/);
+    assert.match(script, /dictation\.saidTimer = setTimeout\(\(\) => \{\s*dictation\.said = null;\s*voicePanels\(\);\s*\}, VOICE_SAID_FOR\);/);
   });
 
   // While a dictation goes its keys are the whole page's, read before anything else, so a focused
@@ -1108,7 +1129,7 @@ describe("the script", () => {
     const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
     assert.match(script, /function installVoice\(\) \{\s*call\("\/voice\/install", \{ method: "POST" \}\)/);
     assert.match(script, /if \(state\.voice\?\.state === "uninstalled" \|\| state\.voice\?\.state === "failed"\) \{\s*installVoice\(\);\s*return;\s*\}/, "the pill's click and Tab install");
-    assert.match(script, /voicePill\.addEventListener\("click", \(\) => \{\s*const was = pressed;\s*pressed = null;\s*if \(state\.voice\?\.on === true && state\.voice\.state === "failed"\) installVoice\(\);/, "a click on a failed install's pill tries again");
+    assert.match(script, /voicePill\.addEventListener\("click", \(\) => \{\s*const was = pressed;\s*pressed = null;\s*typeHere\(\);\s*if \(state\.voice\?\.on === true && state\.voice\.state === "failed"\) installVoice\(\);/, "a click on a failed install's pill tries again");
     assert.match(script, /else if \(state\.speech\?\.on === true && state\.speech\.state === "failed"\) call\("\/speech\/retry", \{ method: "POST" \}\)/, "a click on voice mode's failed install tries again");
     assert.match(script, /voiceKey\(event, \{ usable: dictateLine\(state\.voice, \{ microphone: microphone\(\) \}\)\?\.disabled === false, /, "Tab tries again after a failed install");
     assert.equal(declared(".pills .voice-pill.failed").cursor, "pointer");

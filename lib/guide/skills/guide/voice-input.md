@@ -50,7 +50,7 @@ voice mode, where the Leader's answers are read aloud: see voice-mode.md.
   again.
 
 ## Using it
-- Click "Dictate", or press Tab in the Leader's box, and speak. The pill turns into "Listening...",
+- Click "Dictate", or press Tab in the Leader's box, and speak. The pill turns into "Listening",
   and at its right four controls show while the dictation goes, each with a hover that says what
   it does and its key:
   - Abort (Esc): stops at once, whatever it is at. See the abort below.
@@ -59,7 +59,7 @@ voice mode, where the Leader's answers are read aloud: see voice-mode.md.
   - Stop (Tab): stops, and the text lands in the box for the person to read before sending it.
   - Send (Enter): stops, and the text is sent as soon as it lands. Pressed while the speech is
     still being turned into text, it marks the text to be sent as it lands, and the pill says
-    "Turning speech into text, then sending…".
+    "Sending".
 - These keys work on the whole page while a dictation goes, wherever the focus is: a scroll, a
   click on a control or into another box changes nothing. Space and Enter are the dictation's
   then, so a focused button never takes them as a click. A key held down acts once. Shift+Tab
@@ -89,19 +89,21 @@ voice mode, where the Leader's answers are read aloud: see voice-mode.md.
   typing again at once. The next recording loads the model again, a few seconds that pass while
   the person speaks. Stop and Tab never abort.
 - The pill at the left of the Leader's pill row says "Dictate" at rest, greyed, never red, and
-  says what is happening otherwise: "Listening... 0:07" in red
+  says what is happening otherwise, one word a state: "Listening 0:07" in red
   with a running clock, its ground filling from the left as far as the voice is loud, empty in
   silence and full when loud, so the person sees the microphone hears them; the level is read in
   the page and goes nowhere, and with less motion asked for (the system's reduced motion) the fill
-  steps instead of sliding. "Paused 0:07" while paused, with no fill. Then "Turning speech into
-  text…", its ground filling from the left as the
+  steps instead of sliding. "Paused 0:07" while paused, with no fill. Then "Transcribing"
+  ("Sending" once Send or Enter asked for it), its ground filling from the left as the
   work left after Stop goes. The fill moves steadily at a speed guessed on the slow side, and it
   stops short of the end while work is left. When the text comes the rest is swept full in about
-  a tenth of a second, and the text lands as the sweep ends. After, for a few seconds, what came of it when no text did, with the
+  a tenth of a second, and the text lands as the sweep ends. After, for a second at most, what came of it when no text did, with the
   reason in its hover: "Microphone appears muted", "No speech heard", "Not turned into text", "No
   microphone", "Dictation aborted", "Aborted, the text so far kept", "Kept in the box" (Send
   asked for while the Leader's box takes no message). A click on the pill then starts the next
   dictation. Nothing in the pill or its controls blinks.
+- The pill and its controls are not in the Tab order and show no focus ring: a click on one puts
+  the focus back in the Leader's box, and the keys above are the keyboard's way to them.
 - A recording with no sound in it, as from a muted microphone, is not turned into text: Whisper
   makes up words for silence.
 - Silence and noise inside a recording are cut out by a voice-activity filter before Whisper hears
