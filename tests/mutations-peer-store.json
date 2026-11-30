@@ -47,7 +47,7 @@
   {
     "name": "a seat's name in another case is a peer's name",
     "catches": "refuses the reserved words, a seat's name in any case and the instance's own",
-    "edits": [{ "file": "lib/peer/store.mjs", "from": "if (seats.some((seat) => seat.toLowerCase() === as))", "to": "if (seats.some((seat) => seat === as))" }]
+    "edits": [{ "file": "lib/peer-ovai.mjs", "from": "if (seats.some((seat) => seat.toLowerCase() === as))", "to": "if (seats.some((seat) => seat === as))" }]
   },
   {
     "name": "the pool does not look at the peers",
@@ -62,12 +62,12 @@
   {
     "name": "renew does not ask whether the server runs",
     "catches": "renews the key only with the server stopped",
-    "edits": [{ "file": "lib/peer/cli.mjs", "from": "    if (await serving(root)) {", "to": "    if (false) {" }]
+    "edits": [{ "file": "lib/peer-ovai.mjs", "from": "    if (await serving(root)) {", "to": "    if (false) {" }]
   },
   {
     "name": "a terminal removal leaves the queues",
     "catches": "lists, blocks and removes, and only narrows",
-    "edits": [{ "file": "lib/peer/cli.mjs", "from": "      fs.rmSync(store.entryDirectory(root, entry.cert.slice(\"sha256:\".length)), { recursive: true, force: true });", "to": "" }]
+    "edits": [{ "file": "lib/peer-ovai.mjs", "from": "      fs.rmSync(store.entryDirectory(root, entry.cert.slice(\"sha256:\".length)), { recursive: true, force: true });", "to": "" }]
   },
   {
     "name": "a body can close the peer frame",

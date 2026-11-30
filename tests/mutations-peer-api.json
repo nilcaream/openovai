@@ -17,7 +17,7 @@
   {
     "name": "a block leaves open connections open",
     "catches": "blocks at once: a held GET ends, the next call is 403, and the row says what was dropped",
-    "edits": [{ "file": "lib/peer/service.mjs", "from": "    const fp = fpOfEntry(entry);\n    ended(fp);\n    dialled.stop?.(name);\n    const dropped = dropQueues(fp);\n    const said = `Blocked", "to": "    const fp = fpOfEntry(entry);\n    dialled.stop?.(name);\n    const dropped = dropQueues(fp);\n    const said = `Blocked" }]
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    const fp = fpOfEntry(entry);\n    ended(fp);\n    dialled.stop?.(name);\n    const done = { name, dropped: dropQueues(fp) };\n    hooks.notice(\"blocked\"", "to": "    const fp = fpOfEntry(entry);\n    dialled.stop?.(name);\n    const done = { name, dropped: dropQueues(fp) };\n    hooks.notice(\"blocked\"" }]
   },
   {
     "name": "a block on disk is not taken while running",
@@ -27,7 +27,7 @@
   {
     "name": "a widening on disk stays on disk",
     "catches": "takes a block written to disk within a tick, and writes a widening back",
-    "edits": [{ "file": "lib/peer/service.mjs", "from": "    if (found.undone.length > 0) {\n      writeBack();", "to": "    if (found.undone.length > 0) {\n      table = disk.table ?? table;" }]
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    if (found.undone.length > 0) writeBack();", "to": "    if (found.undone.length > 0) table = disk.table ?? table;" }]
   },
   {
     "name": "the secret scan is off",
@@ -38,8 +38,8 @@
     "name": "a peer's text starts a stopped Leader",
     "catches": "keeps what a peer sends a stopped Leader on disk, answers waiting, and starts nobody",
     "edits": [
-      { "file": "lib/chat/peers.mjs", "from": "      if (!leaderTakes(instance)) return \"no\";\n      const told", "to": "      const told" },
-      { "file": "lib/peer/service.mjs", "from": "    const takes = !queued && hooks.leaderTakes();", "to": "    const takes = !queued;" }
+      { "file": "lib/chat/peers.mjs", "from": "      if (!leaderTakes(instance) && !leaderStarts(instance, wake)) return \"no\";\n      const told", "to": "      const told" },
+      { "file": "lib/peer/service.mjs", "from": "    const takes = !queued && hooks.ready();", "to": "    const takes = !queued;" }
     ]
   },
   {
@@ -110,7 +110,7 @@
   {
     "name": "a wider wake applies with no card",
     "catches": "widens only at the User's Allow on a card that says what wake means; Deny changes nothing",
-    "edits": [{ "file": "lib/peer/service.mjs", "from": "        widens ||= store.WIDTH[change.wake] > store.WIDTH[entry.wake];", "to": "        widens ||= false;" }]
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "        widens ||= wakes.indexOf(change.wake) > wakes.indexOf(entry.wake);", "to": "        widens ||= false;" }]
   },
   {
     "name": "the change card does not say what a wider wake means",
@@ -135,6 +135,6 @@
   {
     "name": "the listener's place never reaches the runtime log",
     "catches": "is turned on by the User's Allow on a card, and says where",
-    "edits": [{ "file": "lib/peer/service.mjs", "from": "    hooks.line(text);\n    hooks.log(text);", "to": "    hooks.line(text);" }]
+    "edits": [{ "file": "lib/chat/peers.mjs", "from": "      if (code.startsWith(\"listener-\")) log(\"peer\", null, null, said.line);", "to": "" }]
   }
 ]

@@ -93,6 +93,7 @@ node --test tests/peer-network.test.mjs     # keep a listener on a network addre
 node --test tests/peer-guard.test.mjs       # catch a fault in every entry point of the peer code, and go on serving
 node --test tests/peer-storm.test.mjs       # storm the peer listener with connections and malformed input, then serve
 node --test tests/peer-two.test.mjs         # two instances on one machine pair, talk, and come back after a restart
+node --test tests/peer-library.test.mjs     # a program that imports only @openovai/ovai/peer pairs with ovai and talks both ways
 node --test tests/secrets.test.mjs          # mint, resolve and revoke a secret
 node --test tests/knowledge.test.mjs        # index and validate what the workspace knows
 node --test tests/personas.test.mjs         # tell a Leader and a Worker only what is there

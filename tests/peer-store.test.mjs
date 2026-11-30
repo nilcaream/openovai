@@ -12,8 +12,14 @@ import { after, describe, it } from "node:test";
 import { neutralise, peerFrame, queueFrame } from "../lib/chat/frames.mjs";
 import { DeskError, OWN_ACCOUNT_RULES, hire, nextName } from "../lib/desks.mjs";
 import { commitmentOf, digitsOf, exactly, same, textProblem } from "../lib/peer/pairing.mjs";
-import { DEFAULT_IN, DEFAULT_OUT, emptyTable, identity, nameProblem, narrow, ownName, readTable, serialise, stampOf, tableOf, untilOf, writeTable } from "../lib/peer/store.mjs";
-import { PeerError, peerHere } from "../lib/peer/cli.mjs";
+import { DEFAULT_IN, DEFAULT_OUT, emptyTable, identity, nameProblem as storeNameProblem, narrow as storeNarrow, readTable as storeReadTable, serialise, stampOf, tableOf as storeTableOf, untilOf, writeTable } from "../lib/peer/store.mjs";
+import { PeerError, WAKES, nameProblemHere, ownName, peerHere } from "../lib/peer-ovai.mjs";
+
+// The store as ovai uses it: its wakes, and its names refused beside the library's own.
+const tableOf = (value) => storeTableOf(value, WAKES);
+const readTable = (root) => storeReadTable(root, WAKES);
+const narrow = (table, disk, raw) => storeNarrow(table, disk, raw, WAKES);
+const nameProblem = (as, { seats, own }) => storeNameProblem(as, { own, also: (name) => nameProblemHere(name, seats) });
 import { fingerprint, issue } from "../lib/peer/x509.mjs";
 import { remove, scratch } from "./helpers.mjs";
 

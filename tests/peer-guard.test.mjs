@@ -10,7 +10,9 @@ import path from "node:path";
 import tls from "node:tls";
 import { after, describe, it } from "node:test";
 
+import { cardFields, peerSaid } from "../lib/chat/peers.mjs";
 import { LIMITS, createPeers } from "../lib/peer/service.mjs";
+import { WAKES } from "../lib/peer-ovai.mjs";
 import * as store from "../lib/peer/store.mjs";
 import { fingerprint, issue } from "../lib/peer/x509.mjs";
 import { remove, scratch, waitFor } from "./helpers.mjs";
@@ -33,22 +35,20 @@ const lines = [];
 const cards = new Map();
 let card = 0;
 const hooks = {
-  leaderTakes: () => (fault("leaderTakes"), true),
-  leaderStarts: () => false,
-  offer: () => (fault("offer"), "delivered"),
-  row: () => fault("row"),
-  line: (text) => lines.push(text),
-  lineOnce: (text) => (fault("lineOnce"), lines.push(text)),
-  card(fields) {
-    fault("card");
+  ready: () => (fault("ready"), true),
+  deliver: () => (fault("deliver"), "delivered"),
+  message: () => fault("message"),
+  notice(code, data) {
+    const told = peerSaid(code, data);
+    if (told.line !== undefined) lines.push(told.line);
+  },
+  confirm(pairing) {
+    fault("confirm");
     card += 1;
-    cards.set(String(card), { id: String(card), ...fields });
+    cards.set(String(card), { id: String(card), ...cardFields(pairing) });
     return String(card);
   },
-  takeDown: (id) => cards.delete(id),
-  event: () => {},
-  secrets: () => [],
-  log: () => {},
+  dismiss: (id) => cards.delete(id),
 };
 const limits = new Proxy(LIMITS, {
   get(target, key) {
@@ -60,18 +60,18 @@ const limits = new Proxy(LIMITS, {
 const root = path.join(base, "instance");
 remove(root);
 fs.mkdirSync(root, { recursive: true });
-const peers = createPeers({ root, hooks, ports: [0], limits, clock: () => (fault("clock"), Date.now()) });
+const peers = createPeers({ root, name: "instance", wakes: WAKES, hooks, ports: [0], limits, clock: () => (fault("clock"), Date.now()) });
 
 async function pairedClient(as) {
   const client = newClient();
   const port = peers.where().port;
   peers.internals.opened.length = 0;
-  assert.equal(peers.openWindow({ from: "127.0.0.1", as, seats: [] }).refused, undefined);
+  assert.equal(peers.openWindow({ from: "127.0.0.1", as }).refused, undefined);
   await pairUpTo(port, client, { name: as });
   const shown = await waitFor(() => [...cards.values()].find((one) => one.kind === "peer-pair") ?? null);
   const confirmed = confirm(port, client);
   await settle(100);
-  peers.pairPressed(shown, "pair");
+  peers.answer(shown.window, "pair");
   const answer = await confirmed;
   cards.clear();
   return { client, token: answer.body.token };
@@ -117,7 +117,7 @@ describe("a fault in the peer code", () => {
 
   it("in an API call, from inside an await: that socket ends, and the next is served", async () => {
     const before = faults().length;
-    faultAt = "row";
+    faultAt = "message";
     const answer = await call(port, paired.client, { method: "POST", path: "/v1/messages", body: { text: "x" }, token: paired.token });
     assert.equal(answer.reset, true);
     assert.equal(faults().length, before + 1);
@@ -127,8 +127,8 @@ describe("a fault in the peer code", () => {
   it("in a pairing call: the window ends with nothing stored", async () => {
     const before = faults().length;
     peers.internals.opened.length = 0;
-    peers.openWindow({ from: "127.0.0.1", as: "broken", seats: [] });
-    faultAt = "card";
+    peers.openWindow({ from: "127.0.0.1", as: "broken" });
+    faultAt = "confirm";
     const steps = await pairUpTo(port, newClient(), { name: "broken" });
     assert.equal(steps.revealed.reset, true);
     assert.equal(peers.internals.window, null);
@@ -139,7 +139,7 @@ describe("a fault in the peer code", () => {
 
   it("on the tick: nothing is taken from disk, and the next tick runs", async () => {
     const before = faults().length;
-    faultAt = "leaderTakes";
+    faultAt = "ready";
     peers.tick();
     assert.equal(faults().length, before + 1);
     peers.tick();
@@ -163,7 +163,7 @@ describe("a fault in the peer code", () => {
     });
     store.writeFilePrivate(store.tokenFile(root, fp), `${"t".repeat(43)}\n`);
     const before = faults().length;
-    faultAt = "offer";
+    faultAt = "deliver";
     peers.internals.dialled.start("other");
     assert.ok(await waitFor(() => (served >= 2 ? true : null)), "the collector did not come back after the fault");
     assert.equal(faults().length, before + 1);

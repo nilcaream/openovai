@@ -15,7 +15,11 @@ import { dialogOf } from "../lib/chat/dialog.mjs";
 import { rulesPending } from "../lib/chat/permissions.mjs";
 import { end, running } from "../lib/chat/session.mjs";
 import { sessionKey } from "../lib/chat/signin.mjs";
-import { readTable, serialise, tableOf } from "../lib/peer/store.mjs";
+import { readTable as storeReadTable, serialise, tableOf as storeTableOf } from "../lib/peer/store.mjs";
+import { WAKES } from "../lib/peer-ovai.mjs";
+
+const readTable = (root) => storeReadTable(root, WAKES);
+const tableOf = (value) => storeTableOf(value, WAKES);
 import { heardIn, repo, waitFor } from "./helpers.mjs";
 import { LEADER, MINUTE, chat, instance, page, said, seatUp, settle, setup, spawnedBy, tool, unexpected, url } from "./lifecycle-helpers.mjs";
 import { call, confirm, newClient, pairUpTo, serverFingerprint } from "./peer-client.mjs";

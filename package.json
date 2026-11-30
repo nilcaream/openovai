@@ -10,6 +10,9 @@
   "bin": {
     "openovai": "npm/install.mjs"
   },
+  "exports": {
+    "./peer": "./lib/peer/index.mjs"
+  },
   "files": [
     "bin",
     "lib",

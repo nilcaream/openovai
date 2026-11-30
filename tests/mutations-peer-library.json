@@ -1,0 +1,12 @@
+[
+  {
+    "name": "the package exports nothing",
+    "catches": "listens, ovai dials it, both sides say Pair, and a message goes each way",
+    "edits": [{ "file": "package.json", "from": "  \"exports\": {\n    \"./peer\": \"./lib/peer/index.mjs\"\n  },\n", "to": "" }]
+  },
+  {
+    "name": "the library reaches into ovai",
+    "catches": "imports nothing but node: builtins and its own files",
+    "edits": [{ "file": "lib/peer/store.mjs", "from": "import { NAME } from \"./pairing.mjs\";", "to": "import { NAME } from \"./pairing.mjs\";\nimport { WAKES } from \"../peer-ovai.mjs\";" }]
+  }
+]

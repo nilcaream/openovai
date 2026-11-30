@@ -10,7 +10,9 @@ import path from "node:path";
 import tls from "node:tls";
 import { after, describe, it } from "node:test";
 
+import { cardFields, peerSaid, rowOf } from "../lib/chat/peers.mjs";
 import { createPeers } from "../lib/peer/service.mjs";
+import { WAKES } from "../lib/peer-ovai.mjs";
 import * as store from "../lib/peer/store.mjs";
 import { fingerprint, issue } from "../lib/peer/x509.mjs";
 import { remove, scratch, waitFor } from "./helpers.mjs";
@@ -25,36 +27,39 @@ function standIn() {
   const said = { lines: [], rows: [], events: [], cards: new Map(), offered: [], takes: true, faults: [] };
   let next = 0;
   said.hooks = {
-    leaderTakes: () => said.takes,
-    leaderStarts: () => false,
-    offer(name, text, { written = () => {} } = {}) {
+    ready: () => said.takes,
+    deliver(name, text, { written = () => {} } = {}) {
       if (!said.takes) return "no";
       said.offered.push({ name, text });
       written();
       return "delivered";
     },
-    row: (row) => said.rows.push(row),
-    line: (text) => said.lines.push(text),
-    lineOnce: (text) => said.lines.push(text),
-    card(fields) {
+    message: (one) => said.rows.push(rowOf(one, "leader")),
+    notice(code, data) {
+      const told = peerSaid(code, data);
+      if (told.event !== undefined) said.events.push({ decision: code, body: told.event });
+      else said.lines.push(told.line);
+    },
+    confirm(pairing) {
       next += 1;
-      said.cards.set(String(next), { id: String(next), ...fields });
+      said.cards.set(String(next), { id: String(next), ...cardFields(pairing) });
       return String(next);
     },
-    takeDown: (id) => said.cards.delete(id),
-    event: (decision, body) => said.events.push({ decision, body }),
-    secrets: () => [],
+    dismiss: (id) => said.cards.delete(id),
     log: (text) => said.faults.push(text),
   };
   return said;
 }
+
+// A press on a card, as the page's press reaches the library.
+const press = (peers, card, decision) => peers.answer(card.window ?? card.dial, decision);
 
 async function instanceAt(name) {
   const root = path.join(base, name);
   remove(root);
   fs.mkdirSync(root, { recursive: true });
   const said = standIn();
-  const peers = createPeers({ root, hooks: said.hooks, ports: [0] });
+  const peers = createPeers({ root, name, wakes: WAKES, hooks: said.hooks, ports: [0] });
   await peers.start();
   return { root, said, peers };
 }
@@ -70,8 +75,8 @@ describe("two ovais", () => {
     b = await instanceAt("b");
     assert.equal((await b.peers.listen("127.0.0.1")).refused, undefined);
     const port = b.peers.where().port;
-    assert.equal(b.peers.openWindow({ from: "127.0.0.1", as: "alpha", seats: [] }).refused, undefined);
-    const dialled = await a.peers.dialOut({ address: "127.0.0.1", port, as: "beta", seats: [] });
+    assert.equal(b.peers.openWindow({ from: "127.0.0.1", as: "alpha" }).refused, undefined);
+    const dialled = await a.peers.pair({ address: "127.0.0.1", port, as: "beta" });
     assert.equal(dialled.refused, undefined, JSON.stringify(dialled));
     const mine = cardOf(a.said, "peer-dial");
     const theirs = await waitFor(() => cardOf(b.said, "peer-pair"));
@@ -79,9 +84,9 @@ describe("two ovais", () => {
     assert.equal(mine.network, "this machine");
     assert.equal(mine.claimed, "b");
     assert.equal(theirs.claimed, "a");
-    assert.equal((await a.peers.dialPressed(mine, "pair")).status, 200);
+    assert.equal((await press(a.peers, mine, "pair")).status, 200);
     await settle(200);
-    assert.equal(b.peers.pairPressed(theirs, "pair").status, 200);
+    assert.equal(press(b.peers, theirs, "pair").status, 200);
     await waitFor(() => (a.peers.internals.table.peers.beta ? true : null));
     const entry = a.peers.internals.table.peers.beta;
     assert.deepEqual(entry.dial, { address: "127.0.0.1", port });
@@ -95,10 +100,10 @@ describe("two ovais", () => {
 
   it("carry messages both ways over the one token", async () => {
     const sent = await a.peers.send("beta", "Hello from A.");
-    assert.equal(sent.text, "beta's Leader has it");
+    assert.deepEqual(sent, { sent: { to: "beta", state: "delivered" } });
     assert.deepEqual(b.said.offered.at(-1), { name: "alpha", text: "Hello from A." });
     const queued = await b.peers.send("alpha", "Hello from B.");
-    assert.match(queued.text, /queued/);
+    assert.equal(queued.queued?.to, "alpha");
     await waitFor(() => (a.said.offered.some((one) => one.text === "Hello from B.") ? true : null));
     assert.deepEqual(a.said.offered.at(-1), { name: "beta", text: "Hello from B." });
     assert.ok(a.said.rows.some((row) => row.from === "beta (peer)" && row.text === "Hello from B."));
@@ -347,7 +352,7 @@ describe("a hostile server", () => {
       ["a short nonce", (request, response) => json(response, 200, { name: "x", nonce: "a".repeat(63) })],
     ]) {
       fixture.answer = answer;
-      const said = await side.peers.dialOut({ address: "127.0.0.1", port: fixture.port, as: `p${side.peers.internals.opened.length}`, seats: [] });
+      const said = await side.peers.pair({ address: "127.0.0.1", port: fixture.port, as: `p${side.peers.internals.opened.length}` });
       assert.match(said.refused ?? "", /not understood/, what);
       side.peers.internals.opened.length = 0;
     }
@@ -357,10 +362,10 @@ describe("a hostile server", () => {
       else if (request.url === "/v1/pairing/reveal") json(response, 200, {});
       else json(response, 200, { token: "a".repeat(44) });
     };
-    const said = await side.peers.dialOut({ address: "127.0.0.1", port: fixture.port, as: "longtoken", seats: [] });
+    const said = await side.peers.pair({ address: "127.0.0.1", port: fixture.port, as: "longtoken" });
     assert.equal(said.refused, undefined);
     const card = cardOf(side.said, "peer-dial");
-    await side.peers.dialPressed(card, "pair");
+    await press(side.peers, card, "pair");
     await waitFor(() => (side.said.events.some((one) => one.body.includes("token was not understood")) ? true : null));
     assert.equal(side.peers.internals.table.peers.longtoken, undefined);
     side.peers.stop();

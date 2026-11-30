@@ -219,6 +219,19 @@ jobs:
       - name: Two instances on one machine pair, talk, and come back after a restart
         run: node --test tests/peer-two.test.mjs
 
+  peer-library:
+    name: Peer library
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: A program that imports only @openovai/ovai/peer pairs with ovai and talks both ways
+        run: node --test tests/peer-library.test.mjs
+
   secrets:
     name: Secrets
     runs-on: ubuntu-latest

@@ -12,8 +12,10 @@ import { after, describe, it } from "node:test";
 
 import { dialogOf } from "../lib/chat/dialog.mjs";
 import { gatewayFromRoute, gatewayFromRouteGet, interfaceOf, macFromArp, macFromArpN, networkOf } from "../lib/peer/network.mjs";
+import { peerSaid } from "../lib/chat/peers.mjs";
 import { createPeers } from "../lib/peer/service.mjs";
 import { readTable } from "../lib/peer/store.mjs";
+import { WAKES } from "../lib/peer-ovai.mjs";
 import { remove, scratch } from "./helpers.mjs";
 
 const base = scratch("peer-network");
@@ -88,17 +90,12 @@ const lan = Object.values(os.networkInterfaces()).flat().find((one) => one && (o
 function standIn() {
   const said = { lines: [] };
   said.hooks = {
-    leaderTakes: () => true,
-    leaderStarts: () => false,
-    offer: () => "delivered",
-    row: () => {},
-    line: (text) => said.lines.push(text),
-    lineOnce: (text) => said.lines.push(text),
-    card: () => "1",
-    takeDown: () => {},
-    event: () => {},
-    secrets: () => [],
-    log: () => {},
+    deliver: () => "delivered",
+    notice(code, data) {
+      const told = peerSaid(code, data);
+      if (told.line !== undefined) said.lines.push(told.line);
+    },
+    confirm: () => "1",
   };
   return said;
 }
@@ -124,7 +121,7 @@ describe("a listener on the network", { skip: lan === null ? "this machine has n
   let port = null;
   const start = async () => {
     said = standIn();
-    peers = createPeers({ root, hooks: said.hooks, ports: [0], networkOf });
+    peers = createPeers({ root, name: "instance", wakes: WAKES, hooks: said.hooks, ports: [0], networkOf });
     await peers.start();
   };
 
@@ -143,7 +140,7 @@ describe("a listener on the network", { skip: lan === null ? "this machine has n
     const done = await peers.listen(lan, { mac: home.mac });
     assert.equal(done.refused, undefined, JSON.stringify(done));
     port = peers.where().port;
-    assert.deepEqual(readTable(root).table.listen, { address: lan, port, gateway: home.mac });
+    assert.deepEqual(readTable(root, WAKES).table.listen, { address: lan, port, gateway: home.mac });
     assert.equal(await reachable(lan, port), true);
     assert.ok(said.lines.some((line) => line.includes(`on eth-test, while its gateway is 192.0.2.1 (${home.mac})`)));
   });
@@ -155,7 +152,7 @@ describe("a listener on the network", { skip: lan === null ? "this machine has n
     assert.equal(peers.where(), null);
     assert.equal(await reachable(lan, port), false);
     assert.equal(said.lines.filter((line) => line.includes("closed: eth-test's gateway is not the one it was allowed on")).length, 1);
-    assert.deepEqual(readTable(root).table.listen, { address: lan, port, gateway: home.mac });
+    assert.deepEqual(readTable(root, WAKES).table.listen, { address: lan, port, gateway: home.mac });
     now = { problem: "eth-test has no default gateway" };
     await peers.tick();
     assert.equal(peers.where(), null);
@@ -190,7 +187,7 @@ describe("a listener on the network", { skip: lan === null ? "this machine has n
     await peers.tick();
     assert.deepEqual(peers.where(), { address: lan, port });
     peers.listenOff();
-    assert.equal(readTable(root).table.listen, undefined);
+    assert.equal(readTable(root, WAKES).table.listen, undefined);
     peers.stop();
   });
 });

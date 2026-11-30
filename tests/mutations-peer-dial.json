@@ -68,7 +68,7 @@
   {
     "name": "the collector keeps dialling the old address",
     "catches": "a new address or port is always a widening, and the collector dials it from then on",
-    "edits": [{ "file": "lib/peer/service.mjs", "from": "      dialled.stop(name);\n      dialled.start(name);\n    }\n    const said = `Changed", "to": "    }\n    const said = `Changed" }]
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "      dialled.stop(name);\n      dialled.start(name);\n    }\n    hooks.notice(\"changed\"", "to": "    }\n    hooks.notice(\"changed\"" }]
   },
   {
     "name": "a change lands on a peer paired again since",
