@@ -1054,7 +1054,7 @@ describe("starting a seat", () => {
     paul = await seatUp(WORKER);
   });
 
-  // A line dictated with the voice button goes to the Leader marked, on its row and in its frame;
+  // A dictated line goes to the Leader marked, on its row and in its frame;
   // the mark is the Leader's only, where the button is, so a Worker's line never carries it.
   it("marks a dictated line to the Leader as voice, row and frame, and never a Worker's", async () => {
     const answered = await page("POST", `/sessions/${LEADER}/message`, { text: "push it", voice: true });
@@ -2863,7 +2863,7 @@ describe("what the page is made of", () => {
     assert.deepEqual([...script.matchAll(/\.textContent = ([A-Z_]+);/g)].map((found) => found[1]), ["LATEST", "LATEST", "STATUS_WHO"], "the pill says only its own two words, and the Leader's status its who");
     assert.equal([...script.matchAll(/\.textContent = panel\.unread\.count > 0 \? NEW_ROWS\(panel\.unread\.count\) : LATEST;/g)].length, 1, "the count, or LATEST when only tool lines landed");
     const buttons = [...script.matchAll(/\.className = "(stop|opt|voice)";/g)].map((found) => found[1]);
-    assert.deepEqual(buttons, ["opt", "stop", "voice"], "a button of the page's own other than a row of the settings sheet, the stop glyph and the Leader's voice button");
+    assert.deepEqual(buttons, ["opt", "stop"], "a button of the page's own other than a row of the settings sheet and the stop glyph");
     assert.equal(source.split("<button").length - 1, 0, "a button in the markup");
   });
 

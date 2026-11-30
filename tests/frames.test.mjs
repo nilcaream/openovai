@@ -79,7 +79,7 @@ describe("the three frames", () => {
     assert.equal(userFrame("push it").text, "<user>push it</user>");
   });
 
-  // Dictated with the voice button, edited or not: the mark is an attribute, and the queue puts
+  // Dictated, edited or not: the mark is an attribute, and the queue puts
   // the time after it as after any other.
   it("marks a line the User dictated as voice, and only when told it was", () => {
     assert.equal(userFrame("push it", [], { voice: true }).text, '<user voice="true">push it</user>');

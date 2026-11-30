@@ -162,7 +162,6 @@ describe("the rules", () => {
     const glyph = rules.find((rule) => rule.selector === ".composer .stop").declarations;
     assert.equal(glyph.position, undefined, "placed by its group");
     assert.equal(glyph.display, undefined, "a display of its own would outrank the hidden attribute");
-    assert.equal(rules.find((rule) => rule.selector === ".composer .voice").declarations.display, undefined);
     assert.equal(glyph.background, "var(--bg)");
     assert.equal(glyph["box-shadow"], "0 0 0 2px var(--bg)");
     assert.equal(rules.find((rule) => rule.selector === ".composer").declarations.position, "relative");
@@ -217,7 +216,7 @@ describe("the rules", () => {
     assert.deepEqual(declared(`.rows.comms-hidden > :not(${off}):not(:not(${off}) ~ *)`), { "margin-top": "0" }, "with the messages off, the first drawn row's own margin adds to the panel's gap");
     assert.deepEqual(declared(`.rows.comms-hidden > :not(${off}):not(:has(~ :not(${off})))`), { "margin-bottom": "0" }, "with the messages off, the last drawn row's own margin adds to the gap above the pill row");
     assert.match(script, /\} else \{\s*rows\.append\(jump\);\s*\}/, "a Worker's jump pill is the last of its rows");
-    assert.match(script, /pills\.append\(voicePill, doing, jump, tip\);/, "the Leader's pills are in a row of their own, not among the rows");
+    assert.match(script, /pills\.append\(side, doing, jump, tip\);/, "the Leader's pills are in a row of their own, not among the rows");
   });
 
   // A card keeps no margin, standing a row's gap from the rows, the next card and the composer; an
@@ -491,7 +490,7 @@ describe("the rules", () => {
   // drawn round it, not a shadow.
   it("cast no shadow anywhere on the page but the settings sheet's", () => {
     const shadows = rules.filter((rule) => rule.declarations["box-shadow"] !== undefined).map((rule) => `${rule.selector} { box-shadow: ${rule.declarations["box-shadow"]} }`);
-    assert.deepEqual(shadows, [".sheet { box-shadow: 0 10px 16px -8px var(--shadow) }", ".composer .stop { box-shadow: 0 0 0 2px var(--bg) }", ".composer .voice { box-shadow: 0 0 0 2px var(--bg) }"]);
+    assert.deepEqual(shadows, [".sheet { box-shadow: 0 10px 16px -8px var(--shadow) }", ".composer .stop { box-shadow: 0 0 0 2px var(--bg) }"]);
   });
 
   // A Worker's jump pill sticks to the bottom edge of the rows it belongs to, at their right, not to
@@ -632,7 +631,7 @@ describe("the script", () => {
   it("makes every stamp a click that puts a reference to its row into the composer at the cursor, sent as typed", () => {
     assert.match(script, /if \(entry\.at !== undefined\) \{\s*time\.title = REFERENCE;\s*time\.addEventListener\("click", \(\) => pointAt\(panel, refTo\(entry\.at\)\)\);\s*\}/);
     assert.match(script, /const REFERENCE = "click to reference this message in your reply";/);
-    assert.match(script, /function pointAt\(panel, ref\) \{\s*\/\/ Nothing goes into the Leader's box while it records or transcribes\.\s*if \(panel\.voice !== null && dictation\.phase !== "idle"\) return;\s*panel\.leave\(\);\s*const box = panel\.box;\s*const put = insertRef\(box\.value, box\.selectionStart, box\.selectionEnd, ref\);\s*box\.value = put\.value;\s*box\.setSelectionRange\(put\.caret, put\.caret\);\s*box\.dispatchEvent\(new Event\("input"\)\);\s*if \(!box\.disabled\) box\.focus\(\);\s*\}/);
+    assert.match(script, /function pointAt\(panel, ref\) \{\s*\/\/ Nothing goes into the Leader's box while it records or transcribes\.\s*if \(panel\.voicePill !== null && dictation\.phase !== "idle"\) return;\s*panel\.leave\(\);\s*const box = panel\.box;\s*const put = insertRef\(box\.value, box\.selectionStart, box\.selectionEnd, ref\);\s*box\.value = put\.value;\s*box\.setSelectionRange\(put\.caret, put\.caret\);\s*box\.dispatchEvent\(new Event\("input"\)\);\s*if \(!box\.disabled\) box\.focus\(\);\s*\}/);
     assert.match(script, /composer\.addEventListener\("submit", \(event\) => \{\s*event\.preventDefault\(\);\s*if \(box\.value\.trim\(\) === ""\) \{\s*return;\s*\}\s*const text = withQuotes\(box\.value, quoted\);\s*box\.value = "";/, "a row's reference goes as typed; a status bullet's is spelled out");
     assert.doesNotMatch(script, /new Map\(\);\s*box\.addEventListener/, "no table is kept between the click and the send");
   });
@@ -695,7 +694,7 @@ describe("the script", () => {
   // Voice mode never talks over the User: a summary that lands while the User speaks is left
   // unheard and lit, one cut off by the microphone is too, and the next line says how many.
   it("leaves a spoken summary unheard while the User speaks, and says how many with the next line", () => {
-    assert.match(script, /if \(listening\(\{ phase: dictation\.phase, sending: sending\.timer !== null \}\)\) unheard\(\[index\]\);\s*else saySpoken\(seat, index\);/);
+    assert.match(script, /if \(listening\(\{ phase: dictation\.phase \}\)\) unheard\(\[index\]\);\s*else saySpoken\(seat, index\);/);
     assert.match(script, /\/\/ mode is saying stops[^\n]*\n\s*stopForDictation\(\);/, "the microphone's press marks what it cuts off");
     assert.match(script, /const cut = \[playback\.current, \.\.\.playback\.queue\]\.filter\(\(one\) => one !== null && one\.seat === state\.leader\)\.map\(\(one\) => one\.index\);\s*clearSpeech\(\);\s*if \(cut\.length > 0\) unheard\(cut\);/);
     assert.match(script, /const missed = leads && state\.speech\?\.on === true \? playback\.unheard\.size : 0;\s*if \(missed > 0\) unheard\(\[\], \[\]\);/);
@@ -713,7 +712,7 @@ describe("the script", () => {
   });
 
   it("shows on the glyph of the row being said that a click stops it", () => {
-    assert.match(script, /const playing = playback\.current !== null && playback\.current\.seat === glyph\.dataset\.seat && playback\.current\.index === row;/);
+    assert.match(script, /const said = playback\.current !== null && playback\.current\.seat === glyph\.dataset\.seat && playback\.current\.index === row;[^\n]*\n[^\n]*\n\s*const playing = said && sounding\(\);/);
     assert.match(script, /glyph\.classList\.toggle\("playing", playing\);\s*glyph\.setAttribute\("aria-pressed", String\(playing\)\);\s*glyph\.title = replayTitle\(\{ playing, unheard: lit \}\);/);
     assert.match(script, /playback\.current = null;\s*voicePanels\(\);\s*drawReplays\(\);\s*return;/, "the glyph goes back once nothing is said");
     assert.match(script, /playback\.current = \{ \.\.\.next, abort \};\s*voicePanels\(\);\s*drawReplays\(\);/, "and lights as its summary starts");
@@ -1002,7 +1001,7 @@ describe("the script", () => {
   // landing. A Worker's panel has none, and no pill row.
   it("draws what the Leader is at as the same pill a stamp row is drawn with, made with the panel, in the pill row under the rows, changed in place", () => {
     const draw = script.slice(script.indexOf("function drawPanel(panel)"), script.indexOf("// ------------------------------------------------------------------------------- the page"));
-    assert.match(script, /let doing = null;\s*let tip = null;\s*let pills = null;\s*let voicePill = null;\s*if \(leads\) \{\s*doing = pill\(LINE_WAITING\);\s*doing\.classList\.add\("doing"\);[^]*?pills = document\.createElement\("div"\);\s*pills\.className = "pills";\s*pills\.append\(voicePill, doing, jump, tip\);\s*\}/, "the Leader's panel has its pill from the start, the same pill a stamp row is drawn with, and a Worker's none");
+    assert.match(script, /let doing = null;\s*let tip = null;\s*let pills = null;\s*let voicePill = null;\s*let voiceBar = null;\s*if \(leads\) \{\s*doing = pill\(LINE_WAITING\);\s*doing\.classList\.add\("doing"\);[^]*?pills = document\.createElement\("div"\);\s*pills\.className = "pills";\s*pills\.append\(side, doing, jump, tip\);\s*\}/, "the Leader's panel has its pill from the start, the same pill a stamp row is drawn with, and a Worker's none");
     assert.match(draw, /if \(panel\.doing !== null\) \{\s*panel\.doing\.firstElementChild\.textContent = pillLine\(state, panel\.name\);\s*if \(!panel\.tip\.hidden\) \{\s*panel\.tip\.textContent = pillTitle\(state, panel\.name\);\s*panel\.tip\.hidden = panel\.tip\.textContent === "";\s*\}\s*panel\.doing\.classList\.toggle\("off", state\.connection !== CONNECTED\);\s*\}\n/, "a hover that shows is said again at every draw, and goes with nothing left to say");
     assert.doesNotMatch(draw, /panel\.doing\.remove\(\)|panel\.doing = /, "the pill is never taken out nor made again");
     assert.doesNotMatch(draw.slice(draw.indexOf("if (panel.doing !== null) {"), draw.indexOf("if (landed && panel.view.follow")), /landed =/, "its words changing is not a row landing: it moves no row");
@@ -1016,46 +1015,110 @@ describe("the script", () => {
   // per item, and takes no pointer.
   it("says what dictation is doing in a voice pill at the left of the pill row, never in the box, and holds the box read-only meanwhile", () => {
     const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
-    assert.equal(declared(".pills .voice-pill")["grid-column"], "1");
-    assert.equal(declared(".pills .voice-pill")["justify-self"], "start");
+    assert.equal(declared(".pills .dictation")["grid-column"], "1");
+    assert.equal(declared(".pills .dictation")["justify-self"], "start");
+    assert.match(script, /side\.className = "dictation";\s*side\.append\(voicePill, voiceBar\);/, "the pill, and its controls at its right");
     assert.equal(rules.some((rule) => rule.selector.includes("voice-line")), false, "nothing is drawn over the box");
     assert.match(script, /panel\.voicePill\.textContent = line\?\.text \?\? "";/);
     assert.match(script, /panel\.box\.classList\.toggle\("dictating", busy\);\s*panel\.box\.readOnly = busy;/, "read-only, not disabled: focus stays");
     assert.doesNotMatch(script, /box\.disabled = busy/);
-    assert.match(script, /composer\.addEventListener\(\s*"keydown",\s*\(event\) => \{\s*if \(event\.target !== box \|\| event\.isComposing\) return;[^]*?voiceKey\(event, [^]*?\},\s*true,\s*\);/, "Tab is read in the Leader's box only, before the box's own keys");
-    assert.match(script, /document\.addEventListener\(\s*"keydown",\s*\(event\) => \{\s*if \(dictation\.phase === "idle" \|\| event\.isComposing\) return;[^]*?event\.target === panel\.box\) return;[^]*?voiceKey\(event, \{ [^}]*inBox: false \}\)[^]*?\},\s*true,\s*\);/, "Tab from anywhere only while a dictation goes, the box's own left to its composer");
+    assert.match(script, /composer\.addEventListener\(\s*"keydown",\s*\(event\) => \{\s*if \(event\.target !== box \|\| event\.isComposing\) return;[^]*?voiceKey\(event, [^]*?dictationDoes\(name, does\);\s*\},\s*true,\s*\);/, "Tab is read in the Leader's box, before the box's own keys");
   });
 
-  // The User's dead stop: the button is drawn with every block the microphone hands over (heard), and
-  // a glyph written anew between a press and its release took the click with it.
-  it("keeps a click on the voice button the button's while it is drawn many times a second", () => {
+  // The User, 2026-12-03: the microphone leaves the composer, and the voice pill is always there at
+  // the left of the pill row: "Dictate" at rest, greyed and never red, its click starting a
+  // dictation; with voice input off it is there, greyed, and its hover says how to turn it on.
+  it("takes the microphone out of the composer and keeps the voice pill there, saying Dictate at rest", () => {
     const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
-    assert.equal(declared(".composer .voice svg")["pointer-events"], "none", "the press and the release land on the button, which stays");
-    assert.doesNotMatch(script, /voice\.innerHTML !== /, "innerHTML reads back otherwise than the glyph is written, so that check rewrote it every time");
-    assert.match(script, /if \(panel\.voice\.dataset\.glyph !== glyph\) \{\s*panel\.voice\.dataset\.glyph = glyph;\s*panel\.voice\.innerHTML = /, "the glyph is written only when it changes");
-    assert.match(script, /voice\.innerHTML = MICROPHONE;\s*voice\.dataset\.glyph = "microphone";/, "the first draw writes nothing");
+    assert.equal(rules.some((rule) => /\.composer \.voice/.test(rule.selector)), false, "no microphone in the composer");
+    assert.match(script, /controls\.className = "controls";\s*controls\.append\(stop\);\s*composer\.append\(box, controls\);/, "the composer keeps only the turn's stop");
+    assert.doesNotMatch(script, /controls\.append\(voice\)|voice\.innerHTML = MICROPHONE/);
+    assert.match(script, /voiceLine\(\{ voice: state\.voice, [^)]*\}\) \?\?\s*speechLine\(\{ [^\n]*\}\) \?\?\s*dictateLine\(state\.voice, \{ microphone: microphone\(\) \}\);\s*panel\.voicePill\.hidden = line === null;/, "at rest the pill says Dictate");
+    assert.match(script, /else if \(dictation\.phase === "idle" && dictateLine\(state\.voice, \{ microphone: microphone\(\) \}\)\?\.disabled === false\) dictate\(name\);/, "a click on Dictate starts a dictation");
+    assert.equal(declared(".pills .voice-pill.idle").cursor, "pointer");
+    assert.equal(declared(".pills .voice-pill").color, "var(--fg-faint)", "greyed at rest");
+    assert.equal(declared(".pills .voice-pill").visibility, undefined, "never hidden for want of words");
+    assert.equal(declared(".pills .voice-pill.off").opacity, ".55");
   });
 
-  // The install starts on the User's click or Tab, its progress and its failure are the pill's,
-  // and the button is no busy indicator.
-  it("asks for the install from the button, Tab and a failed install's pill, and draws the pill whether or not the button shows", () => {
+  // The User, 2026-12-03: the blinking microphone confused; nothing of dictation blinks.
+  it("blinks nothing of dictation", () => {
+    assert.equal(rules.some((rule) => /voice/.test(rule.selector) && rule.declarations.animation !== undefined), false);
+    assert.doesNotMatch(source, /@keyframes voice/);
+  });
+
+  // The controls right of the pill: Abort, Pause or Resume, Stop and Send, drawn from voiceControls
+  // with every block the microphone hands over, so a glyph is written only when it changes; a
+  // press on one leaves the focus where it was, and each does what its key does.
+  it("draws the dictation's controls right of the pill, each doing what its key does, and keeps a press on one its own", () => {
+    const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
+    assert.match(script, /for \(const does of \["abort", "pause", "stop", "send"\]\) \{[^]*?button\.addEventListener\("mousedown", \(event\) => event\.preventDefault\(\)\);\s*button\.addEventListener\("click", \(\) => dictationDoes\(name, does\)\);/);
+    assert.match(script, /const controls = voiceControls\(\{ phase: dictation\.phase, sends: dictation\.sends \}\);\s*panel\.voiceBar\.hidden = controls === null;/);
+    assert.match(script, /const glyph = control\.glyph;\s*if \(button\.dataset\.glyph !== glyph\) \{\s*button\.dataset\.glyph = glyph;\s*button\.innerHTML = DICTATION_GLYPHS\[glyph\];\s*\}/, "the glyph is written only when it changes");
+    assert.match(script, /button\.title = control\.title;\s*button\.setAttribute\("aria-label", `\$\{control\.label\} \(\$\{control\.key\}\)`\);/, "the hover names what it does and its key");
+    assert.equal(declared(".pills .voice-controls svg")["pointer-events"], "none", "the press and the release land on the button, which stays");
+    assert.equal(declared(".pills .voice-controls[hidden]").display, "none");
+    assert.match(script, /else if \(does === "abort" && dictation\.phase !== "idle" && dictation\.phase !== "starting"\) abortDictation\(panel\);/);
+    assert.match(script, /else if \(does === "pause" && dictation\.phase === "recording"\) pauseDictation\(\);\s*else if \(does === "pause" && dictation\.phase === "paused"\) unpauseDictation\(\);/);
+    assert.match(script, /else if \(\(does === "stop" \|\| does === "send"\) && \(dictation\.phase === "recording" \|\| dictation\.phase === "paused"\)\) finishDictation\(panel, does === "send"\);/);
+  });
+
+  // While a dictation goes its keys are the whole page's, read before anything else, so a focused
+  // button never takes Space or Enter as its own click; Space up too, since a button clicks then.
+  it("reads the dictation's keys on the whole page while one goes, before a focused button can", () => {
+    assert.match(script, /document\.addEventListener\(\s*"keydown",\s*\(event\) => \{\s*if \(dictation\.phase === "idle" \|\| event\.isComposing\) return;[^]*?event\.target === panel\.box\) return;\s*const does = voiceKey\(event, \{ usable: true, phase: dictation\.phase, inBox: false \}\);\s*if \(does === null\) return;\s*event\.preventDefault\(\);\s*event\.stopPropagation\(\);\s*dictationDoes\(name, does\);\s*\},\s*true,\s*\);/);
+    assert.match(script, /document\.addEventListener\(\s*"keyup",\s*\(event\) => \{\s*if \(dictation\.phase === "idle" \|\| event\.key !== " "\) return;\s*event\.preventDefault\(\);\s*event\.stopPropagation\(\);\s*\},\s*true,\s*\);/);
+    assert.match(script, /dictating: dictation\.phase === "recording" \|\| dictation\.phase === "paused" \|\| dictation\.phase === "working",/, "Esc aborts a paused one too");
+    assert.match(script, /else if \(does === "abort"\) abortDictation\(/);
+  });
+
+  // Enter or Send while the text is still made marks it, and it is sent as it lands, whatever
+  // voice mode is; Tab and Stop never send, and voice mode no longer sends by itself.
+  it("sends a dictation as its text lands when Send or Enter asked for it, and only then", () => {
+    assert.match(script, /else if \(does === "send" && dictation\.phase === "working"\) \{\s*dictation\.sends = true;\s*voicePanels\(\);\s*\}/);
+    assert.match(script, /putDictated\(panel, said\.text, dictation\.sends\);/);
+    assert.match(script, /if \(!send\) return;\s*if \(box\.disabled\) voiceSaid\("Kept in the box", [^)]*\);\s*else panel\.composer\.requestSubmit\(\);/);
+    assert.match(script, /putDictated\(panel, kept\.text\);/, "what an abort keeps is never sent");
+    assert.doesNotMatch(script, /SEND_AFTER|Sending…|keepUnsent/, "voice mode only reads replies aloud");
+  });
+
+  // Pause cuts the stretch there and sends it, drops what the microphone hears, and holds the
+  // clock; Resume starts a new stretch and moves the clock on by the pause.
+  it("pauses a dictation between two stretches, its clock held, and resumes with a new stretch", () => {
+    assert.match(script, /function heard\(capture, block\) \{\s*if \(dictation\.phase === "paused"\) return;/);
+    assert.match(script, /dictation\.phase = "paused";\s*dictation\.pausedAt = Date\.now\(\);\s*dictation\.meter = 0;\s*if \(capture\.length > 0\) sendStretch\(samplesOf\(joined\(capture\.blocks, capture\.length\), capture\.context\.sampleRate\), false\);\s*Object\.assign\(capture, \{ blocks: \[\], length: 0, levels: \[\], sum: 0, count: 0 \}\);/);
+    assert.match(script, /function unpauseDictation\(\) \{\s*dictation\.started \+= Date\.now\(\) - dictation\.pausedAt;\s*dictation\.phase = "recording";/);
+    assert.match(script, /const elapsed = \(dictation\.phase === "paused" \? dictation\.pausedAt : Date\.now\(\)\) - dictation\.started;/);
+  });
+
+  // The User, 2026-12-01: voice mode silent after an update, the pill saying "Speaking…". A page that
+  // reloaded by itself may not make a sound before a press on it: the first press lets it, and a
+  // summary waits for that, the pill saying so, never "Speaking…".
+  it("lets the page make a sound at the first press on it, and never says Speaking while nothing can be heard", () => {
+    assert.match(script, /function unlockAudio\(\) \{\s*if \(playback\.context !== null \|\| state\.speech\?\.on === true\) audio\(\);\s*\}\s*for \(const type of \["mousedown", "keydown", "touchend"\]\) document\.addEventListener\(type, unlockAudio, true\);/);
+    assert.match(script, /if \(!\(await audible\(abort\.signal\)\)\) break;\s*await new Promise\(\(resolve\) => \{\s*const source = audio\(\)\.createBufferSource\(\);/, "every sentence waits until it can be heard");
+    assert.match(script, /const sounding = \(\) => playback\.current !== null && playback\.context\?\.state === "running";/);
+    assert.match(script, /speechLine\(\{ speech: state\.speech, playing: sounding\(\), blocked: playback\.blocked \}\)/);
+    assert.match(script, /playback\.context\.addEventListener\("statechange", \(\) => \{\s*voicePanels\(\);\s*drawReplays\(\);\s*\}\);/);
+    assert.match(script, /else if \(was === "blocked" \|\| playback\.blocked\) audio\(\);\s*else if \(playback\.current !== null\) clearSpeech\(\);/, "a click on Click to hear plays, never stops");
+  });
+
+  // The install starts on the User's click or Tab, its progress and its failure are the pill's.
+  it("asks for the install from the pill, Tab and a failed install's pill", () => {
     const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
     assert.match(script, /function installVoice\(\) \{\s*call\("\/voice\/install", \{ method: "POST" \}\)/);
-    assert.match(script, /if \(state\.voice\?\.state === "uninstalled" \|\| state\.voice\?\.state === "failed"\) \{\s*installVoice\(\);\s*return;\s*\}/, "the button's click and Tab install");
-    assert.match(script, /voicePill\.addEventListener\("click", \(\) => \{\s*if \(state\.voice\?\.on === true && state\.voice\.state === "failed"\) installVoice\(\);/, "a click on a failed install's pill tries again");
+    assert.match(script, /if \(state\.voice\?\.state === "uninstalled" \|\| state\.voice\?\.state === "failed"\) \{\s*installVoice\(\);\s*return;\s*\}/, "the pill's click and Tab install");
+    assert.match(script, /voicePill\.addEventListener\("click", \(\) => \{\s*const was = pressed;\s*pressed = null;\s*if \(state\.voice\?\.on === true && state\.voice\.state === "failed"\) installVoice\(\);/, "a click on a failed install's pill tries again");
     assert.match(script, /else if \(state\.speech\?\.on === true && state\.speech\.state === "failed"\) call\("\/speech\/retry", \{ method: "POST" \}\)/, "a click on voice mode's failed install tries again");
-    assert.match(script, /else if \(playback\.current !== null\) clearSpeech\(\);/, "a click on the pill while a summary is said stops them all");
-    assert.match(script, /voiceKey\(event, \{ usable: !look\.disabled, /, "Tab tries again with the button gone");
-    assert.match(script, /const line = voiceLine\(\{ voice: state\.voice, /, "the pill is drawn with the button gone");
+    assert.match(script, /voiceKey\(event, \{ usable: dictateLine\(state\.voice, \{ microphone: microphone\(\) \}\)\?\.disabled === false, /, "Tab tries again after a failed install");
     assert.equal(declared(".pills .voice-pill.failed").cursor, "pointer");
-    assert.equal(rules.some((rule) => rule.selector.includes(".voice.installing") || rule.selector.includes(".voice.failed")), false, "no busy or amber button");
   });
 
   it("sweeps the voice pill full when the text comes, with the work's last step, and lands the text as the sweep ends", () => {
     const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
     assert.match(script, /const VOICE_SWEEP_FOR = 120;/);
     assert.equal(declared(".pills .voice-pill.working").transition, "background-size .12s linear", "the sweep is the fill's own move, and the text lands as it ends");
-    assert.match(script, /else \{\s*\/\/[^\n]*\n\s*dictation\.progress = \{ done: 1, upto: 1, pace: 0 \};\s*dictation\.progressAt = Date\.now\(\);\s*voicePanels\(\);\s*await new Promise\(\(resolve\) => setTimeout\(resolve, VOICE_SWEEP_FOR\)\);\s*if \(abort\.signal\.aborted\) return;\s*putDictated\(panel, said\.text\);\s*\}/);
+    assert.match(script, /else \{\s*\/\/[^\n]*\n\s*dictation\.progress = \{ done: 1, upto: 1, pace: 0 \};\s*dictation\.progressAt = Date\.now\(\);\s*voicePanels\(\);\s*await new Promise\(\(resolve\) => setTimeout\(resolve, VOICE_SWEEP_FOR\)\);\s*if \(abort\.signal\.aborted\) return;\s*\/\/[^\n]*\n\s*putDictated\(panel, said\.text, dictation\.sends\);\s*\}/);
   });
 
   it("fills the voice pill while listening as far as each block of the microphone is loud, in the sweep's look, and steps without a move when less motion is asked for", () => {
@@ -1072,16 +1135,17 @@ describe("the script", () => {
     assert.match(script, /dictation\.meter = 0;\s*dictation\.clock = setInterval\(voicePanels, 1000\);/, "a new recording starts empty");
   });
 
-  // A double click on Stop, voice turned off while recording, the worklet's wiring throwing, and a
-  // second tab: none of them drops a dictation or leaves the microphone open.
-  it("never cancels on a double click's second click, releases the microphone whatever ends the recording, and says when another tab took the voice", () => {
-    assert.match(script, /voice\.addEventListener\("click", \(event\) => \{\s*if \(event\.detail < 2\) dictate\(name\);\s*\}\);/);
+  // A second press on Stop, voice turned off while recording or paused, the worklet's wiring
+  // throwing, and a second tab: none of them drops a dictation or leaves the microphone open.
+  it("never aborts on a second press of Stop, releases the microphone whatever ends the recording, and says when another tab took the voice", () => {
+    assert.match(script, /if \(does === "start" && dictation\.phase === "idle"\) dictate\(name\);/, "only Abort aborts: Stop again while the text is made does nothing");
+    assert.match(script, /async function dictate\(name\) \{[^]*?if \(dictation\.phase !== "idle"\) return;/);
     assert.match(
       script,
       /try \{\s*context = new AudioContext\(\);(?:(?!\} catch)[^])*new AudioWorkletNode(?:(?!\} catch)[^])*node\.connect\(context\.destination\);(?:(?!\} catch)[^])*\} catch \(error\) \{\s*for \(const track of stream\.getTracks\(\)\) track\.stop\(\);\s*context\?\.close\(\)/,
       "the wiring sits inside the try whose catch stops the tracks",
     );
-    assert.match(script, /function voiceChanged\(\) \{\s*if \(dictation\.phase === "recording" && state\.voice\?\.state !== "ready"\) \{\s*cancelDictation\(/);
+    assert.match(script, /function voiceChanged\(\) \{\s*if \(\(dictation\.phase === "recording" \|\| dictation\.phase === "paused"\) && state\.voice\?\.state !== "ready"\) \{\s*abortDictation\(/);
     assert.match(script, /draw\(\);\s*if \(notice !== null\) notified\(notice\);\s*if \(name === "voice"\) voiceChanged\(\);/);
     // Another tab took the voice: told at this one's next stretch, or in its last one's answer.
     assert.match(script, /const VOICE_TAKEN = "Another tab took the voice";/);
@@ -1238,12 +1302,10 @@ describe("the script", () => {
   // marks the body for 2 s, and the glyph shows while the body is marked or the mouse or the
   // keyboard is on it. Faded rather than hidden, so the mouse over it still finds it; a touch
   // screen, with no hovering mouse, is outside the rule and shows the glyph as before.
-  // The voice button would cover the text as the stop glyph once did: the two are one group,
-  // faded and shown by the one rule, the voice button in it as the stop glyph is.
+  // The composer's buttons are one group, faded and shown by the one rule.
   it("fades the composer's buttons together on a desktop until the mouse moves, for 2 s after it stops, and never while it is on one of them", () => {
     const faded = rules.filter((rule) => rule.media !== undefined && /pointing/.test(rule.selector));
     assert.deepEqual(faded.map((rule) => [rule.media, rule.selector, rule.declarations.opacity]), [["(hover: hover) and (pointer: fine)", "body:not(.pointing) .composer .controls:not(:hover):not(:has(:focus-visible))", "0"]]);
-    assert.match(script, /if \(voice !== null\) \{[\s\S]{0,600}controls\.append\(voice\);/, "the voice button is in the group");
     assert.equal(rules.some((rule) => /voiced/.test(rule.selector)), false, "no second placement for the stop glyph");
     assert.match(script, /const STILL = 2000;\s*let still = 0;\s*document\.addEventListener\("mousemove", \(\) => \{\s*document\.body\.classList\.add\("pointing"\);\s*clearTimeout\(still\);\s*still = setTimeout\(\(\) => document\.body\.classList\.remove\("pointing"\), STILL\);\s*\}\);/);
   });

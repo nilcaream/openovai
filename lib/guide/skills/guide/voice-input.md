@@ -1,20 +1,20 @@
 # Voice input
 
-A microphone button on the Leader's panel turns speech into text on this machine. The text lands
-in the message box, where the person reads it, edits it and presses Enter as for anything typed.
-The speaker button on the Leader's head is voice mode, where the Leader's answers are read aloud
-and a dictation is sent when it stops: see voice-mode.md.
+The "Dictate" pill on the Leader's panel turns speech into text on this machine. The text lands in
+the message box, where the person reads it, edits it and presses Enter as for anything typed, or
+it is sent at once with Send (Enter while dictating). The speaker button on the Leader's head is
+voice mode, where the Leader's answers are read aloud: see voice-mode.md.
 
 ## Turning it on and off
 - It is off until the person turns it on: the Dictation switch in the Voice group of the settings
   sheet (the gear on the Leader's head), or by asking the Leader, which sets the same setting,
   `voice.on` in `openovai.json`, with its `settings` tool. Off works the same two ways.
 - While it is off, the switch's line says what turning it on means, before it is turned on: speech
-  to text on this machine, the audio never leaves it, and the first click on the microphone
-  installs it, about 2.1 GB on disk. When it is installed on this machine already, the line says
-  so instead.
-- While it is off there is no microphone button in the Leader's box. Turning it off keeps the
-  install on disk.
+  to text on this machine, the audio never leaves it, and the first click on Dictate installs it,
+  about 2.1 GB on disk. When it is installed on this machine already, the line says so instead.
+- While it is off the "Dictate" pill is still there, greyed, and a click on it does nothing; its
+  hover says voice input is off and to ask the Leader to turn it on, or to switch Dictation on in
+  the settings. Turning it off keeps the install on disk.
 - The language is `voice.language`, English (`en`) unless the person asks for another. Any language
   Whisper knows works, by its code: `de`, `fr`, `pl`, `ja` and so on. The Leader sets it on request;
   while dictation is on, the switch's line names it, by its English name, and says to ask the
@@ -23,10 +23,10 @@ and a dictation is sent when it stops: see voice-mode.md.
 ## What the first click installs
 - Speech is turned into text by faster-whisper with the Whisper large-v3-turbo model, running on
   the CPU. Nothing goes to a cloud service and no model is asked to rewrite the text.
-- Turning the setting on installs nothing: the microphone button appears in the Leader's box. The person's first click on it, or
-  Tab in the Leader's box, starts the install, and the server does it in the background. From
-  that click until it is done the button is gone and the pill at the left of the Leader's pill row
-  says which of four steps the install is at, and the percent of the last:
+- Turning the setting on installs nothing: the "Dictate" pill is no longer greyed, and the
+  person's first click on it, or Tab in the Leader's box, starts the install, which the server
+  does in the background. From that click until it is done the pill says which of four steps the
+  install is at, and the percent of the last:
   - "Voice 1/4: runtime...": its own Python, CPython 3.13 from python-build-standalone, about
     30 MB to download, checked against the sha256 ovai ships. The machine's Python is never used,
     so none needs to be there.
@@ -37,8 +37,8 @@ and a dictation is sent when it stops: see voice-mode.md.
   - "Voice 3/4: model files..." and "Voice 4/4: model 42%": the model, 1.6 GB, from one pinned
     revision on Hugging Face, its small files first. Every file is checked against the sha256 ovai
     ships before it is kept.
-- Then the pill clears and the button is back. When it is already installed on this machine, by
-  any instance, there is no install step: the button dictates at the first click.
+- Then the pill says "Dictate" again. When it is already installed on this machine, by any
+  instance, there is no install step: the pill dictates at the first click.
 - Where: `~/.local/share/openovai/voice/` (`$XDG_DATA_HOME/openovai/voice/` when that is set), beside
   ovai's own Node.js and Claude Code. Every instance on the machine shares it. The last install's
   log is `install.log` there.
@@ -46,39 +46,62 @@ and a dictation is sent when it stops: see voice-mode.md.
   later on Apple silicon and macOS 11 or later on Intel, the oldest they are built for. It needs
   `tar` to unpack its Python.
 - When the install fails, the pill turns amber and says "Voice failed, click to retry", with the
-  reason and the log's path in its hover, and the button stays away. A click on the pill, or Tab in the Leader's box, tries again.
+  reason and the log's path in its hover. A click on the pill, or Tab in the Leader's box, tries
+  again.
 
 ## Using it
-- Click the button, or press Tab in the Leader's box, and speak. Click or press Tab again to stop.
-  The text appears at the cursor in a few seconds, however long the recording. Esc while
-  recording stops it (see the cancel below). A recording has no length limit. Tab starts one only in
-  the Leader's box and only while voice input is on. While one records, Tab stops it from anywhere
-  on the page, so a scroll or a click that took the focus from the box changes nothing; while the
-  speech is turned into text, Tab does nothing anywhere. With nothing dictated, Tab moves the focus
-  as always.
+- Click "Dictate", or press Tab in the Leader's box, and speak. The pill turns into "Listening...",
+  and at its right four controls show while the dictation goes, each with a hover that says what
+  it does and its key:
+  - Abort (Esc): stops at once, whatever it is at. See the abort below.
+  - Pause (Space): stops listening for a while. The pill says "Paused 0:07", its clock held, and
+    the control becomes Resume (Space), which listens again.
+  - Stop (Tab): stops, and the text lands in the box for the person to read before sending it.
+  - Send (Enter): stops, and the text is sent as soon as it lands. Pressed while the speech is
+    still being turned into text, it marks the text to be sent as it lands, and the pill says
+    "Turning speech into text, then sending…".
+- These keys work on the whole page while a dictation goes, wherever the focus is: a scroll, a
+  click on a control or into another box changes nothing. Space and Enter are the dictation's
+  then, so a focused button never takes them as a click. A key held down acts once. Shift+Tab
+  still moves the focus. Esc closes the settings sheet first when it is down. Whether voice mode
+  is on changes none of it: Stop never sends, Send always does.
+- While the speech is turned into text only Abort and Send work; Pause and Stop are greyed, and
+  Tab does nothing, so a second Tab just after the one that stopped never moves the focus.
+- With nothing dictated, Tab starts a dictation only in the Leader's box and only while voice
+  input is on; anywhere else it moves the focus as always. The text appears at the cursor in a
+  few seconds, however long the recording. A recording has no length limit.
+- The microphone is not in the message box: the box keeps only the stop button of the
+  Leader's turn.
 - The speech is turned into text while the person goes on speaking: the recording is cut at a
   pause once it is 20 seconds long (at 30 seconds, without a pause, at its quietest moment), and
   each part is turned into text on its own, told the text of the parts before it so it reads as
   one. After Stop only the last part is left, and the parts' text lands in the box all at once.
-- While it records and while it turns speech into text, the box is greyed and takes no typing;
-  the text lands where the cursor was, and the cursor ends after it.
-- While it turns speech into text, the microphone button is a cross: a click on it, or Esc,
-  stops it. The speech process is stopped, so the work does not go on using the CPU; the text of
-  the parts already done lands in the box ("Dictation stopped early"), or nothing when none was
-  ("Dictation cancelled"); the box takes typing again at once. Esc while recording does the same:
-  it drops the audio since the last cut and the part being worked on, and the parts already done
-  land in the box. The next recording loads the model again, a
-  few seconds that pass while the person speaks. Tab does not cancel.
-- A pill at the left of the Leader's pill row says what is happening: "Listening... 0:07" in red
+- Pause cuts a part there and sends it at once, so it is turned into text during the pause.
+  Nothing the microphone hears while paused is kept; the microphone stays open, so Resume needs
+  no new ask. Resume starts a new part, and the 20 seconds count from there.
+- While a dictation goes, the box is greyed and takes no typing; the text lands where the cursor
+  was, and the cursor ends after it.
+- Abort (Esc) is for when the person does not want to wait, a busy CPU say: it stops at once,
+  listening, paused or while the speech is turned into text. The speech process is stopped, so
+  the work does not go on using the CPU; the text of the parts already done lands in the box,
+  never sent ("Aborted, the text so far kept"), or nothing when none was ("Dictation aborted");
+  the audio since the last cut and the part being worked on are dropped, and the box takes
+  typing again at once. The next recording loads the model again, a few seconds that pass while
+  the person speaks. Stop and Tab never abort.
+- The pill at the left of the Leader's pill row says "Dictate" at rest, greyed, never red, and
+  says what is happening otherwise: "Listening... 0:07" in red
   with a running clock, its ground filling from the left as far as the voice is loud, empty in
   silence and full when loud, so the person sees the microphone hears them; the level is read in
   the page and goes nowhere, and with less motion asked for (the system's reduced motion) the fill
-  steps instead of sliding. Then "Turning speech into text…", its ground filling from the left as the
+  steps instead of sliding. "Paused 0:07" while paused, with no fill. Then "Turning speech into
+  text…", its ground filling from the left as the
   work left after Stop goes. The fill moves steadily at a speed guessed on the slow side, and it
   stops short of the end while work is left. When the text comes the rest is swept full in about
   a tenth of a second, and the text lands as the sweep ends. After, for a few seconds, what came of it when no text did, with the
   reason in its hover: "Microphone appears muted", "No speech heard", "Not turned into text", "No
-  microphone", "Dictation cancelled", "Dictation stopped early".
+  microphone", "Dictation aborted", "Aborted, the text so far kept", "Kept in the box" (Send
+  asked for while the Leader's box takes no message). A click on the pill then starts the next
+  dictation. Nothing in the pill or its controls blinks.
 - A recording with no sound in it, as from a muted microphone, is not turned into text: Whisper
   makes up words for silence.
 - Silence and noise inside a recording are cut out by a voice-activity filter before Whisper hears
@@ -116,7 +139,7 @@ and a dictation is sent when it stops: see voice-mode.md.
   setup-and-update.md).
 
 ## What it does not do
-- No button on a Worker's panel: dictation is for the Leader.
+- No Dictate pill on a Worker's panel: dictation is for the Leader.
 - No clean-up of the text by a model: what Whisper heard is what lands in the box.
 - No dictation on a page reached over plain http by another name than 127.0.0.1 or localhost,
   which the browser refuses a microphone and ovai's server does not answer anyway.

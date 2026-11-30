@@ -1,8 +1,9 @@
 # Voice mode
 
 Voice mode is a conversation by voice with the Leader. The Leader's answers carry short spoken
-summaries that the page reads aloud, and a dictation is sent as soon as it stops. The speech
-is made on this machine; nothing goes to a cloud service.
+summaries that the page reads aloud. Voice mode only reads aloud: a dictation is sent with Send
+(Enter while dictating) and kept in the box with Stop (Tab), whether voice mode is on or off
+(voice-input.md). The speech is made on this machine; nothing goes to a cloud service.
 
 ## Turning it on and off
 - It needs voice input on (`voice.on`, see voice-input.md). Two controls switch it, the same
@@ -63,9 +64,14 @@ is made on this machine; nothing goes to a cloud service.
 - A summary is said sentence by sentence, and the pill says "Speaking…" meanwhile. Esc skips the
   summary being said; a second Esc within two seconds, or a click on the pill, stops every summary
   waiting.
+- A browser lets a page make a sound only once the person has clicked it or pressed a key in it.
+  A page that opened or reloaded by itself, as it does after an update, holds its sound back
+  until then: the person's first click or key anywhere on the page lets it. A summary that comes
+  meanwhile waits, and the pill says "Click to hear", never "Speaking…"; the summary is said at
+  that first click or key.
 - Starting a dictation stops what is being said, so the speaker never reaches the microphone.
-- The Leader never talks over the person: while they dictate, while the words are turned into text,
-  and during "Sending…", a summary that arrives is not played. Its speaker glyph stays lit ("Not
+- The Leader never talks over the person: while they dictate, a pause included, and while the
+  words are turned into text, a summary that arrives is not played. Its speaker glyph stays lit ("Not
   played: you were speaking"), and a click plays it. A summary cut off by starting a dictation,
   and any waiting behind it, are unheard too.
 - The person's next line to the Leader says how many summaries went unheard (`unheard="2"` on
@@ -74,8 +80,6 @@ is made on this machine; nothing goes to a cloud service.
   Voice mode off forgets them.
 - While a dictation goes, a turn about to begin waits for the person's words, as it does while
   they type (`typing.quiet`, `typing.cap`).
-- A dictation is sent when it stops: the text shows in the box for one second ("Sending…") and goes.
-  Esc, or any key in the box, keeps it there unsent, to edit and send with Enter.
 - One tab plays: the last one to start a dictation, or the first one open when voice mode came on.
   Other tabs on the same instance stay silent.
 

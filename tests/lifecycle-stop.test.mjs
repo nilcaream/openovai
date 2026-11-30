@@ -928,7 +928,7 @@ describe("openovai.json changed while the server runs", () => {
     assert.equal(refusals.model.text, "models.worker takes a model as a hire takes it, such as opus, opus/high or sonnet/low+opus (got null)");
     assert.equal(refusals.check.text, 'update.check takes true or false; false stops the daily look for a newer release, or null for its default (got "no")');
     assert.equal(refusals.port.text, "port is who and where this instance is: Mike changes it in openovai.json by hand, and it applies at `ovai restart`");
-    assert.match(refusals.voice.text, /^voice\.on takes true or false; true shows the voice button/);
+    assert.match(refusals.voice.text, /^voice\.on takes true or false; true makes the Dictate pill on the Leader's panel dictate/);
     assert.match(refusals.language.text, /^voice\.language takes a Whisper language code such as en, de, fr, pl or ja/);
     assert.equal(fs.readFileSync(file, "utf8"), had);
   });
