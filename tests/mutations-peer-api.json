@@ -131,5 +131,10 @@
     "name": "wake parked leaves a parked room parked",
     "catches": "with wake parked, a message starts the Leader of a parked room",
     "edits": [{ "file": "lib/chat/peers.mjs", "from": "  return wake === \"parked\" || instance.parked !== true;", "to": "  return instance.parked !== true;" }]
+  },
+  {
+    "name": "the listener's place never reaches the runtime log",
+    "catches": "is turned on by the User's Allow on a card, and says where",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    hooks.line(text);\n    hooks.log(text);", "to": "    hooks.line(text);" }]
   }
 ]

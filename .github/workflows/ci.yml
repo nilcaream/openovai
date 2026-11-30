@@ -167,6 +167,19 @@ jobs:
       - name: Dial another ovai, pair on two cards, and read every answer as hostile
         run: node --test tests/peer-dial.test.mjs
 
+  peer-network:
+    name: Peer network
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Keep a listener on a network address up only on the network it was allowed on
+        run: node --test tests/peer-network.test.mjs
+
   peer-guard:
     name: Peer guard
     runs-on: ubuntu-latest

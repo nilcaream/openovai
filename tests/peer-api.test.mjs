@@ -17,7 +17,7 @@ import { end, running } from "../lib/chat/session.mjs";
 import { sessionKey } from "../lib/chat/signin.mjs";
 import { readTable, serialise, tableOf } from "../lib/peer/store.mjs";
 import { heardIn, repo, waitFor } from "./helpers.mjs";
-import { LEADER, MINUTE, chat, instance, page, seatUp, settle, setup, spawnedBy, tool, unexpected, url } from "./lifecycle-helpers.mjs";
+import { LEADER, MINUTE, chat, instance, page, said, seatUp, settle, setup, spawnedBy, tool, unexpected, url } from "./lifecycle-helpers.mjs";
 import { call, confirm, newClient, pairUpTo, serverFingerprint } from "./peer-client.mjs";
 
 let offset = 0;
@@ -91,6 +91,7 @@ describe("the listener", () => {
     assert.ok(Number.isInteger(port) && port > 0);
     assert.deepEqual(readTable(instance).table.listen, { address: "127.0.0.1", port });
     assert.ok(serverLines().includes(`The peer listener is on 127.0.0.1:${port}.`));
+    assert.ok(said.some((row) => row.includes(" peer ") && row.includes(`The peer listener is on 127.0.0.1:${port}.`)), "the runtime log says where it listens");
     assert.equal(fs.statSync(path.join(instance, "peers", "self", "key.pem")).mode & 0o777, 0o600);
   });
 

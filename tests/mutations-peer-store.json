@@ -75,6 +75,11 @@
     "edits": [{ "file": "lib/chat/frames.mjs", "from": "(user|message|server-event|queue|ref|peer)(?![A-Za-z0-9_])", "to": "(user|message|server-event|queue|ref)(?![A-Za-z0-9_])" }]
   },
   {
+    "name": "a listen on a network address is read without its gateway",
+    "catches": "reads a listen on a network address only with its gateway, and one on 127.0.0.1 only without",
+    "edits": [{ "file": "lib/peer/store.mjs", "from": "    if (listen.address === LOOPBACK ? listen.gateway === undefined : typeof listen.gateway === \"string\" && MAC.test(listen.gateway)) {", "to": "    if (true) {" }]
+  },
+  {
     "name": "a limit past its ceiling is read whole",
     "catches": "reads a limit past its ceiling as the ceiling, and keeps the entry",
     "edits": [{ "file": "lib/peer/store.mjs", "from": "    out[key] = Math.min(value[key], ceilings[key]);", "to": "    out[key] = value[key];" }]

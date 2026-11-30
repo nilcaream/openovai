@@ -1,0 +1,52 @@
+[
+  {
+    "name": "Linux's default route is read from any interface",
+    "catches": "reads Linux's default route and its gateway's hardware address",
+    "edits": [{ "file": "lib/peer/network.mjs", "from": "    if (iface !== device || destination !== \"00000000\"", "to": "    if (destination !== \"00000000\"" }]
+  },
+  {
+    "name": "an incomplete ARP entry counts",
+    "catches": "reads Linux's default route and its gateway's hardware address",
+    "edits": [{ "file": "lib/peer/network.mjs", "from": "    if ((Number.parseInt(flags, 16) & 2) === 0) continue;\n", "to": "" }]
+  },
+  {
+    "name": "macOS's short octets are kept short",
+    "catches": "reads macOS's route and arp, putting back the zeros arp leaves out",
+    "edits": [{ "file": "lib/peer/network.mjs", "from": "parts.map((part) => part.padStart(2, \"0\")).join(\":\")", "to": "parts.join(\":\")" }]
+  },
+  {
+    "name": "Windows reads its network like Linux",
+    "catches": "fails closed: no interface, no gateway, no hardware address, an unreadable table, and Windows",
+    "edits": [{ "file": "lib/peer/network.mjs", "from": "  if (platform !== \"linux\" && platform !== \"darwin\") return", "to": "  if (false) return" }]
+  },
+  {
+    "name": "the listen card does not say which network",
+    "catches": "shows the interface and its gateway on the listen card",
+    "edits": [{ "file": "lib/chat/dialog.mjs", "from": "      ...(typeof request.device === \"string\"\n", "to": "      ...(false\n" }]
+  },
+  {
+    "name": "the press ignores which network the card showed",
+    "catches": "goes up only on the network the card showed, and records its gateway",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    if (found !== null && found.mac !== mac) return", "to": "    if (false) return" }]
+  },
+  {
+    "name": "the listener does not look at its gateway",
+    "catches": "closes on another network, keeps its listen, and says so once",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    if (found.mac !== kept.gateway) return", "to": "    if (false) return" }]
+  },
+  {
+    "name": "a listener closed by the check never comes back",
+    "catches": "comes back by itself on its own port once the machine is on its network again",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    if (listener !== null || !offByNetwork || reopening) return;", "to": "    return;" }]
+  },
+  {
+    "name": "a start skips the network check",
+    "catches": "stays off at a start on another network, and comes back on the tick",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "      const problem = addressProblem(kept.address) ?? networkProblem(kept);", "to": "      const problem = addressProblem(kept.address);" }]
+  },
+  {
+    "name": "a fault in the network check leaves the listener up",
+    "catches": "closes when the network check itself fails",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "        if (table.listen?.address !== network.LOOPBACK && listener !== null) {", "to": "        if (false) {" }]
+  }
+]

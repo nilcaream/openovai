@@ -89,6 +89,7 @@ node --test tests/frames.test.mjs           # frame what a session is told
 node --test tests/peer-store.test.mjs       # keep what an instance holds for its peers, and only narrow it from disk
 node --test tests/peer-api.test.mjs         # pair a client, carry its messages both ways, refuse what the threat table refuses
 node --test tests/peer-dial.test.mjs        # dial another ovai, pair on two cards, and read every answer as hostile
+node --test tests/peer-network.test.mjs     # keep a listener on a network address up only on the network it was allowed on
 node --test tests/peer-guard.test.mjs       # catch a fault in every entry point of the peer code, and go on serving
 node --test tests/peer-storm.test.mjs       # storm the peer listener with connections and malformed input, then serve
 node --test tests/peer-two.test.mjs         # two instances on one machine pair, talk, and come back after a restart
