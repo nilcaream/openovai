@@ -192,7 +192,7 @@ describe("the Leader's voice pill and its controls", () => {
     const voice = on("ready");
     assert.deepEqual(voiceLine({ voice, phase: "recording", elapsed: 7_900 }), { look: "recording", text: "Listening 0:07", title: "Listening. Esc aborts, Space pauses, Tab stops and puts the text in the box, Enter sends it" });
     assert.equal(voiceLine({ voice, phase: "recording", elapsed: 119_000 }).text, "Listening 1:59");
-    assert.deepEqual(voiceLine({ voice, phase: "working", said: { text: "an old one", why: "" } }), { look: "working", text: "Transcribing", title: "Enter sends it as soon as the text lands. Esc aborts: what is already text lands in the box, the rest is dropped" });
+    assert.deepEqual(voiceLine({ voice, phase: "working", said: { text: "an old one", why: "" } }), { look: "working", text: "Transcribing…", title: "Enter sends it as soon as the text lands. Esc aborts: what is already text lands in the box, the rest is dropped" });
     assert.deepEqual(voiceLine({ voice, said: { text: "Microphone appears muted", why: "No sound was heard." } }), { look: "said", text: "Microphone appears muted", title: "No sound was heard." });
     assert.equal(voiceLine({ voice, phase: "idle" }), null, "no pill");
     assert.equal(voiceLine({ voice: on("uninstalled") }), null, "no pill before the User asks for the install");
@@ -205,7 +205,7 @@ describe("the Leader's voice pill and its controls", () => {
   it("says Paused with the clock while paused, and that the text is sent once Send was asked for", () => {
     const voice = on("ready");
     assert.deepEqual(voiceLine({ voice, phase: "paused", elapsed: 65_400 }), { look: "paused", text: "Paused 1:05", title: "Paused: nothing is recorded. Space listens again, Esc aborts, Tab stops and puts the text in the box, Enter sends it" });
-    assert.equal(voiceLine({ voice, phase: "working", sends: true }).text, "Sending");
+    assert.equal(voiceLine({ voice, phase: "working", sends: true }).text, "Sending…");
     assert.equal(voiceLine({ voice, phase: "recording", sends: true }).text, "Listening 0:00", "only the work's line says it");
   });
 
@@ -241,6 +241,17 @@ describe("the Leader's voice pill and its controls", () => {
     assert.deepEqual(working.map((one) => one.disabled), [false, true, true, false]);
     assert.equal(voiceControls({ phase: "working", sends: true })[3].on, true, "Send lit once asked for");
     assert.equal(working[3].on, false);
+  });
+
+  // The User, 2026-12-03 (lab feedback 2): the bar keeps its four buttons in the same places in every
+  // dictation state, so none moves under the mouse; one that does nothing then is greyed, never
+  // hidden. While Sending, Send is asked for already: greyed, and still lit.
+  it("keeps the four controls in their places in every dictation state, greying what does nothing then", () => {
+    const states = { Listening: { phase: "recording" }, Paused: { phase: "paused" }, Transcribing: { phase: "working" }, Sending: { phase: "working", sends: true } };
+    const greyed = Object.fromEntries(Object.entries(states).map(([name, at]) => [name, voiceControls(at).filter((one) => one.disabled).map((one) => one.label)]));
+    assert.deepEqual(greyed, { Listening: [], Paused: [], Transcribing: ["Pause", "Stop"], Sending: ["Pause", "Stop", "Send"] });
+    for (const at of Object.values(states)) assert.deepEqual(voiceControls(at).map((one) => one.does), ["abort", "pause", "stop", "send"]);
+    assert.equal(voiceControls({ phase: "working", sends: true })[3].on, true);
   });
 
   // The install's progress in the voice pill, not on the button, in the words the install gives

@@ -59,14 +59,16 @@ voice mode, where the Leader's answers are read aloud: see voice-mode.md.
   - Stop (Tab): stops, and the text lands in the box for the person to read before sending it.
   - Send (Enter): stops, and the text is sent as soon as it lands. Pressed while the speech is
     still being turned into text, it marks the text to be sent as it lands, and the pill says
-    "Sending".
+    "Sending…".
 - These keys work on the whole page while a dictation goes, wherever the focus is: a scroll, a
   click on a control or into another box changes nothing. Space and Enter are the dictation's
   then, so a focused button never takes them as a click. A key held down acts once. Shift+Tab
   still moves the focus. Esc closes the settings sheet first when it is down. Whether voice mode
   is on changes none of it: Stop never sends, Send always does.
-- While the speech is turned into text only Abort and Send work; Pause and Stop are greyed, and
-  Tab does nothing, so a second Tab just after the one that stopped never moves the focus.
+- The four controls are there in every state of the dictation, always in the same places, so none
+  moves under the mouse; one that does nothing then is greyed, never hidden. While the speech is
+  turned into text only Abort and Send work; Pause and Stop are greyed, and Send too once it was
+  asked for ("Sending…"), lit. Tab does nothing then, so a second Tab just after the one that stopped never moves the focus.
 - With nothing dictated, Tab starts a dictation only in the Leader's box and only while voice
   input is on; anywhere else it moves the focus as always. The text appears at the cursor in a
   few seconds, however long the recording. A recording has no length limit.
@@ -93,8 +95,8 @@ voice mode, where the Leader's answers are read aloud: see voice-mode.md.
   with a running clock, its ground filling from the left as far as the voice is loud, empty in
   silence and full when loud, so the person sees the microphone hears them; the level is read in
   the page and goes nowhere, and with less motion asked for (the system's reduced motion) the fill
-  steps instead of sliding. "Paused 0:07" while paused, with no fill. Then "Transcribing"
-  ("Sending" once Send or Enter asked for it), its ground filling from the left as the
+  steps instead of sliding. "Paused 0:07" while paused, with no fill. Then "Transcribing…"
+  ("Sending…" once Send or Enter asked for it), its ground filling from the left as the
   work left after Stop goes. The fill moves steadily at a speed guessed on the slow side, and it
   stops short of the end while work is left. When the text comes the rest is swept full in about
   a tenth of a second, and the text lands as the sweep ends. After, for a second at most, what came of it when no text did, with the
@@ -102,6 +104,9 @@ voice mode, where the Leader's answers are read aloud: see voice-mode.md.
   microphone", "Dictation aborted", "Aborted, the text so far kept", "Kept in the box" (Send
   asked for while the Leader's box takes no message). A click on the pill then starts the next
   dictation. Nothing in the pill or its controls blinks.
+- While a dictation goes, and while what came of it shows, the pill keeps one width, that of the
+  longest it says then ("Aborted, the text so far kept"), with the text at the left and the room
+  at the right, so its controls never move; at rest it is as wide as "Dictate".
 - The pill and its controls are not in the Tab order and show no focus ring: a click on one puts
   the focus back in the Leader's box, and the keys above are the keyboard's way to them.
 - A recording with no sound in it, as from a muted microphone, is not turned into text: Whisper

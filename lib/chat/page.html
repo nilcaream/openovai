@@ -187,6 +187,10 @@
      recording (dictateLine); then what dictation is doing (voiceLine), red while listening, warm
      for what came of it; its hover says why. Nothing in it blinks */
   .pills .voice-pill { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; font-family: var(--mono); font-size: .78rem; background: var(--panel); border: 1px solid var(--line); color: var(--fg-faint); border-radius: 999px; padding: 2px 12px; cursor: default; }
+  /* one width while a dictation goes and while what came of it shows, so the controls right of it
+     never move under the mouse: the longest it says then, "Aborted, the text so far kept", 29
+     characters of the monospace font, plus its own padding and border; the text at the left */
+  .pills .voice-pill.fixed { width: calc(29ch + 26px); text-align: left; }
   .pills .voice-pill.idle { cursor: pointer; }
   .pills .voice-pill.idle:hover { color: var(--fg); }
   .pills .voice-pill.off { opacity: .55; }
@@ -1471,6 +1475,7 @@
     panel.voicePill.classList.toggle("paused", line?.look === "paused");
     panel.voicePill.classList.toggle("said", line?.look === "said");
     panel.voicePill.classList.toggle("working", line?.look === "working");
+    panel.voicePill.classList.toggle("fixed", dictation.phase !== "idle" || dictation.said !== null);
     if (panel.voicePill.textContent !== (line?.text ?? "")) panel.voicePill.textContent = line?.text ?? "";
     panel.voicePill.title = line?.title ?? "";
     // The controls, right of the pill while a dictation goes, each named with its key. A glyph is

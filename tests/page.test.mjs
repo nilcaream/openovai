@@ -12,6 +12,7 @@ import { describe, it } from "node:test";
 
 import { repo, styleRules } from "./helpers.mjs";
 import { row } from "../lib/chat/render.mjs";
+import { DICTATE, voiceLine } from "../lib/chat/panels.mjs";
 
 const source = fs.readFileSync(path.join(repo, "lib", "chat", "page.html"), "utf8");
 // Two scripts: the head one that sets the theme before the first paint, and the page's own module.
@@ -1075,6 +1076,25 @@ describe("the script", () => {
     assert.match(script, /voicePill\.addEventListener\("click", \(\) => \{\s*const was = pressed;\s*pressed = null;\s*typeHere\(\);/);
     assert.match(script, /const typeHere = \(\) => \{\s*if \(!box\.disabled\) box\.focus\(\);\s*\};/);
     assert.deepEqual(declared(".pills .voice-pill:focus, .pills .voice-controls button:focus"), { outline: "none" });
+  });
+
+  // The User, 2026-12-03 (lab feedback 2): the pill has one width while a dictation goes and while
+  // what came of it shows, so the controls right of it never move under the mouse: as wide as the
+  // longest it says then (in the pill's monospace font, a ch a character), the text at the left and
+  // the room at the right, with the pill's own padding and border and nothing added.
+  it("holds the pill at one width while a dictation goes, wide enough for all it says then", () => {
+    const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
+    const voice = { on: true, state: "ready", detail: "", language: "en" };
+    const states = [{ phase: "recording", elapsed: 599_000 }, { phase: "paused", elapsed: 599_000 }, { phase: "working" }, { phase: "working", sends: true }].map((at) => voiceLine({ voice, ...at }).text);
+    const notices = [...script.matchAll(/voiceSaid\("([^"]+)"/g)].map((match) => match[1]);
+    const taken = script.match(/const VOICE_TAKEN = "([^"]+)";/)[1];
+    assert.equal(script.match(/voiceSaid\(/g).length - 1, notices.length + script.match(/voiceSaid\(VOICE_TAKEN,/g).length, "every notice is a literal the check can read");
+    const widest = Math.max(...[DICTATE, ...states, ...notices, taken].map((text) => text.length));
+    assert.equal(declared(".pills .voice-pill").padding, "2px 12px");
+    assert.equal(declared(".pills .voice-pill").border, "1px solid var(--line)");
+    assert.equal(declared(".pills .voice-pill").font.includes("inherit") && declared(".pills .voice-pill")["font-family"], "var(--mono)", "a ch is a character");
+    assert.deepEqual(declared(".pills .voice-pill.fixed"), { width: `calc(${widest}ch + 26px)`, "text-align": "left" });
+    assert.match(script, /panel\.voicePill\.classList\.toggle\("fixed", dictation\.phase !== "idle" \|\| dictation\.said !== null\);/);
   });
 
   // The User, 2026-12-03 (lab feedback 1): a notice such as "No speech heard" stays a second at most,
