@@ -1,0 +1,7 @@
+[
+  {
+    "name": "a server's start does not collect from the ovais it dials",
+    "catches": "after a restart the listener is on its kept port, and what waited reaches A's Leader once it runs",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "        ensureSelf();\n        dialled.start(name);", "to": "        ensureSelf();" }]
+  }
+]

@@ -91,6 +91,7 @@ node --test tests/peer-api.test.mjs         # pair a client, carry its messages 
 node --test tests/peer-dial.test.mjs        # dial another ovai, pair on two cards, and read every answer as hostile
 node --test tests/peer-guard.test.mjs       # catch a fault in every entry point of the peer code, and go on serving
 node --test tests/peer-storm.test.mjs       # storm the peer listener with connections and malformed input, then serve
+node --test tests/peer-two.test.mjs         # two instances on one machine pair, talk, and come back after a restart
 node --test tests/secrets.test.mjs          # mint, resolve and revoke a secret
 node --test tests/knowledge.test.mjs        # index and validate what the workspace knows
 node --test tests/personas.test.mjs         # tell a Leader and a Worker only what is there

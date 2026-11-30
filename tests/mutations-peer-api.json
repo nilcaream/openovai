@@ -78,6 +78,11 @@
     "edits": [{ "file": "lib/peer/service.mjs", "from": "    return opened.length < limits.opensPerHour ? 0 :", "to": "    return true ? 0 :" }]
   },
   {
+    "name": "a renewal lifts a block",
+    "catches": "replaces the certificate under the same name, says so on the card, and a blocked entry stays blocked",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "        blocked: kept?.blocked ?? false,", "to": "        blocked: false," }]
+  },
+  {
     "name": "an ended pairing is still served",
     "catches": "is said on the panel 30 days ahead, and refused once it has ended",
     "edits": [{ "file": "lib/peer/service.mjs", "from": "    return !entry.blocked && Date.parse(entry.until) > now;", "to": "    return !entry.blocked;" }]

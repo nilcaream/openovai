@@ -426,6 +426,29 @@ describe("from a terminal", () => {
   });
 });
 
+describe("a renewal", () => {
+  it("replaces the certificate under the same name, says so on the card, and a blocked entry stays blocked", async () => {
+    const first = await paired("renewed");
+    await peer({ name: "renewed", block: true });
+    anHourOn();
+    const client = newClient();
+    await peer({ pair: "open", from: "127.0.0.1", as: "renewed" });
+    await pairUpTo(port, client, { name: "renewed" });
+    const card = await waitFor(() => cards("peer-pair")[0] ?? null);
+    assert.equal(card.renewal.blocked, true);
+    const confirmed = confirm(port, client);
+    await settle(100);
+    await press(card.id, "pair");
+    const { token } = (await confirmed).body;
+    const entry = readTable(instance).table.peers.renewed;
+    assert.equal(entry.cert, `sha256:${client.fC}`);
+    assert.equal(entry.blocked, true);
+    assert.equal((await call(port, client, { path: "/v1/messages", token })).status, 403);
+    assert.equal((await call(port, first.client, { path: "/v1/messages", token: first.token })).reset, true);
+    await peer({ name: "renewed", remove: true });
+  });
+});
+
 describe("an ending pairing", () => {
   it("is said on the panel 30 days ahead, and refused once it has ended", async () => {
     const { client, token } = await paired("ending");

@@ -193,6 +193,19 @@ jobs:
       - name: Storm the peer listener with connections and malformed input, then serve
         run: node --test tests/peer-storm.test.mjs
 
+  peer-two:
+    name: Peer two
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Two instances on one machine pair, talk, and come back after a restart
+        run: node --test tests/peer-two.test.mjs
+
   secrets:
     name: Secrets
     runs-on: ubuntu-latest
