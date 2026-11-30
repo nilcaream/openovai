@@ -59,5 +59,20 @@
       { "file": "lib/peer/service.mjs", "from": "          if (found.entry.token === undefined || (sockets.get(fp)?.size ?? 0) >= limits.openPerEntry) {", "to": "          if ((sockets.get(fp)?.size ?? 0) >= limits.openPerEntry) {" },
       { "file": "lib/peer/service.mjs", "from": "      if (found === null || found.entry.token === undefined) {", "to": "      if (found === null) {" }
     ]
+  },
+  {
+    "name": "a new port applies with no card",
+    "catches": "a new address or port is always a widening, and the collector dials it from then on",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "      widens ||= changes.some((one) => one.field === \"address\" || one.field === \"port\");\n", "to": "" }]
+  },
+  {
+    "name": "the collector keeps dialling the old address",
+    "catches": "a new address or port is always a widening, and the collector dials it from then on",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "      dialled.stop(name);\n      dialled.start(name);\n    }\n    const said = `Changed", "to": "    }\n    const said = `Changed" }]
+  },
+  {
+    "name": "a change lands on a peer paired again since",
+    "catches": "a new address or port is always a widening, and the collector dials it from then on",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "    if (table.peers[name]?.cert !== cert) return", "to": "    if (false) return" }]
   }
 ]

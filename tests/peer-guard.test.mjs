@@ -34,6 +34,7 @@ const cards = new Map();
 let card = 0;
 const hooks = {
   leaderTakes: () => (fault("leaderTakes"), true),
+  leaderStarts: () => false,
   offer: () => (fault("offer"), "delivered"),
   row: () => fault("row"),
   line: (text) => lines.push(text),

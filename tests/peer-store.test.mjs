@@ -165,6 +165,17 @@ describe("the table on disk only narrows", () => {
     }
   });
 
+  it("reads a limit past its ceiling as the ceiling, and keeps the entry", () => {
+    const disk = structuredClone(table);
+    disk.peers.curl.in.bytes = 5_000_000;
+    disk.peers.curl.out.perHour = 1e9;
+    const read = tableOf(disk);
+    assert.equal(read.peers.curl.in.bytes, 100_000);
+    assert.equal(read.peers.curl.out.perHour, 3_600);
+    disk.peers.curl.in.bytes = -1;
+    assert.equal(tableOf(disk).peers.curl, undefined, "a negative limit is no entry");
+  });
+
   it("takes nothing from a missing or unreadable file, and says so", () => {
     assert.equal(serialise(narrow(table, null, null).table), serialise(table));
     assert.notDeepEqual(narrow(table, null, "{not json").undone, []);

@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import http from "node:http";
+import net from "node:net";
 import path from "node:path";
 import tls from "node:tls";
 import { after, describe, it } from "node:test";
@@ -25,6 +26,7 @@ function standIn() {
   let next = 0;
   said.hooks = {
     leaderTakes: () => said.takes,
+    leaderStarts: () => false,
     offer(name, text, { written = () => {} } = {}) {
       if (!said.takes) return "no";
       said.offered.push({ name, text });
@@ -100,6 +102,31 @@ describe("two ovais", () => {
     await waitFor(() => (a.said.offered.some((one) => one.text === "Hello from B.") ? true : null));
     assert.deepEqual(a.said.offered.at(-1), { name: "beta", text: "Hello from B." });
     assert.ok(a.said.rows.some((row) => row.from === "beta (peer)" && row.text === "Hello from B."));
+  });
+
+  it("a new address or port is always a widening, and the collector dials it from then on", async () => {
+    const port = b.peers.where().port;
+    const dead = await new Promise((resolve) => {
+      const probe = net.createServer().listen(0, "127.0.0.1", () => {
+        const { port: free } = probe.address();
+        probe.close(() => resolve(free));
+      });
+    });
+    assert.match(a.peers.changeOf("beta", { address: "127.0.0.1", port }).refused, /has that already/);
+    assert.match(b.peers.changeOf("alpha", { port: dead }).refused, /client of this instance/);
+    const away = a.peers.changeOf("beta", { port: dead });
+    assert.equal(away.widens, true);
+    assert.deepEqual(away.changes, [{ field: "port", from: port, to: dead }]);
+    assert.equal(a.peers.changeOf("beta", { address: "localhost" }).widens, true);
+    assert.equal(a.peers.applyChange("beta", away.cert, away.changes).refused, undefined);
+    assert.deepEqual(a.peers.internals.table.peers.beta.dial, { address: "127.0.0.1", port: dead });
+    await b.peers.send("alpha", "while it dials elsewhere");
+    await settle(700);
+    assert.equal(a.said.offered.some((one) => one.text === "while it dials elsewhere"), false);
+    const back = a.peers.changeOf("beta", { port });
+    assert.equal(a.peers.applyChange("beta", back.cert, back.changes).refused, undefined);
+    await waitFor(() => (a.said.offered.some((one) => one.text === "while it dials elsewhere") ? true : null));
+    assert.match(a.peers.applyChange("beta", `sha256:${"0".repeat(64)}`, back.changes).refused, /not the peer this was asked for/);
   });
 
   it("a dial entry's certificate is never let in at the other's listener", async () => {

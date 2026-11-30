@@ -11,12 +11,13 @@ import tls from "node:tls";
 import { describe, it } from "node:test";
 
 import { read } from "../lib/chat/conversation.mjs";
+import { dialogOf } from "../lib/chat/dialog.mjs";
 import { rulesPending } from "../lib/chat/permissions.mjs";
 import { end, running } from "../lib/chat/session.mjs";
 import { sessionKey } from "../lib/chat/signin.mjs";
 import { readTable, serialise, tableOf } from "../lib/peer/store.mjs";
 import { heardIn, repo, waitFor } from "./helpers.mjs";
-import { LEADER, MINUTE, chat, instance, page, seatUp, settle, setup, tool, unexpected, url } from "./lifecycle-helpers.mjs";
+import { LEADER, MINUTE, chat, instance, page, seatUp, settle, setup, spawnedBy, tool, unexpected, url } from "./lifecycle-helpers.mjs";
 import { call, confirm, newClient, pairUpTo, serverFingerprint } from "./peer-client.mjs";
 
 let offset = 0;
@@ -393,6 +394,103 @@ describe("messages", () => {
     assert.equal(readTable(instance).table.peers.curl, undefined);
     assert.equal(fs.existsSync(path.join(instance, "peers", fp)), false);
     assert.equal((await call(port, curl.client, { path: "/v1/messages", token: curl.token })).reset, true);
+  });
+});
+
+describe("a peer's configuration", () => {
+  let cfg = null;
+  const entry = () => readTable(instance).table.peers.cfg;
+  const post = (text) => call(port, cfg.client, { method: "POST", path: "/v1/messages", body: { text }, token: cfg.token });
+  const stopLeader = async () => {
+    await end(LEADER);
+    await waitFor(() => (running(LEADER) ? null : true));
+  };
+
+  it("narrows wake and limits at once, with no card", async () => {
+    await upLeader();
+    cfg = await paired("cfg");
+    const before = cards("peer-change").length;
+    const said = await peer({ name: "cfg", change: { in: { perHour: 30 }, out: { perHour: 20, waiting: 5 } } });
+    assert.equal(said.refused, false, said.text);
+    assert.equal(cards("peer-change").length, before);
+    assert.equal(entry().in.perHour, 30);
+    assert.deepEqual([entry().out.perHour, entry().out.waiting], [20, 5]);
+    assert.ok(serverLines().includes("Changed the peer cfg: in.perHour 60 → 30, out.perHour 60 → 20, out.waiting 50 → 5."));
+  });
+
+  it("refuses an unknown field or limit, a limit past its ceiling, an address for a client, and no change at all", async () => {
+    for (const change of [{ colour: "red" }, { in: { perDay: 1 } }, { in: { bytes: 100_001 } }, { out: { perHour: -1 } }, { out: { perHour: 1.5 } }, { wake: "always" }, { address: "10.0.0.9" }, { in: { perHour: 30 } }, {}]) {
+      const said = await peer({ name: "cfg", change, why: "test" });
+      assert.equal(said.refused, true, JSON.stringify(change));
+    }
+    assert.equal((await peer({ name: "nobody", change: { wake: "no" } })).refused, true);
+  });
+
+  it("widens only at the User's Allow on a card that says what wake means; Deny changes nothing", async () => {
+    assert.equal((await peer({ name: "cfg", change: { wake: "yes" } })).refused, true, "no why");
+    await peer({ name: "cfg", change: { wake: "yes", in: { perHour: 120, perMinute: 5 } }, why: "let it wake you" });
+    const denied = await waitFor(() => cards("peer-change")[0] ?? null);
+    assert.deepEqual(denied.changes.map((one) => one.field), ["wake", "in.perHour", "in.perMinute"]);
+    const drawn = dialogOf(denied, LEADER).lines.map((line) => line.text).join("\n");
+    assert.match(drawn, /wake: no → yes/);
+    assert.match(drawn, /in\.perHour: 30 → 120/);
+    assert.match(drawn, /let it wake you/);
+    assert.match(drawn, /starts the Leader when it is stopped: text comes in and goes out with nobody watching/);
+    await press(denied.id, "deny");
+    assert.equal(entry().wake, "no");
+    assert.equal(entry().in.perHour, 30);
+    await peer({ name: "cfg", change: { wake: "yes", in: { perHour: 120 } }, why: "let it wake you" });
+    const allowed = await waitFor(() => cards("peer-change")[0] ?? null);
+    await press(allowed.id, "allow");
+    assert.equal(entry().wake, "yes");
+    assert.equal(entry().in.perHour, 120);
+  });
+
+  it("with wake yes, a message starts a stopped Leader and is delivered", async () => {
+    await stopLeader();
+    const started = await spawnedBy(LEADER, () => post("wake up"));
+    assert.equal(started.result.status, 202);
+    assert.equal(started.result.body.state, "delivered");
+    leader = { secret: started.secret, log: started.log };
+    assert.ok(await waitFor(() => heardIn(started.log).includes('<peer from="cfg">wake up</peer>') || null));
+    assert.deepEqual(fs.readFileSync(path.join(instance, "peers", entry().cert.slice(7), "waiting.jsonl"), "utf8").trim(), "");
+  });
+
+  it("with wake yes, a parked room stays parked and the message waits; wake parked starts it", async () => {
+    await upLeader();
+    await peer({ name: "cfg", change: { wake: "parked" }, why: "even when parked" });
+    await press((await waitFor(() => cards("peer-change")[0] ?? null)).id, "allow");
+    assert.equal(entry().wake, "parked");
+    await peer({ name: "cfg", change: { wake: "yes" } });
+    await stopLeader();
+    chat.parked = true;
+    fs.rmSync(unexpected, { force: true });
+    const waited = await post("still parked");
+    assert.equal(waited.body.state, "waiting");
+    await settle(300);
+    assert.equal(running(LEADER), false);
+    assert.equal(fs.existsSync(unexpected), false);
+    // Narrowed on disk, as a terminal would: taken at the next look.
+    const file = path.join(instance, "peers.json");
+    const disk = tableOf(JSON.parse(fs.readFileSync(file, "utf8")));
+    disk.peers.cfg.wake = "parked";
+    fs.writeFileSync(file, serialise(disk));
+    chat.peers.tick();
+    assert.equal(entry().wake, "yes", "a wider wake on disk is not taken");
+  });
+
+  it("with wake parked, a message starts the Leader of a parked room", async () => {
+    await upLeader();
+    await peer({ name: "cfg", change: { wake: "parked" }, why: "even when parked" });
+    await press((await waitFor(() => cards("peer-change")[0] ?? null)).id, "allow");
+    await stopLeader();
+    chat.parked = true;
+    const started = await spawnedBy(LEADER, () => post("parked, and woken"));
+    assert.equal(started.result.body.state, "delivered");
+    assert.equal(chat.parked, false);
+    leader = { secret: started.secret, log: started.log };
+    assert.ok(await waitFor(() => heardIn(started.log).some((one) => one.includes("parked, and woken")) || null));
+    await peer({ name: "cfg", remove: true });
   });
 });
 

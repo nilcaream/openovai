@@ -96,5 +96,40 @@
     "name": "a Pair before confirm is forgotten",
     "catches": "keeps a Pair pressed before confirm for the bound certificate's one confirm",
     "edits": [{ "file": "lib/peer/service.mjs", "from": "        if (window.pressed) {\n          handOver(response);\n          return;\n        }", "to": "" }]
+  },
+  {
+    "name": "a lower limit still asks on a card",
+    "catches": "narrows wake and limits at once, with no card",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "          widens ||= value > entry[side][key];", "to": "          widens ||= value !== entry[side][key];" }]
+  },
+  {
+    "name": "a limit past its ceiling is taken from the Leader",
+    "catches": "refuses an unknown field or limit, a limit past its ceiling, an address for a client, and no change at all",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "value < 0 || value > ceilings[key]) return", "to": "value < 0 || value > Infinity) return" }]
+  },
+  {
+    "name": "a wider wake applies with no card",
+    "catches": "widens only at the User's Allow on a card that says what wake means; Deny changes nothing",
+    "edits": [{ "file": "lib/peer/service.mjs", "from": "        widens ||= store.WIDTH[change.wake] > store.WIDTH[entry.wake];", "to": "        widens ||= false;" }]
+  },
+  {
+    "name": "the change card does not say what a wider wake means",
+    "catches": "widens only at the User's Allow on a card that says what wake means; Deny changes nothing",
+    "edits": [{ "file": "lib/chat/dialog.mjs", "from": "      ...(wake === undefined\n", "to": "      ...(true\n" }]
+  },
+  {
+    "name": "wake yes starts nobody",
+    "catches": "with wake yes, a message starts a stopped Leader and is delivered",
+    "edits": [{ "file": "lib/chat/peers.mjs", "from": "  if (wake !== \"yes\" && wake !== \"parked\") return false;", "to": "  return false;" }]
+  },
+  {
+    "name": "wake yes starts a parked room too",
+    "catches": "with wake yes, a parked room stays parked and the message waits; wake parked starts it",
+    "edits": [{ "file": "lib/chat/peers.mjs", "from": "  return wake === \"parked\" || instance.parked !== true;", "to": "  return true;" }]
+  },
+  {
+    "name": "wake parked leaves a parked room parked",
+    "catches": "with wake parked, a message starts the Leader of a parked room",
+    "edits": [{ "file": "lib/chat/peers.mjs", "from": "  return wake === \"parked\" || instance.parked !== true;", "to": "  return instance.parked !== true;" }]
   }
 ]
