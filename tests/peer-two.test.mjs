@@ -5,10 +5,15 @@
 // what waited, handing it to its Leader only once the Leader runs.
 
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 
+import { networkOf } from "../lib/peer/network.mjs";
 import { PORTS } from "../lib/peer/store.mjs";
+import { confirm, newClient, pairUpTo } from "./peer-client.mjs";
+import { storm } from "./peer-storm.mjs";
 import { heardIn, installed, pageCookie, remove, scratch, secretsIn, source, standInEnvironment, startChat, stopChat, waitFor, waitForAddress, writeStandIn } from "./helpers.mjs";
 
 const base = scratch("peer-two");
@@ -112,5 +117,48 @@ describe("two instances on one machine", () => {
     assert.equal(secretsIn(A.log).length, 0, "a peer's message started A's Leader");
     await A.leader();
     assert.ok(await waitFor(() => heardIn(A.log).includes('<peer from="beta">While you were away.</peer>') || null));
+  });
+});
+
+// The gate before a listener binds anything but loopback (design §12, 2): the storm and the
+// malformed input against a real server listening on a network address of this machine, and the
+// page checked after. Skipped where no address of this machine has a readable gateway.
+const lan = Object.values(os.networkInterfaces()).flat().find((one) => one && (one.family === "IPv4" || one.family === 4) && !one.internal && networkOf(one.address).problem === undefined)?.address ?? null;
+
+describe("a listener on a network address of this machine", { skip: lan === null ? "no address here has a readable default gateway" : false }, () => {
+  const c = { root: install("c") };
+  let C = null;
+
+  after(async () => {
+    await stopChat(C?.child);
+  });
+
+  it("goes up at the Allow on a card that names its network, pairs a client from that network, and survives the storm", { timeout: 120_000 }, async (t) => {
+    C = await serve(c.root, 1);
+    assert.equal((await C.tool("peer", { listen: "0.0.0.0", why: "everywhere" })).refused, true);
+    assert.equal((await C.tool("peer", { listen: lan, why: "pair a machine on this network" })).refused, false);
+    const card = await C.card("peer-listen");
+    const shown = networkOf(lan);
+    assert.deepEqual([card.device, card.gateway, card.mac], [shown.device, shown.gateway, shown.mac]);
+    await C.press(card, "allow");
+    const listener = JSON.parse((await C.tool("peer", {})).text).listener;
+    assert.equal(listener.address, lan);
+    const port = listener.port;
+    assert.equal(JSON.parse(fs.readFileSync(path.join(c.root, "peers.json"), "utf8")).listen.gateway, shown.mac);
+    // A client on this machine reaches a network address from that address.
+    assert.equal((await C.tool("peer", { pair: "open", from: lan, as: "storm" })).refused, false);
+    const client = newClient();
+    const steps = await pairUpTo(port, client, { host: lan, name: "storm" });
+    assert.equal(steps.revealed?.status, 200, JSON.stringify(steps));
+    const confirmed = confirm(port, client, { host: lan });
+    await C.press(await C.card("peer-pair"), "pair");
+    const token = (await confirmed).body.token;
+    const lines = [];
+    const { sent, slowEnded } = await storm({ port, host: lan, client, token, say: (line) => lines.push(line) });
+    for (const line of lines) t.diagnostic(line);
+    assert.ok(sent, lines.join("\n"));
+    assert.ok(slowEnded, lines.join("\n"));
+    assert.equal((await fetch(`${C.url}/health`)).status, 200, "the page answers after the storm");
+    assert.equal(C.child.exitCode, null, "the server process lives");
   });
 });

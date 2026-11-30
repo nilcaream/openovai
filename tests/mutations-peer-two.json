@@ -1,5 +1,10 @@
 [
   {
+    "name": "the listen card carries no network",
+    "catches": "goes up at the Allow on a card that names its network, pairs a client from that network, and survives the storm",
+    "edits": [{ "file": "lib/chat/peers.mjs", "from": "      ...(found === null ? {} : { device: found.device, gateway: found.gateway, mac: found.mac }),\n", "to": "" }]
+  },
+  {
     "name": "a server's start does not collect from the ovais it dials",
     "catches": "after a restart the listener is on its kept port, and what waited reaches A's Leader once it runs",
     "edits": [{ "file": "lib/peer/service.mjs", "from": "        ensureSelf();\n        dialled.start(name);", "to": "        ensureSelf();" }]
