@@ -715,6 +715,11 @@ describe("what both are told in ovai's common frame", () => {
     assert.ok(!told.includes("<spoken>…</spoken>"), "a spoken part goes in tell_user's spoken, never at the end of a text");
     assert.ok(!told.includes("arrived in voice mode. A `tell_user` message"));
     assert.ok(told.includes("together with your answer to them, in one `tell_user` with one `spoken`."));
+    // What is said aloud: the answer, a question, a result; never where the work stands.
+    assert.ok(
+      told.includes("Besides the answer, say aloud only a question or a result; where the work stands is words to read alone."),
+    );
+    assert.ok(!told.includes("where a long turn stands"));
     assert.ok(!told.includes("not for every step"));
   });
 

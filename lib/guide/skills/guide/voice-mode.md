@@ -56,8 +56,9 @@ summaries that the page reads aloud. Voice mode only reads aloud: a dictation is
 - In voice mode the Leader's answer meant for the person carries a spoken summary: one to four
   short sentences, what happened and what it needs, any question included. The Leader sends it with
   `tell_user`, beside the text: the page reads it aloud and never shows it, and the text is on the
-  panel as always. Any message the Leader sends on its way may carry one too, so one turn can bring
-  several, each played after the one before: a result, a question, or where a long turn stands.
+  panel as always. A message the Leader sends on its way carries one only for a question or a
+  result, so one turn can bring several, each played after the one before; where the work stands
+  is only read, never said.
 - A spoken summary never comes alone: every row that has one has words to read. A turn in voice
   mode that put words on the panel and said none of them aloud is told so by the server, and the
   Leader then sends what the person should hear of it.

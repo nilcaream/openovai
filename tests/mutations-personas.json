@@ -1219,5 +1219,16 @@
         "to": ""
       }
     ]
+  },
+  {
+    "name": "the Leader is told to say aloud where a long turn stands",
+    "catches": "tells the Leader a voice-mode turn says something aloud through tell_user's spoken, and the answer always does",
+    "edits": [
+      {
+        "file": "lib/templates/leader.md",
+        "from": "Besides the answer, say aloud only a question or a result; where the work stands is words to read\nalone.",
+        "to": "Add more on the way whenever {{USER}} should hear something — a result, a question, or where a\nlong turn stands."
+      }
+    ]
   }
 ]
