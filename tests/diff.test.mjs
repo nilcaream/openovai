@@ -345,27 +345,34 @@ describe("what the view draws", () => {
     const { DIFF_STEP, diffStep } = vm.runInNewContext(`${script}\n({ DIFF_STEP, diffStep });`, page);
     assert.equal(DIFF_STEP.lines, 20);
     assert.equal(DIFF_STEP.share, 0.3);
-    // A change of 100 lines of 20px from y=100, gone to; the view ends at y=600, and its start line
-    // (head and the room above a change) is y=100.
+    // A change of 100 lines of 20px from y=100, gone to with the view scrolled 1000px down a file
+    // that can scroll 5000px; the view ends at y=600, and its start line (head and the room above a
+    // change) is y=100. A step moves the view by `scroll`, so the change by -scroll.
     const step = 400;
     let top = 100;
-    const walked = [];
-    for (let scroll = diffStep(1, { top, bottom: top + 2000 }, 100, 600, step); scroll !== 0; scroll = diffStep(1, { top, bottom: top + 2000 }, 100, 600, step)) {
-      walked.push(scroll);
-      top -= scroll;
-    }
-    assert.deepEqual(walked, [400, 400, 400, 300], "down a step at a time, the last cut to the change's end");
+    let scrolled = 1000;
+    const press = (by) => diffStep(by, { top, bottom: top + 2000 }, 100, 600, step, by > 0 ? 5000 - scrolled : scrolled);
+    const walk = (by) => {
+      const moves = [];
+      for (let scroll = press(by); scroll !== 0; scroll = press(by)) {
+        moves.push(scroll);
+        top -= scroll;
+        scrolled += scroll;
+      }
+      return moves;
+    };
+    assert.deepEqual(walk(1), [400, 400, 400, 300], "down a step at a time, the last cut to the change's end");
     assert.equal(top + 2000, 600, "its last line ends at the view's bottom");
-    const back = [];
-    for (let scroll = diffStep(-1, { top, bottom: top + 2000 }, 100, 600, step); scroll !== 0; scroll = diffStep(-1, { top, bottom: top + 2000 }, 100, 600, step)) {
-      back.push(scroll);
-      top -= scroll;
-    }
-    assert.deepEqual(back, [-400, -400, -400, -300], "and up again to where the change was gone to");
+    assert.deepEqual(walk(-1), [-400, -400, -400, -300], "and up again to where the change was gone to");
     assert.equal(top, 100);
-    assert.equal(diffStep(1, { top: 100, bottom: 400 }, 100, 600, step), 0, "a change seen whole goes on to the next");
-    assert.equal(diffStep(-1, { top: 300, bottom: 400 }, 100, 600, step), 0, "a change whose start shows goes back to the previous");
-    assert.match(script, /const scroll = diffStep\(by, spanned, line, [^;]+, stepSize\(current\)\);\s*if \(scroll !== 0\) \{\s*main\.scrollTop \+= scroll;\s*return;\s*\}\s*target = rows\[rows\.indexOf\(current\) \+ by\];/);
-    assert.match(script, /return Math\.min\(DIFF_STEP\.lines \* height, DIFF_STEP\.share \* window\.innerHeight\);/);
+    assert.equal(diffStep(1, { top: 100, bottom: 400 }, 100, 600, step, 5000), 0, "a change seen whole goes on to the next");
+    assert.equal(diffStep(-1, { top: 300, bottom: 400 }, 100, 600, step, 5000), 0, "a change whose start shows goes back to the previous");
+    // A file's first change, too near its top to be put at the start line: the view cannot scroll
+    // up, so Previous goes to the previous change rather than doing nothing.
+    assert.equal(diffStep(-1, { top: 60, bottom: 2060 }, 100, 600, step, 0), 0, "nothing to scroll up: the previous change");
+    assert.equal(diffStep(-1, { top: 60, bottom: 2060 }, 100, 600, step, 20), -20, "only as far as the view scrolls");
+    assert.equal(diffStep(1, { top: 100, bottom: 2100 }, 100, 600, step, 0), 0, "nothing to scroll down: the next change");
+    assert.match(script, /const room = by > 0 \? main\.scrollHeight - main\.clientHeight - main\.scrollTop : main\.scrollTop;\s*const scroll = diffStep\(by, spanned, line, [^;]+, stepSize\(spanned\), room\);\s*if \(scroll !== 0\) \{\s*main\.scrollTop \+= scroll;\s*return;\s*\}\s*target = rows\[rows\.indexOf\(current\) \+ by\];/);
+    assert.match(script, /Math\.min\(DIFF_STEP\.lines \* \(spanned\.bottom - spanned\.top\) \/ spanned\.rows, DIFF_STEP\.share \* window\.innerHeight\)/);
   });
 });
