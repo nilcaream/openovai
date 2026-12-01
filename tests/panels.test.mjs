@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { VOICES } from "../lib/chat/speech.mjs";
 
-import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, dictateLine, DICTATE, DICTATE_OFF_TITLE, voiceControls, voiceKey, voiceLine, speakerButton, speechLine, dictationSwitch, DICTATION_SIZE, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, SPEAKER_OFF_TITLE, listening, heardOf, replayAction, replayTitle, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
+import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, dictateLine, DICTATE, DICTATE_OFF_TITLE, voiceControls, voiceKey, voiceLine, speakerButton, speechLine, dictationSwitch, DICTATION_SIZE, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, SPEAKER_OFF_TITLE, listening, heardOf, replayAction, replayTitle, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withPaths, unlooked, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
 import { localAt, refTo, references } from "../lib/chat/refs.mjs";
 
 const LEADER = "Leader";
@@ -31,6 +31,18 @@ describe("following the newest row", () => {
 describe("the Leader's window of rows", () => {
   it("is fifty rows", () => {
     assert.equal(WINDOW, 50);
+  });
+  it("waits for the paths of the rows it draws, and only of those", () => {
+    const rows = [{ text: "old /r/a.md" }, { tool: "Bash" }, { text: "drawn /r/a.md" }, { text: "live", viewable: [] }];
+    assert.equal(unlooked(rows, 2, 4), true, "a row with words and no paths yet waits");
+    assert.equal(unlooked(rows, 1, 2), false, "a row with no words has no paths to wait for");
+    assert.equal(unlooked(rows, 3, 4), false, "a row sent live came with its paths");
+    withPaths(rows, [{ index: 2, viewable: ["a.md"], root: "/r" }], 2, 4);
+    assert.deepEqual(rows[2], { text: "drawn /r/a.md", viewable: ["a.md"], root: "/r" });
+    assert.equal(rows[0].viewable, undefined, "a row outside the range is not looked up");
+    assert.equal(unlooked(rows, 2, 4), false);
+    withPaths(rows, [], 0, 1);
+    assert.deepEqual(rows[0].viewable, [], "a row the server gave nothing for links nothing rather than waiting");
   });
   it("starts at the oldest of the newest rows counted back from the end", () => {
     const all = () => true;

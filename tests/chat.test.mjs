@@ -2976,8 +2976,9 @@ describe("the stream", () => {
   });
 
   // The page links a path only when the view shows it, and it learns which from the row: the
-  // server adds the paths to every row it sends, live and on a connect, and never to the file.
-  it("sends a row with the paths in its words the file view shows, live and on a connect", async () => {
+  // server adds the paths to a row it sends live, and never to the file. The rows of a connect go
+  // as they are written, and the paths of the ones the page draws are asked for by range.
+  it("sends a row with the paths in its words the file view shows live, and those of a range on asking", async () => {
     fs.mkdirSync(path.join(instance, "temp"), { recursive: true });
     fs.writeFileSync(path.join(instance, "temp", "view-row.md"), "# Row\n");
     const client = await listen();
@@ -2989,8 +2990,13 @@ describe("the stream", () => {
     assert.deepEqual(client.events.find(answered).data.row.viewable, ["temp/view-row.md"]);
     const kept = read(instance, OTHER).at(-1);
     assert.equal(kept.viewable, undefined, "the paths were written into the conversation");
-    const again = JSON.parse((await page("GET", `/sessions/${OTHER}/messages`)).body).messages.at(-1);
-    assert.deepEqual(again.viewable, ["temp/view-row.md"]);
+    const all = JSON.parse((await page("GET", `/sessions/${OTHER}/messages`)).body).messages;
+    assert.equal(all.at(-1).viewable, undefined, "a connect looked up the paths of every row");
+    const last = all.length - 1;
+    const asked = JSON.parse((await page("GET", `/sessions/${OTHER}/paths?from=${last - 1}&to=${last + 1}`)).body).paths;
+    assert.deepEqual(asked, [{ index: last - 1, viewable: [] }, { index: last, viewable: ["temp/view-row.md"] }]);
+    const before = JSON.parse((await page("GET", `/sessions/${OTHER}/paths?from=${last - 1}&to=${last}`)).body).paths;
+    assert.deepEqual(before, [{ index: last - 1, viewable: [] }], "the range ends where it was asked to");
     await end(OTHER, 500);
   });
 

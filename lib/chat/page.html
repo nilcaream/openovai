@@ -415,7 +415,7 @@
 
   import { answerOf, dialogOf } from "./dialog.mjs";
   import { stampOf } from "./clock.mjs";
-  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, dictateLine, voiceControls, speakerButton, listening, heardOf, replayAction, replayTitle, speechLine, dictationSwitch, voiceOf, voicesOf, stepVoice, escapeAction, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, versionTitle, windowStart, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
+  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, dictateLine, voiceControls, speakerButton, listening, heardOf, replayAction, replayTitle, speechLine, dictationSwitch, voiceOf, voicesOf, stepVoice, escapeAction, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, unlooked, versionTitle, windowStart, withPaths, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
   import { html as markdownOf, row as rowOf, talks, unseen } from "./render.mjs";
   import { refTo, references } from "./refs.mjs";
 
@@ -1324,7 +1324,7 @@
     // them), `quiet` whether the comms switch hid the messages when the window was last settled,
     // and `crowded` whether rows came or went since, so the window may hold more than it should.
     // `leave` puts the draft back in a box that shows an earlier prompt.
-    return { name, leads, section, nameLine, info, word, fitPlaceholder, facts, composer, stop, speaker, voicePill, voiceBar, spoken, rows, cards, jump, unread, tail, doing, tip, standing, stood: null, box, typed, leave, view, keep, shown: 0, from: 0, quiet: false, crowded: false, drawn: new Map(), loading: false, last: null, lines: new Map(), bubbles: new Map(), waiting: new Map() };
+    return { name, leads, section, nameLine, info, word, fitPlaceholder, facts, composer, stop, speaker, voicePill, voiceBar, spoken, rows, cards, jump, unread, tail, doing, tip, standing, stood: null, box, typed, leave, view, keep, shown: 0, from: 0, quiet: false, crowded: false, drawn: new Map(), loading: false, looking: false, last: null, lines: new Map(), bubbles: new Map(), waiting: new Map() };
   }
 
   // When a row was written, in the reader's own zone (clock.mjs), and the clock alone where the
@@ -2778,11 +2778,41 @@
       panel.crowded = false;
       const start = windowStart(about.rows.length, WINDOW, seenBy(panel, about));
       if (start > panel.from) trimTo(panel, start);
-      else if (start < panel.from) drawOlder(panel, about, start);
+      else if (start < panel.from) {
+        // Older rows whose paths are not in yet: the window is crowded still, and the tick after
+        // they are in draws them.
+        if (!looked(panel, about, start, panel.from)) {
+          panel.crowded = true;
+          return;
+        }
+        drawOlder(panel, about, start);
+      }
       if (!atTheNewest(panel.rows)) panel.rows.scrollTop = panel.rows.scrollHeight;
     } else if (loadsOlder(false, panel.rows.scrollTop, panel.rows.clientHeight, panel.from)) {
-      drawOlder(panel, about, windowStart(panel.from, WINDOW, seenBy(panel, about)));
+      const start = windowStart(panel.from, WINDOW, seenBy(panel, about));
+      if (looked(panel, about, start, panel.from)) drawOlder(panel, about, start);
     }
+  }
+
+  // Whether the rows `from` up to `to` of a panel have their paths in, the ones the page links.
+  // When they have not, the server is asked for them once, and the panel is drawn again when they
+  // are in; until then the rows wait, so a row's links open as soon as it is drawn.
+  function looked(panel, about, from, to) {
+    if (!unlooked(about.rows, from, to)) return true;
+    if (panel.looking) return false;
+    panel.looking = true;
+    call(`/sessions/${encodeURIComponent(panel.name)}/paths?from=${from}&to=${to}`)
+      .then((response) => response.json())
+      .then(({ paths }) => {
+        const now = state.panels[panel.name];
+        if (now !== undefined && now.rows !== null) withPaths(now.rows, paths, from, to);
+        panel.looking = false;
+        draw();
+      })
+      .catch(() => {
+        panel.looking = false;
+      });
+    return false;
   }
 
   function drawPanel(panel) {
@@ -2844,12 +2874,12 @@
       // jump pill counts (drawRange).
       let landed = false;
       let messages = 0;
-      if (about.rows.length > panel.shown) {
-        // A panel's first draw starts at the oldest of its newest WINDOW rows a reader can see, so a
-        // long log builds fifty rows, not thousands; older ones are drawn as the reader scrolls up.
-        let from = panel.shown;
+      // A panel's first draw starts at the oldest of its newest WINDOW rows a reader can see, so a
+      // long log builds fifty rows, not thousands; older ones are drawn as the reader scrolls up.
+      // Rows whose paths are not in yet wait for them (looked).
+      const from = panel.shown === 0 ? windowStart(about.rows.length, WINDOW, seenBy(panel, about)) : panel.shown;
+      if (about.rows.length > panel.shown && looked(panel, about, from, about.rows.length)) {
         if (panel.shown === 0) {
-          from = windowStart(about.rows.length, WINDOW, seenBy(panel, about));
           panel.from = from;
           panel.quiet = panel.rows.classList.contains("comms-hidden");
         }
