@@ -29,8 +29,8 @@ describe("following the newest row", () => {
 });
 
 describe("the Leader's window of rows", () => {
-  it("is a hundred rows", () => {
-    assert.equal(WINDOW, 100);
+  it("is fifty rows", () => {
+    assert.equal(WINDOW, 50);
   });
   it("starts at the oldest of the newest rows counted back from the end", () => {
     const all = () => true;

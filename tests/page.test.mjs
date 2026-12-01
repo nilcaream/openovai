@@ -1542,7 +1542,7 @@ describe("the script", () => {
   // the same size as the reader scrolls up, and trims back to the newest once the reader is at the
   // bottom again (panels.mjs windowStart, loadsOlder). The first draw starts at the window rather
   // than building every row and trimming.
-  it("keeps the newest hundred rows a reader sees on every panel, and draws older ones as they scroll up", () => {
+  it("keeps the newest fifty rows a reader sees on every panel, and draws older ones as they scroll up", () => {
     assert.match(script, /from = windowStart\(about\.rows\.length, WINDOW, seenBy\(panel, about\)\);\s*panel\.from = from;/, "the first draw of any panel starts at its window");
     assert.match(script, /panel\.shown = about\.rows\.length;\s*(?:\/\/[^\n]*\n\s*)*panel\.crowded = true;/, "every panel settles its window at the next tick");
     assert.doesNotMatch(script, /drawn\.shift\(\)/, "a Worker's panel has no trim of its own");

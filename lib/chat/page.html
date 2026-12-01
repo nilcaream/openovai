@@ -2846,7 +2846,7 @@
       let messages = 0;
       if (about.rows.length > panel.shown) {
         // A panel's first draw starts at the oldest of its newest WINDOW rows a reader can see, so a
-        // long log builds a hundred rows, not thousands; older ones are drawn as the reader scrolls up.
+        // long log builds fifty rows, not thousands; older ones are drawn as the reader scrolls up.
         let from = panel.shown;
         if (panel.shown === 0) {
           from = windowStart(about.rows.length, WINDOW, seenBy(panel, about));
