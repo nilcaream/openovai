@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { after, describe, it } from "node:test";
 
 import { CAPTURES, KEPT, capture, captured, clearCaptures, diffFile, diffView, drawnLines, folds, runs, splitHighlighted } from "../lib/chat/diff.mjs";
@@ -332,5 +333,39 @@ describe("what the view draws", () => {
     assert.match(page, /title="Previous change \(p, Shift\+F7\)">Previous<\/button><button type="button" data-go="change" data-by="1" title="Next change \(n, F7\)">Next<\/button>/);
     assert.match(page, />Unified<\/button><button type="button" class="wrap" aria-pressed="true"[^>]*>Word wrap<\/button>/);
     assert.match(page, /<div class="hscroll" hidden><div><\/div><\/div>\n<\/main>/);
+  });
+
+  // Next and Previous move through a change too long to be seen at once a step at a time, each step
+  // about twenty lines and at most a share of the window, cut to what is left of the change; only
+  // once its end (or start) is in does the next (or previous) change get gone to.
+  it("steps through a long change before it goes to the next one, and back up it before the previous one", () => {
+    const script = fs.readFileSync(path.join(import.meta.dirname, "..", "lib", "chat", "diff.js"), "utf8");
+    const toggle = () => {};
+    const page = { document: { documentElement: { classList: { toggle } }, addEventListener: () => {} }, localStorage: { getItem: () => null } };
+    const { DIFF_STEP, diffStep } = vm.runInNewContext(`${script}\n({ DIFF_STEP, diffStep });`, page);
+    assert.equal(DIFF_STEP.lines, 20);
+    assert.equal(DIFF_STEP.share, 0.3);
+    // A change of 100 lines of 20px from y=100, gone to; the view ends at y=600, and its start line
+    // (head and the room above a change) is y=100.
+    const step = 400;
+    let top = 100;
+    const walked = [];
+    for (let scroll = diffStep(1, { top, bottom: top + 2000 }, 100, 600, step); scroll !== 0; scroll = diffStep(1, { top, bottom: top + 2000 }, 100, 600, step)) {
+      walked.push(scroll);
+      top -= scroll;
+    }
+    assert.deepEqual(walked, [400, 400, 400, 300], "down a step at a time, the last cut to the change's end");
+    assert.equal(top + 2000, 600, "its last line ends at the view's bottom");
+    const back = [];
+    for (let scroll = diffStep(-1, { top, bottom: top + 2000 }, 100, 600, step); scroll !== 0; scroll = diffStep(-1, { top, bottom: top + 2000 }, 100, 600, step)) {
+      back.push(scroll);
+      top -= scroll;
+    }
+    assert.deepEqual(back, [-400, -400, -400, -300], "and up again to where the change was gone to");
+    assert.equal(top, 100);
+    assert.equal(diffStep(1, { top: 100, bottom: 400 }, 100, 600, step), 0, "a change seen whole goes on to the next");
+    assert.equal(diffStep(-1, { top: 300, bottom: 400 }, 100, 600, step), 0, "a change whose start shows goes back to the previous");
+    assert.match(script, /const scroll = diffStep\(by, spanned, line, [^;]+, stepSize\(current\)\);\s*if \(scroll !== 0\) \{\s*main\.scrollTop \+= scroll;\s*return;\s*\}\s*target = rows\[rows\.indexOf\(current\) \+ by\];/);
+    assert.match(script, /return Math\.min\(DIFF_STEP\.lines \* height, DIFF_STEP\.share \* window\.innerHeight\);/);
   });
 });
