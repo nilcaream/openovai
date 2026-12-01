@@ -43,16 +43,14 @@ describe("the Claude Code variables a start writes down", () => {
       "  CLAUDE_CODE_ARTIFACT = 1",
       "  CLAUDE_CODE_OAUTH_TOKEN = *** (passed on)",
       "  CLAUDE_CODE_PROJECT_DIR_NAME = workspace",
-      "  CLAUDE_CODE_SILENT_TURN_REMINDER = 0 (not for the Leader)",
+      "  CLAUDE_CODE_SILENT_TURN_REMINDER = 0",
       "  CLAUDE_CONFIG_DIR = /home/user/openovai/.local",
       "  DISABLE_AUTOUPDATER = 0 (overridden: 1)",
     ]);
   });
 
-  // The Leader keeps Claude Code's own turn reminder (lib/claude.mjs).
-  it("names the Leader on a variable it goes without", () => {
+  it("says a silent-turn reminder the shell set is passed on to every seat", () => {
     const line = (lines) => lines.find((one) => one.startsWith("  CLAUDE_CODE_SILENT_TURN_REMINDER ="));
-    assert.equal(line(gathered("/home/user/openovai", "inherit", MOCKUP_SHELL)), "  CLAUDE_CODE_SILENT_TURN_REMINDER = 0 (not for the Leader)");
     assert.equal(line(gathered("/home/user/openovai", "inherit", { ...MOCKUP_SHELL, CLAUDE_CODE_SILENT_TURN_REMINDER: "1" })), "  CLAUDE_CODE_SILENT_TURN_REMINDER = 1 (passed on)", "a value the shell set stands for every seat");
   });
 
@@ -87,7 +85,7 @@ describe("the Claude Code variables a start writes down", () => {
       "  CLAUDE_CODE_ARTIFACT = 0 (passed on)",
       "  CLAUDE_CODE_EFFORT_LEVEL = max (removed)",
       "  CLAUDE_CODE_PROJECT_DIR_NAME = workspace",
-      "  CLAUDE_CODE_SILENT_TURN_REMINDER = 0 (not for the Leader)",
+      "  CLAUDE_CODE_SILENT_TURN_REMINDER = 0",
       `  CLAUDE_CONFIG_DIR = /somewhere/else/.local (overridden: ${home(root)})`,
       "  DISABLE_AUTOUPDATER = 1",
     ]);

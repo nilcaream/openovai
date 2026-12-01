@@ -961,10 +961,12 @@ describe("starting a seat", () => {
     assert.deepEqual([...new Set(said)], ["CLAUDE_CODE_ARTIFACT: 1"]);
   });
 
-  it("turns Claude Code's silent-turn reminder off in every start of a seat", () => {
-    const said = fs.readFileSync(paul.log, "utf8").split("\n").filter((line) => line.startsWith("CLAUDE_CODE_SILENT_TURN_REMINDER: "));
-    assert.ok(said.length > 0, "no start of the seat is in its log");
-    assert.deepEqual([...new Set(said)], ["CLAUDE_CODE_SILENT_TURN_REMINDER: 0"]);
+  it("turns Claude Code's silent-turn reminder off in every start of a seat, the Leader's too", () => {
+    for (const seat of [martin, paul]) {
+      const said = fs.readFileSync(seat.log, "utf8").split("\n").filter((line) => line.startsWith("CLAUDE_CODE_SILENT_TURN_REMINDER: "));
+      assert.ok(said.length > 0, "no start of the seat is in its log");
+      assert.deepEqual([...new Set(said)], ["CLAUDE_CODE_SILENT_TURN_REMINDER: 0"]);
+    }
   });
 
   it("runs it in print mode over the streaming protocol, asking here for a call auto mode leaves to a person", () => {

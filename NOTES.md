@@ -91,6 +91,12 @@ with it. Measured on the bug-table task, 30 runs each: the Leader's persona gave
 in 11 of 30 runs without the tool, and in 27 of 30 with it; in the other 3 the table reached no
 client.
 
+**The Leader is no longer told "the user hasn't heard from you in a while".** Claude Code's
+silent-turn reminder is now off for the Leader too, as it has been for Workers: the Leader talks
+to you through `tell_user`, and the reminder only drew plain words between its calls that nobody
+needed. A `CLAUDE_CODE_SILENT_TURN_REMINDER` set in the shell the server starts from still stands,
+for every seat.
+
 ## 0.28.0
 
 **This version pins Claude Code 2.1.329, where the last pinned 2.1.323.** Two of its changes show

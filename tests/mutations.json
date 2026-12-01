@@ -764,12 +764,23 @@
   },
   {
     "name": "a seat runs with the silent-turn reminder",
-    "catches": "turns Claude Code's silent-turn reminder off in every start of a seat",
+    "catches": "turns Claude Code's silent-turn reminder off in every start of a seat, the Leader's too",
     "edits": [
       {
         "file": "lib/claude.mjs",
         "from": "      env.CLAUDE_CODE_SILENT_TURN_REMINDER = \"0\";\n",
         "to": ""
+      }
+    ]
+  },
+  {
+    "name": "the Leader runs with the silent-turn reminder",
+    "catches": "turns Claude Code's silent-turn reminder off in every start of a seat, the Leader's too",
+    "edits": [
+      {
+        "file": "lib/chat/session.mjs",
+        "from": "      env: environment(instance.root, instance.config.auth, seat),\n",
+        "to": "      env: Object.fromEntries(Object.entries(environment(instance.root, instance.config.auth, seat)).filter(([name]) => !live || name !== \"CLAUDE_CODE_SILENT_TURN_REMINDER\")),\n"
       }
     ]
   },
