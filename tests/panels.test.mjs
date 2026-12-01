@@ -193,7 +193,7 @@ describe("the Leader's voice pill and its controls", () => {
     assert.deepEqual(voiceLine({ voice, phase: "recording", elapsed: 7_900 }), { look: "recording", text: "Listening 0:07", title: "Listening. Esc aborts, Space pauses, Tab stops and puts the text in the box, Enter sends it" });
     assert.equal(voiceLine({ voice, phase: "recording", elapsed: 119_000 }).text, "Listening 1:59");
     assert.deepEqual(voiceLine({ voice, phase: "working", said: { text: "an old one", why: "" } }), { look: "working", text: "Transcribing…", title: "Enter sends it as soon as the text lands. Esc aborts: what is already text lands in the box, the rest is dropped" });
-    assert.deepEqual(voiceLine({ voice, said: { text: "Microphone appears muted", why: "No sound was heard." } }), { look: "said", text: "Microphone appears muted", title: "No sound was heard." });
+    assert.deepEqual(voiceLine({ voice, said: { text: "Mic muted", why: "No sound was heard." } }), { look: "said", text: "Mic muted", title: "No sound was heard." });
     assert.equal(voiceLine({ voice, phase: "idle" }), null, "no pill");
     assert.equal(voiceLine({ voice: on("uninstalled") }), null, "no pill before the User asks for the install");
     assert.equal(voiceLine({ voice: null, said: { text: "x", why: "" } }), null, "no pill while voice is off");

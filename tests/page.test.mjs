@@ -1085,11 +1085,15 @@ describe("the script", () => {
   it("holds the pill at one width while a dictation goes, wide enough for all it says then", () => {
     const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
     const voice = { on: true, state: "ready", detail: "", language: "en" };
-    const states = [{ phase: "recording", elapsed: 599_000 }, { phase: "paused", elapsed: 599_000 }, { phase: "working" }, { phase: "working", sends: true }].map((at) => voiceLine({ voice, ...at }).text);
+    const states = [{ phase: "recording", elapsed: 600_000 }, { phase: "paused", elapsed: 600_000 }, { phase: "working" }, { phase: "working", sends: true }].map((at) => voiceLine({ voice, ...at }).text);
     const notices = [...script.matchAll(/voiceSaid\("([^"]+)"/g)].map((match) => match[1]);
     const taken = script.match(/const VOICE_TAKEN = "([^"]+)";/)[1];
     assert.equal(script.match(/voiceSaid\(/g).length - 1, notices.length + script.match(/voiceSaid\(VOICE_TAKEN,/g).length, "every notice is a literal the check can read");
+    // The User, 2026-12-03 (lab feedback 3): a notice is one or two words, read in its second; the
+    // text in the box says the rest. So the widest is a state, "Listening 10:00".
+    for (const notice of [...notices, taken]) assert.ok(notice.split(" ").length <= 2, `"${notice}" is one or two words`);
     const widest = Math.max(...[DICTATE, ...states, ...notices, taken].map((text) => text.length));
+    assert.equal(widest, "Listening 10:00".length);
     assert.equal(declared(".pills .voice-pill").padding, "2px 12px");
     assert.equal(declared(".pills .voice-pill").border, "1px solid var(--line)");
     assert.equal(declared(".pills .voice-pill").font.includes("inherit") && declared(".pills .voice-pill")["font-family"], "var(--mono)", "a ch is a character");
@@ -1097,7 +1101,7 @@ describe("the script", () => {
     assert.match(script, /panel\.voicePill\.classList\.toggle\("fixed", dictation\.phase !== "idle" \|\| dictation\.said !== null\);/);
   });
 
-  // The User, 2026-12-03 (lab feedback 1): a notice such as "No speech heard" stays a second at most,
+  // The User, 2026-12-03 (lab feedback 1): a notice such as "No speech" stays a second at most,
   // then the pill says Dictate again.
   it("keeps what came of a dictation in the pill for a second at most", () => {
     assert.match(script, /const VOICE_SAID_FOR = 1000;/);
@@ -1118,7 +1122,7 @@ describe("the script", () => {
   it("sends a dictation as its text lands when Send or Enter asked for it, and only then", () => {
     assert.match(script, /else if \(does === "send" && dictation\.phase === "working"\) \{\s*dictation\.sends = true;\s*voicePanels\(\);\s*\}/);
     assert.match(script, /putDictated\(panel, said\.text, dictation\.sends\);/);
-    assert.match(script, /if \(!send\) return;\s*if \(box\.disabled\) voiceSaid\("Kept in the box", [^)]*\);\s*else panel\.composer\.requestSubmit\(\);/);
+    assert.match(script, /if \(!send\) return;\s*if \(box\.disabled\) voiceSaid\("Kept", [^)]*\);\s*else panel\.composer\.requestSubmit\(\);/);
     assert.match(script, /putDictated\(panel, kept\.text\);/, "what an abort keeps is never sent");
     assert.doesNotMatch(script, /SEND_AFTER|Sending…|keepUnsent/, "voice mode only reads replies aloud");
   });
@@ -1189,7 +1193,7 @@ describe("the script", () => {
     assert.match(script, /function voiceChanged\(\) \{\s*if \(\(dictation\.phase === "recording" \|\| dictation\.phase === "paused"\) && state\.voice\?\.state !== "ready"\) \{\s*abortDictation\(/);
     assert.match(script, /draw\(\);\s*if \(notice !== null\) notified\(notice\);\s*if \(name === "voice"\) voiceChanged\(\);/);
     // Another tab took the voice: told at this one's next stretch, or in its last one's answer.
-    assert.match(script, /const VOICE_TAKEN = "Another tab took the voice";/);
+    assert.match(script, /const VOICE_TAKEN = "Other tab";/);
     assert.match(script, /function dictationTaken\(\) \{\s*if \(dictation\.capture !== null\) endCapture\(dictation\.capture\);\s*dictation\.abort\?\.abort\(\);[^]*?dictation\.phase = "idle";[^]*?voiceSaid\(VOICE_TAKEN, "[^"]*What is in the box stays\."\);/);
     assert.match(script, /if \(said\.replaced === true\) \{\s*if \(dictation\.id === id\) dictationTaken\(\);\s*return null;\s*\}\s*if \(!answered\.ok\)/);
     assert.doesNotMatch(script, /said\.taken/, "`taken` is the word of a stretch accepted (202), never of one refused");

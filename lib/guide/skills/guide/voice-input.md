@@ -86,7 +86,7 @@ voice mode, where the Leader's answers are read aloud: see voice-mode.md.
 - Abort (Esc) is for when the person does not want to wait, a busy CPU say: it stops at once,
   listening, paused or while the speech is turned into text. The speech process is stopped, so
   the work does not go on using the CPU; the text of the parts already done lands in the box,
-  never sent ("Aborted, the text so far kept"), or nothing when none was ("Dictation aborted");
+  never sent, or nothing when none was; the pill says "Aborted" either way, and the box shows which;
   the audio since the last cut and the part being worked on are dropped, and the box takes
   typing again at once. The next recording loads the model again, a few seconds that pass while
   the person speaks. Stop and Tab never abort.
@@ -99,13 +99,13 @@ voice mode, where the Leader's answers are read aloud: see voice-mode.md.
   ("Sending…" once Send or Enter asked for it), its ground filling from the left as the
   work left after Stop goes. The fill moves steadily at a speed guessed on the slow side, and it
   stops short of the end while work is left. When the text comes the rest is swept full in about
-  a tenth of a second, and the text lands as the sweep ends. After, for a second at most, what came of it when no text did, with the
-  reason in its hover: "Microphone appears muted", "No speech heard", "Not turned into text", "No
-  microphone", "Dictation aborted", "Aborted, the text so far kept", "Kept in the box" (Send
-  asked for while the Leader's box takes no message). A click on the pill then starts the next
+  a tenth of a second, and the text lands as the sweep ends. After, for a second at most, what came of it when no text did, in one
+  or two words, with the reason in its hover: "Mic muted", "No speech", "Failed" (not turned into
+  text), "No mic", "Aborted", "Kept" (Send asked for while the Leader's box takes no message, so
+  the text waits there), "Other tab" (a dictation started in another tab took the voice). A click on the pill then starts the next
   dictation. Nothing in the pill or its controls blinks.
 - While a dictation goes, and while what came of it shows, the pill keeps one width, that of the
-  longest it says then ("Aborted, the text so far kept"), with the text at the left and the room
+  longest it says then ("Listening 10:00"), with the text at the left and the room
   at the right, so its controls never move; at rest it is as wide as "Dictate".
 - The pill and its controls are not in the Tab order and show no focus ring: a click on one puts
   the focus back in the Leader's box, and the keys above are the keyboard's way to them.

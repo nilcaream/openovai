@@ -188,9 +188,9 @@
      for what came of it; its hover says why. Nothing in it blinks */
   .pills .voice-pill { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; font-family: var(--mono); font-size: .78rem; background: var(--panel); border: 1px solid var(--line); color: var(--fg-faint); border-radius: 999px; padding: 2px 12px; cursor: default; }
   /* one width while a dictation goes and while what came of it shows, so the controls right of it
-     never move under the mouse: the longest it says then, "Aborted, the text so far kept", 29
-     characters of the monospace font, plus its own padding and border; the text at the left */
-  .pills .voice-pill.fixed { width: calc(29ch + 26px); text-align: left; }
+     never move under the mouse: the longest it says then, "Listening 10:00", 15 characters of the
+     monospace font, plus its own padding and border; the text at the left */
+  .pills .voice-pill.fixed { width: calc(15ch + 26px); text-align: left; }
   .pills .voice-pill.idle { cursor: pointer; }
   .pills .voice-pill.idle:hover { color: var(--fg); }
   .pills .voice-pill.off { opacity: .55; }
@@ -1550,7 +1550,7 @@
     box.dispatchEvent(new Event("input"));
     if (!box.disabled) box.focus();
     if (!send) return;
-    if (box.disabled) voiceSaid("Kept in the box", "The Leader's box takes no message now: the dictated line waits there to be sent.");
+    if (box.disabled) voiceSaid("Kept", "The Leader's box takes no message now: the dictated line waits there to be sent.");
     else panel.composer.requestSubmit();
   }
 
@@ -1804,14 +1804,14 @@
     dictation.sends = false;
     clearInterval(dictation.clock);
     if (recording) voicePanels();
-    else voiceSaid("Dictation aborted", "The recording was dropped before it was turned into text; nothing went into the box.");
+    else voiceSaid("Aborted", "The recording was dropped before it was turned into text; nothing went into the box.");
     if (panel !== undefined && !panel.box.disabled) panel.box.focus();
     call(`/voice/cancel?dictation=${id}`, { method: "POST" })
       .then((answered) => answered.json())
       .then((kept) => {
         if (panel === undefined || typeof kept.text !== "string" || kept.text.trim() === "") return;
         putDictated(panel, kept.text);
-        voiceSaid("Aborted, the text so far kept", "What was already turned into text is in the box, not sent; the rest of the recording was dropped.");
+        voiceSaid("Aborted", "What was already turned into text is in the box, not sent; the rest of the recording was dropped.");
       })
       .catch(() => {});
   }
@@ -1968,8 +1968,8 @@
       }
       if (said.cancelled === true) return;
       if (typeof said.error === "string") throw new Error(said.error);
-      if (said.silent === true) voiceSaid("Microphone appears muted", "The recording held no sound at all. Check that the microphone is not muted.");
-      else if (typeof said.text !== "string" || said.text.trim() === "") voiceSaid("No speech heard", "The recording held sound but no speech.");
+      if (said.silent === true) voiceSaid("Mic muted", "The recording held no sound at all. Check that the microphone is not muted.");
+      else if (typeof said.text !== "string" || said.text.trim() === "") voiceSaid("No speech", "The recording held sound but no speech.");
       else {
         // The text comes with the last step of the work: the pill sweeps full, then it lands.
         dictation.progress = { done: 1, upto: 1, pace: 0 };
@@ -1981,7 +1981,7 @@
         putDictated(panel, said.text, dictation.sends);
       }
     } catch (error) {
-      if (!abort.signal.aborted) voiceSaid("Not turned into text", error.message);
+      if (!abort.signal.aborted) voiceSaid("Failed", error.message);
     } finally {
       // An aborted one is over already, and the next recording may be on by now.
       if (dictation.abort === abort) {
@@ -2048,7 +2048,7 @@
       }
     } catch (error) {
       dictation.phase = "idle";
-      voiceSaid("No microphone", error.message);
+      voiceSaid("No mic", error.message);
       return;
     }
     call("/voice/warm", { method: "POST" }).catch(() => {});
@@ -2078,7 +2078,7 @@
 
   // Another tab started a dictation, which took the voice from this one (voice.stretch): the
   // recording ends, and the box keeps what it holds.
-  const VOICE_TAKEN = "Another tab took the voice";
+  const VOICE_TAKEN = "Other tab";
 
   function dictationTaken() {
     if (dictation.capture !== null) endCapture(dictation.capture);
