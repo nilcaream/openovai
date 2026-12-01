@@ -1103,7 +1103,7 @@ describe("the script", () => {
 
   // The User, 2026-12-03 (lab feedback 2, 4): the pill has one width while its controls show, so they
   // never move under the mouse: as wide as the longest it says then (in the pill's monospace font,
-  // a ch a character), the text at the left and the room at the right, with the pill's own padding
+  // a ch a character), the text centred in it (the User, 14:28, to look at), with the pill's own padding
   // and border and nothing added. With no controls (at rest, voice off, an install, the microphone
   // being asked for, voice mode's lines, a notice after a dictation) it is as wide as its text.
   it("holds the pill at one width only while its controls show, wide enough for all it says then", () => {
@@ -1115,7 +1115,7 @@ describe("the script", () => {
     assert.equal(declared(".pills .voice-pill").padding, "2px 12px");
     assert.equal(declared(".pills .voice-pill").border, "1px solid var(--line)");
     assert.equal(declared(".pills .voice-pill").font.includes("inherit") && declared(".pills .voice-pill")["font-family"], "var(--mono)", "a ch is a character");
-    assert.deepEqual(declared(".pills .voice-pill.fixed"), { width: `calc(${widest}ch + 26px)`, "text-align": "left" });
+    assert.deepEqual(declared(".pills .voice-pill.fixed"), { width: `calc(${widest}ch + 26px)`, "text-align": "center" });
     assert.match(script, /const controls = voiceControls\(\{ phase: dictation\.phase, sends: dictation\.sends \}\);\s*panel\.voiceBar\.hidden = controls === null;\s*panel\.voicePill\.classList\.toggle\("fixed", controls !== null\);/);
     assert.equal(script.match(/classList\.toggle\("fixed"/g).length, 1);
   });

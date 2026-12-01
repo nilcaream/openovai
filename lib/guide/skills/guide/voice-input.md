@@ -105,8 +105,8 @@ voice mode, where the Leader's answers are read aloud: see voice-mode.md.
   the text waits there), "Other tab" (a dictation started in another tab took the voice). A click on the pill then starts the next
   dictation. Nothing in the pill or its controls blinks.
 - While its controls show (Listening..., Paused at, Transcribing..., Sending...), the pill keeps one
-  width, that of the longest it says then ("Listening... 10:00"), with the text at the left and the
-  room at the right, so its controls never move. Without them (at rest, voice input off, an
+  width, that of the longest it says then ("Listening... 10:00"), with the text centred in it, so
+  its controls never move. Without them (at rest, voice input off, an
   install, the microphone being asked for, voice mode's lines, what came of a dictation) it is as
   wide as its text.
 - The pill and its controls are not in the Tab order and show no focus ring: a click on one puts

@@ -189,8 +189,8 @@
   .pills .voice-pill { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; font-family: var(--mono); font-size: .78rem; background: var(--panel); border: 1px solid var(--line); color: var(--fg-faint); border-radius: 999px; padding: 2px 12px; cursor: default; }
   /* one width while its controls show, so they never move under the mouse: the longest it says
      then, "Listening... 10:00", 18 characters of the monospace font, plus its own padding and
-     border; the text at the left. Otherwise as wide as its text */
-  .pills .voice-pill.fixed { width: calc(18ch + 26px); text-align: left; }
+     border; the text centred in it. Otherwise as wide as its text */
+  .pills .voice-pill.fixed { width: calc(18ch + 26px); text-align: center; }
   .pills .voice-pill.idle { cursor: pointer; }
   .pills .voice-pill.idle:hover { color: var(--fg); }
   .pills .voice-pill.off { opacity: .55; }
