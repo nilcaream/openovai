@@ -1001,11 +1001,13 @@ describe("openovai.json changed while the server runs", () => {
       assert.equal((await page("GET", `/speech/${LEADER}/0/0`)).status, 404, "a row with no spoken summary has no speech");
       assert.equal((await fetch(`${url}/speech/${LEADER}/0/0`)).status, 401, "nor is it served to a page not signed in");
       await tell(LEADER, userFrame("how is it going")).answered;
-      assert.match(queuesHeardIn(leader.log).at(-1), /^<queue>\n {2}<user at="\d\d:\d\d" speak="true">how is it going<\/user>\n<\/queue>$/, "the Leader's frames say voice mode is on");
+      // The turn put words on the panel and said none aloud, so an `unspoken` event may follow it:
+      // the line is looked for among what the Leader heard, not taken as the last of it.
+      assert.match(queuesHeardIn(leader.log).find((one) => one.includes("how is it going")), /^<queue>\n {2}<user at="\d\d:\d\d" speak="true">how is it going<\/user>\n<\/queue>$/, "the Leader's frames say voice mode is on");
       await post({ on: false });
       assert.equal(settingsIn(chat.config).voice.speak, false);
       await tell(LEADER, userFrame("and now")).answered;
-      assert.equal(queuesHeardIn(leader.log).at(-1).includes("speak"), false, "and nothing once it is off");
+      assert.match(queuesHeardIn(leader.log).find((one) => one.includes("and now")), /<user at="\d\d:\d\d">and now<\/user>/, "and nothing once it is off");
     } finally {
       await tool(leader.secret, "settings", { change: { "voice.on": null, "voice.speak": null } });
       delete chat.voiceInstall;

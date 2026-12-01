@@ -423,8 +423,8 @@
     "edits": [
       {
         "file": "lib/templates/leader.md",
-        "from": "Call `write_desk`\n  with everything the next session needs, then call `restart_session`, then say \"Back in a\n  moment\" — that is the whole of your reply, and it goes to your panel.",
-        "to": "Say \"Back in a\n  moment\" — that is the whole of your reply, and it goes to your panel — then call `write_desk`\n  with everything the next session needs, then call `restart_session`."
+        "from": "Call `write_desk`\n  with everything the next session needs, then call `restart_session`, then send \"Back in a\n  moment\" with `tell_user` — that is the whole of your reply, and it goes to your panel.",
+        "to": "Send \"Back in a\n  moment\" with `tell_user` — that is the whole of your reply, and it goes to your panel — then call `write_desk`\n  with everything the next session needs, then call `restart_session`."
       }
     ]
   },
@@ -1193,8 +1193,8 @@
     "edits": [
       {
         "file": "lib/templates/leader.md",
-        "from": "Every text you write is on your panel the moment you write it, as on Claude Code's own command\nline: before a call, between calls and after the last one alike, in the order written.",
-        "to": "Text you write before a call is held back while the turn runs."
+        "from": "no other text for {{USER}}: a turn's words go by `tell_user`, and the turn ends in `<noop/>`.",
+        "to": "no other text for {{USER}}: a turn's words go by `tell_user`, and the turn ends in `<noop/>`. Text you write before a call is held back while the turn runs."
       }
     ]
   },

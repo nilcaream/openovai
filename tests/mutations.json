@@ -27,8 +27,8 @@
     "edits": [
       {
         "file": "lib/chat/session.mjs",
-        "from": "      record.said += 1;\n      if (wordsOf(text).trim() !== \"\") {",
-        "to": "      if (!noop) record.said += 1;\n      if (wordsOf(text).trim() !== \"\") {"
+        "from": "      record.said += 1;\n      if (words.trim() !== \"\") {",
+        "to": "      if (!noop) record.said += 1;\n      if (words.trim() !== \"\") {"
       }
     ]
   },

@@ -52,7 +52,7 @@
     "edits": [
       {
         "file": "lib/chat/session.mjs",
-        "from": "      if (wordsOf(text).trim() !== \"\") {\n        record.worded += 1;\n",
+        "from": "      if (words.trim() !== \"\") {\n        record.worded += 1;\n",
         "to": "      if (text.trim() !== \"\") {\n        record.worded += 1;\n"
       }
     ]
@@ -118,8 +118,8 @@
     "edits": [
       {
         "file": "lib/chat/lifecycle.mjs",
-        "from": "  if (record.unanswered !== null && record.ending === null && roleOf(instance, record.seat) === LEADER) {\n",
-        "to": "  if (record.unanswered !== null && record.ending === null) {\n"
+        "from": "  if (record.ending === null && roleOf(instance, record.seat) === LEADER) {\n",
+        "to": "  if (record.ending === null) {\n"
       }
     ]
   },
@@ -129,8 +129,8 @@
     "edits": [
       {
         "file": "lib/chat/lifecycle.mjs",
-        "from": "  if (record.unanswered !== null && record.ending === null && roleOf(instance, record.seat) === LEADER) {\n",
-        "to": "  if (record.unanswered !== null && roleOf(instance, record.seat) === LEADER) {\n"
+        "from": "  if (record.ending === null && roleOf(instance, record.seat) === LEADER) {\n",
+        "to": "  if (roleOf(instance, record.seat) === LEADER) {\n"
       }
     ]
   },
@@ -678,8 +678,8 @@
     "edits": [
       {
         "file": "lib/chat/session.mjs",
-        "from": "  record.lay();\n  record.said = 0;\n  record.worded = 0;\n  record.fresh = false;",
-        "to": "  record.said = 0;\n  record.worded = 0;\n  record.lay();\n  record.fresh = false;"
+        "from": "  record.lay();\n  record.said = 0;\n  record.worded = 0;\n  record.shown = 0;",
+        "to": "  record.said = 0;\n  record.worded = 0;\n  record.lay();\n  record.shown = 0;"
       }
     ]
   },
@@ -856,6 +856,105 @@
         "file": "lib/chat/lifecycle.mjs",
         "from": "      return cut.stopped === true\n        ? `Claude's service failed while",
         "to": "      return false\n        ? `Claude's service failed while"
+      }
+    ]
+  },
+  {
+    "name": "tell_user's spoken is dropped",
+    "catches": "keeps the spoken summary given beside the text as the row's spoken",
+    "edits": [
+      {
+        "file": "lib/chat/session.mjs",
+        "from": "  record.say(text, typeof spoken === \"string\" && spoken.trim() !== \"\" ? spoken.trim() : null);\n",
+        "to": "  record.say(text, null);\n"
+      }
+    ]
+  },
+  {
+    "name": "a text that is nothing but a spoken summary is an empty row",
+    "catches": "shows a text that is nothing but a spoken summary as its words, never as an empty row",
+    "edits": [
+      {
+        "file": "lib/chat/session.mjs",
+        "from": "      const words = wordsOf(text).trim() === \"\" && spoken !== null ? spoken : wordsOf(text);\n",
+        "to": "      const words = wordsOf(text);\n"
+      }
+    ]
+  },
+  {
+    "name": "tell_user takes a text that ends in a spoken block",
+    "catches": "refuses a text with no words in it, spoken or not, and a text that ends in a spoken block",
+    "edits": [
+      {
+        "file": "lib/chat/session.mjs",
+        "from": "  if (spokenOf(text).text !== text) {\n",
+        "to": "  if (false) {\n"
+      }
+    ]
+  },
+  {
+    "name": "a turn's notes are never told",
+    "catches": "tells the Leader once of a note in a turn that said words too, quoting it",
+    "edits": [
+      {
+        "file": "lib/chat/session.mjs",
+        "from": "  return record.summaries;\n}",
+        "to": "  return [];\n}"
+      }
+    ]
+  },
+  {
+    "name": "a spoken summary is not counted as said aloud",
+    "catches": "tells nothing of a voice-mode turn that said something aloud, or of a turn with no words and no line of the User's",
+    "edits": [
+      {
+        "file": "lib/chat/session.mjs",
+        "from": "        if (spoken !== null) {\n          record.voiced += 1;\n        }\n",
+        "to": ""
+      }
+    ]
+  },
+  {
+    "name": "a voice-mode turn with no words is told it said nothing aloud",
+    "catches": "tells nothing of a voice-mode turn that said something aloud, or of a turn with no words and no line of the User's",
+    "edits": [
+      {
+        "file": "lib/chat/session.mjs",
+        "from": "answer.failed || record.interrupting !== null || record.shown === 0 || record.voiced > 0) {",
+        "to": "answer.failed || record.interrupting !== null || record.voiced > 0) {"
+      }
+    ]
+  },
+  {
+    "name": "a voice-mode turn that said nothing aloud is never told",
+    "catches": "tells the Leader of a voice-mode turn that put words on the panel and said none aloud, once",
+    "edits": [
+      {
+        "file": "lib/chat/session.mjs",
+        "from": "  return turn.turns.some((one) => one.frame.event?.type === \"unspoken\") ? null : turn.at;\n",
+        "to": "  return null;\n"
+      }
+    ]
+  },
+  {
+    "name": "the note's event does not say the turn said nothing aloud",
+    "catches": "tells the Leader all of it in one event when a turn is more than one of these",
+    "edits": [
+      {
+        "file": "lib/chat/lifecycle.mjs",
+        "from": "BODY_SUMMARIZED(user, record.summarized, record.unspoken !== null)",
+        "to": "BODY_SUMMARIZED(user, record.summarized)"
+      }
+    ]
+  },
+  {
+    "name": "the unspoken event is raised again by the turn that answers it",
+    "catches": "tells the Leader of a voice-mode turn that put words on the panel and said none aloud, once",
+    "edits": [
+      {
+        "file": "lib/chat/session.mjs",
+        "from": "  return turn.turns.some((one) => one.frame.event?.type === \"unspoken\") ? null : turn.at;\n",
+        "to": "  return turn.at;\n"
       }
     ]
   }

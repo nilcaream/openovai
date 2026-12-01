@@ -12,7 +12,7 @@ import { after, before, describe, it } from "node:test";
 
 import { SERVER, read } from "../lib/chat/conversation.mjs";
 import { messageFrame, serverEvent, userFrame } from "../lib/chat/frames.mjs";
-import { BODY_CLOSING, BODY_CONTEXT_ERROR, BODY_CONTEXT_WARNING, BODY_CONTEXT_WORKER, BODY_RESTARTED, BODY_UNANSWERED, SIGN_IN_EXPIRED, SIGN_IN_ROW, close, cutWords, deliver } from "../lib/chat/lifecycle.mjs";
+import { BODY_CLOSING, BODY_CONTEXT_ERROR, BODY_CONTEXT_WARNING, BODY_CONTEXT_WORKER, BODY_RESTARTED, BODY_SUMMARIZED, BODY_UNANSWERED, BODY_UNSPOKEN, SIGN_IN_EXPIRED, SIGN_IN_ROW, close, cutWords, deliver } from "../lib/chat/lifecycle.mjs";
 import { wallClock } from "../lib/chat/log.mjs";
 import * as quota from "../lib/chat/quota.mjs";
 import * as usage from "../lib/chat/usage.mjs";
@@ -902,7 +902,7 @@ describe("tell_user", () => {
   });
 
   const TABLE = "| function | bug |\n|---|---|\n| total | adds the tax twice |\n| money | rounds down |";
-  const tells = (message) => ({ OPENOVAI_STAND_IN_TOOL: JSON.stringify([{ name: "tell_user", arguments: { message } }]), OPENOVAI_STAND_IN_REPLY: "<noop/>" });
+  const tells = (args) => ({ OPENOVAI_STAND_IN_TOOL: JSON.stringify([{ name: "tell_user", arguments: args }]), OPENOVAI_STAND_IN_REPLY: "<noop/>" });
   const listed = async (secret) => JSON.parse((await call(secret, "tools/list")).body).result.tools.map((entry) => entry.name);
   const rowsOf = (seat) => panel(instance, seat).filter((row) => row.from === seat && row.noop !== true).map(({ at, ...row }) => row);
 
@@ -912,13 +912,13 @@ describe("tell_user", () => {
     const paul = await seatUp(WORKER);
     assert.ok((await listed(martin.secret)).includes("tell_user"));
     assert.ok(!(await listed(paul.secret)).includes("tell_user"));
-    assert.deepEqual(await tool(paul.secret, "tell_user", { message: "x" }), { text: "tell_user is not offered to you", refused: true, error: null });
+    assert.deepEqual(await tool(paul.secret, "tell_user", { text: "x" }), { text: "tell_user is not offered to you", refused: true, error: null });
   });
 
   it("puts the message on the Leader's panel as a row the same as a text, answers that it is there, and counts it as words said", async () => {
     await endEvery(500);
     remove(path.join(instance, "desks", LEADER, "conversation.json"));
-    const martin = await seatUp(LEADER, tells(TABLE));
+    const martin = await seatUp(LEADER, tells({ text: TABLE }));
     await tell(LEADER, userFrame("hello")).answered;
     assert.deepEqual(rowsOf(LEADER), [{ from: LEADER, text: TABLE }]);
     assert.ok(readLog(martin.log).includes("tool: tell_user -> On the panel."), readLog(martin.log));
@@ -926,12 +926,26 @@ describe("tell_user", () => {
     assert.deepEqual(heardIn(martin.log), ["<user>hello</user>"], "a turn whose words went by tell_user was told it said none");
   });
 
-  it("keeps a spoken summary the message ends in, as a text's", async () => {
+  it("keeps the spoken summary given beside the text as the row's spoken", async () => {
     await endEvery(500);
     remove(path.join(instance, "desks", LEADER, "conversation.json"));
-    await seatUp(LEADER, tells("The table is done.\n\n<spoken>The table is done.</spoken>"));
+    await seatUp(LEADER, tells({ text: "The table is done.", spoken: " The table is ready. " }));
     await tell(LEADER, userFrame("hello")).answered;
-    assert.deepEqual(rowsOf(LEADER), [{ from: LEADER, text: "The table is done.", spoken: "The table is done." }]);
+    assert.deepEqual(rowsOf(LEADER), [{ from: LEADER, text: "The table is done.", spoken: "The table is ready." }]);
+  });
+
+  // The corporate report of 2026-11-25: a turn that answered by tell_user and then ended in a text
+  // that was nothing but a spoken summary showed an empty bubble. A spoken summary never goes alone:
+  // that text's row shows what it says.
+  it("shows a text that is nothing but a spoken summary as its words, never as an empty row", async () => {
+    await endEvery(500);
+    remove(path.join(instance, "desks", LEADER, "conversation.json"));
+    await seatUp(LEADER, { ...tells({ text: TABLE }), OPENOVAI_STAND_IN_REPLY: "<spoken>The review is ready.</spoken>" });
+    await tell(LEADER, userFrame("hello")).answered;
+    assert.deepEqual(rowsOf(LEADER), [
+      { from: LEADER, text: TABLE },
+      { from: LEADER, text: "The review is ready.", spoken: "The review is ready." },
+    ]);
   });
 
   // Several spoken summaries in one turn: each row keeps its own, in the order said, which is the
@@ -941,9 +955,9 @@ describe("tell_user", () => {
     remove(path.join(instance, "desks", LEADER, "conversation.json"));
     await seatUp(LEADER, {
       OPENOVAI_STAND_IN_TOOL: JSON.stringify([
-        { name: "tell_user", arguments: { message: "Half the suite is green.\n<spoken>Half the suite passes.</spoken>" } },
-        { name: "tell_user", arguments: { message: TABLE } },
-        { name: "tell_user", arguments: { message: "One question.\n<spoken>Should I push?</spoken>" } },
+        { name: "tell_user", arguments: { text: "Half the suite is green.", spoken: "Half the suite passes." } },
+        { name: "tell_user", arguments: { text: TABLE } },
+        { name: "tell_user", arguments: { text: "One question.", spoken: "Should I push?" } },
       ]),
       OPENOVAI_STAND_IN_REPLY: "All of it is green.\n<spoken>All of it passes.</spoken>",
     });
@@ -956,10 +970,110 @@ describe("tell_user", () => {
     ]);
   });
 
-  it("refuses a message with no words in it", async () => {
+  // A spoken summary never goes alone, and a call carries it in one way only: in `spoken`.
+  it("refuses a text with no words in it, spoken or not, and a text that ends in a spoken block", async () => {
     await endEvery(500);
+    remove(path.join(instance, "desks", LEADER, "conversation.json"));
     const martin = await seatUp(LEADER);
-    assert.deepEqual(await tool(martin.secret, "tell_user", { message: " \n" }), { text: "the message has no words in it", refused: true, error: null });
+    const alone = { text: "the text has no words in it: a spoken part never goes alone", refused: true, error: null };
+    assert.deepEqual(await tool(martin.secret, "tell_user", { text: " \n" }), alone);
+    assert.deepEqual(await tool(martin.secret, "tell_user", { text: "", spoken: "The table is ready." }), alone);
+    assert.deepEqual(await tool(martin.secret, "tell_user", { text: "The table.\n<spoken>The table is ready.</spoken>" }), {
+      text: "the text ends in a <spoken> block: put what is to be read aloud in `spoken`",
+      refused: true,
+      error: null,
+    });
+    assert.deepEqual(rowsOf(LEADER), []);
+  });
+});
+
+// After a turn, the Leader is told what of it reached nobody: words that came back as a progress
+// note's summary, and, in voice mode, words none of which were said aloud. One event per turn.
+describe("what of a turn reached nobody", () => {
+  after(async () => {
+    await endEvery(500);
+  });
+
+  const NOTE = "The cause is in total: it divides by 10. Here is the table of every function.";
+  const notes = { OPENOVAI_STAND_IN_NOTES: JSON.stringify([[{ text: NOTE }]]) };
+  const tells = (args) => ({ OPENOVAI_STAND_IN_TOOL: JSON.stringify([{ name: "tell_user", arguments: args }]), OPENOVAI_STAND_IN_REPLY: "<noop/>" });
+  const quiet = () => new Promise((resolve) => setTimeout(resolve, 400));
+  const lineAt = (log) => {
+    const at = /<user at="(\d\d:\d\d)"[^>]*>hello<\/user>/.exec(readLog(log));
+    assert.ok(at !== null, "the seat never read hello");
+    return at[1];
+  };
+  // Voice mode is on while voice input is: both set as the speaker button and the settings do.
+  const voiced = async (secret, work) => {
+    chat.voiceInstall = () => new Promise(() => {});
+    chat.speechInstall = () => new Promise(() => {});
+    try {
+      await tool(secret, "settings", { change: { "voice.on": true, "voice.speak": true } });
+      return await work();
+    } finally {
+      await tool(secret, "settings", { change: { "voice.on": null, "voice.speak": null } });
+      delete chat.voiceInstall;
+      delete chat.speechInstall;
+    }
+  };
+
+  it("tells the Leader once of a note in a turn that said words too, quoting it", async () => {
+    await endEvery(500);
+    const martin = await seatUp(LEADER, { ...notes, OPENOVAI_STAND_IN_REPLY: "Fixed: the test passes." });
+    await tell(LEADER, userFrame("hello")).answered;
+    const heard = await told(martin.log, 2);
+    assert.equal(heard[1], `<server-event type="summarized">${BODY_SUMMARIZED(USER, [NOTE])}</server-event>`);
+    assert.match(heard[1], /«The cause is in total: it divides by 10\. Here is the table of every function\.»/);
+    await quiet();
+    assert.equal(heardIn(martin.log).length, 2, "a second event");
+  });
+
+  it("tells the Leader of a voice-mode turn that put words on the panel and said none aloud, once", async () => {
+    await endEvery(500);
+    const martin = await seatUp(LEADER, tells({ text: "Fixed: the test passes." }));
+    await voiced(martin.secret, async () => {
+      await tell(LEADER, userFrame("hello")).answered;
+      const heard = await told(martin.log, 2);
+      assert.equal(heard[1], `<server-event type="unspoken" speak="true">${BODY_UNSPOKEN(USER, lineAt(martin.log))}</server-event>`);
+      await quiet();
+      assert.equal(heardIn(martin.log).length, 2, "a second event");
+    });
+  });
+
+  // One event for a turn: the note's, saying the turn said nothing aloud either; a line of the
+  // User's with no words for it, quoting the note and asking for a spoken part.
+  it("tells the Leader all of it in one event when a turn is more than one of these", async () => {
+    await endEvery(500);
+    const both = await seatUp(LEADER, { ...notes, ...tells({ text: "Fixed: the test passes." }) });
+    await voiced(both.secret, async () => {
+      await tell(LEADER, userFrame("hello")).answered;
+      assert.equal((await told(both.log, 2))[1], `<server-event type="summarized" speak="true">${BODY_SUMMARIZED(USER, [NOTE], true)}</server-event>`);
+    });
+    await endEvery(500);
+    const none = await seatUp(LEADER, { ...notes, OPENOVAI_STAND_IN_REPLY: "<noop/>" });
+    await voiced(none.secret, async () => {
+      await tell(LEADER, userFrame("hello")).answered;
+      assert.equal((await told(none.log, 2))[1], `<server-event type="unanswered" speak="true">${BODY_UNANSWERED(USER, lineAt(none.log), [NOTE], true)}</server-event>`);
+      await quiet();
+      assert.equal(heardIn(none.log).length, 2, "a second event");
+    });
+  });
+
+  it("tells nothing of a voice-mode turn that said something aloud, or of a turn with no words and no line of the User's", async () => {
+    await endEvery(500);
+    const aloud = await seatUp(LEADER, tells({ text: "Fixed: the test passes.", spoken: "The test passes now." }));
+    await voiced(aloud.secret, async () => {
+      await tell(LEADER, userFrame("hello")).answered;
+      await quiet();
+      assert.deepEqual(heardIn(aloud.log), ['<user speak="true">hello</user>']);
+    });
+    await endEvery(500);
+    const silent = await seatUp(LEADER, { OPENOVAI_STAND_IN_REPLY: "<noop/>" });
+    await voiced(silent.secret, async () => {
+      await tell(LEADER, messageFrame(WORKER, "done")).answered;
+      await quiet();
+      assert.deepEqual(heardIn(silent.log), [`<message from="${WORKER}" speak="true">done</message>`]);
+    });
   });
 });
 
@@ -969,18 +1083,19 @@ describe("a line of the User's with no words after it", () => {
   });
 
   // The event names the time of the User's line: the at= that line went in with, as the seat read it.
-  const unanswered = (log, text) => {
+  const unanswered = (log, text, summaries = []) => {
     const at = new RegExp(`<user at="(\\d\\d:\\d\\d)">${text}</user>`).exec(readLog(log));
     assert.ok(at !== null, `the seat never read "${text}"`);
-    return `<server-event type="unanswered">${BODY_UNANSWERED(USER, at[1])}</server-event>`;
+    return `<server-event type="unanswered">${BODY_UNANSWERED(USER, at[1], summaries)}</server-event>`;
   };
   const quiet = () => new Promise((resolve) => setTimeout(resolve, 400));
 
   // A turn with nothing, a turn with `<noop/>` alone, a turn with calls alone, and a turn whose
   // only words were a progress note, shown as it came and not an answer, whether it ends in
-  // `<noop/>` or in nothing. The turn that reads the event says nothing either, and raises no
-  // second one.
+  // `<noop/>` or in nothing; the event quotes that note, which is all that reached the panel of the
+  // words it summarises. The turn that reads the event says nothing either, and raises no second one.
   it("tells the Leader once when its turn put no words on the panel for the User's line", async () => {
+    const NOTE = "Found the cause in the parser; checking the test next.";
     const endings = [
       { OPENOVAI_STAND_IN_EMPTY: "1" },
       { OPENOVAI_STAND_IN_REPLY: "<noop/>" },
@@ -993,7 +1108,7 @@ describe("a line of the User's with no words after it", () => {
       const martin = await seatUp(LEADER, knobs);
       await tell(LEADER, userFrame("hello")).answered;
       const heard = await told(martin.log, 2);
-      assert.equal(heard[1], unanswered(martin.log, "hello"), JSON.stringify(knobs));
+      assert.equal(heard[1], unanswered(martin.log, "hello", knobs.OPENOVAI_STAND_IN_NOTES === undefined ? [] : [NOTE]), JSON.stringify(knobs));
       await quiet();
       assert.equal(heardIn(martin.log).length, 2, `${JSON.stringify(knobs)}: a second event`);
     }
@@ -1123,7 +1238,7 @@ describe("a line of the User's with no words after it", () => {
     tell(LEADER, userFrame("and this?"));
     await first.answered;
     assert.match(readLog(martin.log), /^joined: /m, "the User's line did not join the turn");
-    const expected = unanswered(martin.log, "and this\\?");
+    const expected = unanswered(martin.log, "and this\\?", ["Found the cause in the parser; checking the test next."]);
     assert.ok(await waitFor(() => (heardIn(martin.log).includes(expected) ? true : null)), heardIn(martin.log).join("\n"));
   });
 });

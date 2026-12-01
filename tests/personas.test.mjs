@@ -55,9 +55,14 @@ describe("what both personas are held to", () => {
     }
   });
 
-  it("names the Leader only tools that exist and are offered to the Leader", () => {
+  // A field of `tell_user`'s input is named where the persona says how the Leader talks: a word the
+  // tool's own schema lists, not a name to look for.
+  it("names the Leader only tools that exist and are offered to the Leader, and tell_user's own fields", () => {
     const offered = offeredTo(LEADER);
-    for (const word of backticked(template("leader"))) {
+    const tellUser = toolsFor({ root: repo, config: { user: USER, leader: LEAD }, plugins: [] }, { seat: LEAD, role: LEADER }).find((tool) => tool.name === "tell_user");
+    const fields = Object.keys(tellUser.inputSchema.properties);
+    assert.deepEqual(fields, ["text", "spoken"]);
+    for (const word of backticked(template("leader")).filter((one) => !fields.includes(one))) {
       assert.ok(BUILT_IN.includes(word) && offered.includes(word), `\`${word}\` is not a tool the Leader is offered`);
     }
   });
@@ -252,8 +257,16 @@ describe("what the Leader is told", () => {
 
   it("tells the Leader that a line of the User's its turn put no words on the panel for is answered now", () => {
     assert.ok(
-      flat(leader()).includes(`\`<server-event type="unanswered">\` — the turn before this one held a line from ${USER}, at the time the event names, and put no words on your panel: nothing, only \`<noop/>\`, or only calls other than \`tell_user\`. Answer that line now, in words, in this reply. It comes once for that turn and never again for it.`),
+      flat(leader()).includes(`\`<server-event type="unanswered">\` — the turn before this one held a line from ${USER}, at the time the event names, and put no words on your panel: nothing, only \`<noop/>\`, or only calls other than \`tell_user\`. Answer that line now with \`tell_user\`, in this reply. It comes once for that turn and never again for it.`),
     );
+  });
+
+  // Words before a call that came back as a summary, and a voice-mode turn that said nothing aloud:
+  // the server tells the Leader, and what it does about it is its persona's.
+  it("tells the Leader what to do when told its words reached the panel only as a summary, or nothing was said aloud", () => {
+    const told = flat(leader());
+    assert.ok(told.includes(`\`<server-event type="summarized">\` — words you wrote before a call in the turn before this one reached your panel only as Claude's service's short summary of them, quoted in the event; the rest of them reached nobody. If they held anything ${USER} should read whole, send it now with \`tell_user\`, as you meant it then; if not, answer with \`<noop/>\`.`));
+    assert.ok(told.includes(`\`<server-event type="unspoken">\` — the turn before this one, in voice mode, put words on your panel and said none of them aloud. Send now, with one \`tell_user\`, what ${USER} should hear of it.`));
   });
 
   it("tells the Leader that a word between two Workers is heard, not asked", () => {
@@ -293,7 +306,7 @@ describe("what the Leader is told", () => {
     assert.match(leader(), /At the end\s+of every turn that brought you anything, edit STATUS\.md when it is out of date, then call\s+`confirm_status` as your last call\./);
     assert.match(leader(), /A session that starts on this desk reads STATUS\.md first\./);
     assert.match(leader(), /A message says what happened; the status says only what waits\./);
-    assert.match(leader(), new RegExp(`When ${USER} asks where things\\s+stand, say it in words in that reply, then bring the status up to date and confirm it\\.`));
+    assert.match(leader(), new RegExp(`When ${USER} asks where things\\s+stand, say it with \`tell_user\` in that reply, then bring the status up to date and confirm it\\.`));
     assert.doesNotMatch(leader(), /stands alone/, "the last message no longer carries where things stand");
   });
 
@@ -338,9 +351,9 @@ describe("what the Leader is told", () => {
     assert.doesNotMatch(leader(), /milestone/);
   });
 
-  it("tells the Leader to write the desk, restart, then say back in a moment", () => {
+  it("tells the Leader to write the desk, restart, then send back in a moment", () => {
     assert.match(leader(), /type="context" stage="error"/);
-    assert.match(leader(), /Call `write_desk`\s+with everything the next session needs, then call `restart_session`, then say "Back in a\s+moment" — that is the whole of your reply, and it goes to your panel\./);
+    assert.match(leader(), /Call `write_desk`\s+with everything the next session needs, then call `restart_session`, then send "Back in a\s+moment" with `tell_user` — that is the whole of your reply, and it goes to your panel\./);
   });
 
   // Every text block of a turn is a row on the panel (lib/chat/session.mjs), before a tool call as
@@ -369,7 +382,7 @@ describe("what the Leader is told", () => {
 
   it("tells the Leader to settle rules with the permission tool and never by tripping or reading", () => {
     assert.match(leader(), /when their request needs it, call `permission` once\s+per rule/);
-    assert.match(leader(), /Then\s+answer them in plain language, as the turn's last text/);
+    assert.match(leader(), /Then\s+answer them in plain language with `tell_user`/);
     assert.match(leader(), /Never trip a command to see whether it stops, never read a settings file to\s+learn what is allowed/);
     assert.match(leader(), /`permission` with no rule answers what the instance holds/);
   });
@@ -661,7 +674,7 @@ describe("what both are told in ovai's common frame", () => {
   // showed nothing; "as above" then pointed at words nobody had seen.
   it("tells both that thinking and the desk reach nobody, and an answer is words in the reply", () => {
     assert.ok(roleOf(flat(worker())).includes(`Your thinking and your desk reach nobody. An answer is said only when you write it as text. A turn that answers ${USER} is never a \`<noop/>\` turn. "Above" points only at words you wrote as text.`));
-    assert.ok(roleOf(flat(leader())).includes(`Your thinking and your desk reach nobody. An answer is said only when you write it as text or send it with \`tell_user\`. A turn that answers ${USER} is never a \`<noop/>\` turn.`));
+    assert.ok(roleOf(flat(leader())).includes(`Your thinking and your desk reach nobody. An answer is said only when you send it with \`tell_user\`. A turn that answers ${USER} never goes without one.`));
     assert.ok(roleOf(flat(worker())).includes(`Write an answer to ${USER} once, as the turn's last text, after all of the turn's calls. Never write it before a call, and never only in thinking.`));
   });
 
@@ -679,18 +692,20 @@ describe("what both are told in ovai's common frame", () => {
     assert.ok(!flat(worker()).includes("hasn't heard from you"));
   });
 
-  // Voice mode: in a turn whose frame is marked speak="true", every answer ends in a spoken summary,
-  // and more may end any `tell_user` message on the way, each played in turn; a reply to what went
-  // unheard ends in one. The frame binds the rule: a turn without it ends in none.
-  it("tells the Leader every answer in a voice-mode turn ends in a spoken summary, and a tell_user message on the way may end in one", () => {
+  // Voice mode: in a turn whose frame is marked speak="true", a `tell_user` call carries its spoken
+  // summary in `spoken`; a turn that puts words on the panel says something aloud at least once, and
+  // the answer always does; a reply to what went unheard carries one. The frame binds the rule: a
+  // turn without it carries none.
+  it("tells the Leader a voice-mode turn says something aloud through tell_user's spoken, and the answer always does", () => {
     const told = flat(leader());
     assert.ok(
       told.includes(
-        "In a turn whose frame is marked `speak=\"true\"`, one that arrived in voice mode, a `tell_user` message, or the turn's last text, may end with `<spoken>…</spoken>`, which the page reads aloud and never shows. Every answer to Mike in such a turn ends with one; add more on the way whenever Mike should hear something — a result, a question, or where a long turn stands.",
+        "In a turn whose frame is marked `speak=\"true\"`, one that arrived in voice mode, a `tell_user` call may carry `spoken` beside its `text`: the page reads it aloud and never shows it. Such a turn that puts words on your panel says something aloud at least once, and the answer to Mike always carries one; a spoken part always goes with words to read, never alone.",
       ),
     );
+    assert.ok(!told.includes("<spoken>…</spoken>"), "a spoken part goes in tell_user's spoken, never at the end of a text");
     assert.ok(!told.includes("arrived in voice mode. A `tell_user` message"));
-    assert.ok(told.includes("together with your answer to them, in one reply that ends in one `<spoken>`."));
+    assert.ok(told.includes("together with your answer to them, in one `tell_user` with one `spoken`."));
     assert.ok(!told.includes("not for every step"));
   });
 
@@ -718,10 +733,10 @@ describe("what both are told in ovai's common frame", () => {
     }
     // `tell_user` is words on the panel like a text, wherever the persona says what words are.
     for (const kept of [
-      "An answer is said only when you write it as text or send it with `tell_user`.",
-      "\"Above\" points only at words you wrote as text or sent with `tell_user`.",
-      "Every text you write is on your panel the moment you write it, as on Claude Code's own command line: before a call, between calls and after the last one alike, in the order written. A turn that ends in `<noop/>` writes no words and sends no `tell_user` on its way. `tell_user` puts a message on your panel as a reply, word for word: use it to deliver a result, or anything Mike needs to read as you wrote it.",
-      'Claude Code, which runs you, sometimes adds this line to a turn: "[Your previous response had no visible output …]". It means only that your last response had no text. It does not know what your panel shows: what you wrote or sent with `tell_user` earlier in the turn is on your panel already. If something is still to be said, say it; if not, answer it with `<noop/>`.',
+      "An answer is said only when you send it with `tell_user`.",
+      "\"Above\" points only at words you sent with `tell_user`.",
+      "`tell_user` is the only way you talk to Mike: a result, a question, where the work stands, anything Mike is to read goes by it. Its `text` is a row on your panel, word for word. Write no other text for Mike: a turn's words go by `tell_user`, and the turn ends in `<noop/>`.",
+      'Claude Code, which runs you, sometimes adds this line to a turn: "[Your previous response had no visible output …]". It means only that your last response had no text. It does not know what your panel shows: what you sent with `tell_user` earlier in the turn is on your panel already. If something is still to be said, send it with `tell_user`; if not, answer it with `<noop/>`.',
       "nothing, only `<noop/>`, or only calls other than `tell_user`.",
       "What you say in a turn lands on your own panel and nowhere else. Nothing you say there reaches another session: whatever is for one goes through `message`.",
       "A turn with nothing in it for your panel is a `<noop/>` turn.",

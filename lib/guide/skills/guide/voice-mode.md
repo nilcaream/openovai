@@ -53,11 +53,14 @@ summaries that the page reads aloud. Voice mode only reads aloud: a dictation is
   installed from PyPI on this machine when voice mode is first turned on; ovai does not ship them.
 
 ## Using it
-- In voice mode the Leader ends each answer meant for the person with a spoken summary: one to four
-  short sentences, what happened and what it needs, any question included. The page reads it aloud
-  and never shows it; the rest of the answer is on the panel as always. A summary may also end any
-  message the Leader sends with `tell_user` on its way, so one turn can bring several, each played
-  after the one before: a result, a question, or where a long turn stands.
+- In voice mode the Leader's answer meant for the person carries a spoken summary: one to four
+  short sentences, what happened and what it needs, any question included. The Leader sends it with
+  `tell_user`, beside the text: the page reads it aloud and never shows it, and the text is on the
+  panel as always. Any message the Leader sends on its way may carry one too, so one turn can bring
+  several, each played after the one before: a result, a question, or where a long turn stands.
+- A spoken summary never comes alone: every row that has one has words to read. A turn in voice
+  mode that put words on the panel and said none of them aloud is told so by the server, and the
+  Leader then sends what the person should hear of it.
 - A row with a spoken summary has a speaker button beside its name, a toggle: a click plays the
   summary again, cutting off whatever is being said and dropping the summaries waiting. While a
   row's summary is said, its button shows a stop square, and a click on it stops it.
