@@ -957,5 +957,16 @@
         "to": "  return turn.at;\n"
       }
     ]
+  },
+  {
+    "name": "a turn that answers unspoken raises summarized",
+    "catches": "raises no event of an earlier kind for a turn that answers one",
+    "edits": [
+      {
+        "file": "lib/chat/session.mjs",
+        "from": "[\"summarized\", \"unspoken\"].includes(one.frame.event?.type)",
+        "to": "[\"summarized\"].includes(one.frame.event?.type)"
+      }
+    ]
   }
 ]

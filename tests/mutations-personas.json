@@ -1208,5 +1208,16 @@
         "to": "report\" or other filler instead of `<noop/>`. Text you write before a call is held back.\n"
       }
     ]
+  },
+  {
+    "name": "ovai's common frame does not say a turn whose words went out by a call ends in <noop/>",
+    "catches": "tells both that a turn whose words all went out by a call ends in <noop/>",
+    "edits": [
+      {
+        "file": "lib/templates/common.md",
+        "from": "A text that is exactly `<noop/>` puts nothing on your panel: a turn whose words all went out by\na call ends in one, and what the call carried is there already.\n",
+        "to": ""
+      }
+    ]
   }
 ]

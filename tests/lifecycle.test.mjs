@@ -1059,6 +1059,28 @@ describe("what of a turn reached nobody", () => {
     });
   });
 
+  // The events go one way, unanswered, summarized, unspoken: the turn that answers `unspoken` raises
+  // no `summarized` for a note of its own, so the server asks at most three times in a row.
+  // A Worker's message, sent while the first turn runs, goes in with the event that turn raised, and
+  // the stand-in writes its note in that second turn.
+  it("raises no event of an earlier kind for a turn that answers one", async () => {
+    await endEvery(500);
+    const martin = await seatUp(LEADER, { OPENOVAI_STAND_IN_NOTES: JSON.stringify([[], [{ text: NOTE }]]), OPENOVAI_STAND_IN_SLOW: "600", ...tells({ text: "Fixed: the test passes." }) });
+    await voiced(martin.secret, async () => {
+      const first = tell(LEADER, userFrame("hello"));
+      await told(martin.log, 1);
+      tell(LEADER, messageFrame(WORKER, "done"));
+      await first.answered;
+      await waitFor(() => (queuesHeardIn(martin.log).length >= 2 ? true : null));
+      const second = queuesHeardIn(martin.log)[1];
+      assert.match(second, /<message from="[^"]+"[^>]*>done<\/message>/);
+      assert.match(second, /<server-event type="unspoken"/);
+      assert.ok(await waitFor(() => (panel(instance, LEADER).some((row) => row.summary === true && row.text === NOTE) ? true : null)), "the second turn wrote no note");
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      assert.equal(queuesHeardIn(martin.log).length, 2, queuesHeardIn(martin.log).join("\n"));
+    });
+  });
+
   it("tells nothing of a voice-mode turn that said something aloud, or of a turn with no words and no line of the User's", async () => {
     await endEvery(500);
     const aloud = await seatUp(LEADER, tells({ text: "Fixed: the test passes.", spoken: "The test passes now." }));

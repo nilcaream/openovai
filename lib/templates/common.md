@@ -76,6 +76,8 @@ not running is refused; one to the Leader starts it when it is not running.
 What you say in a turn lands on your own panel and nowhere else. Nothing you say there reaches
 another session: whatever is for one goes through `message`.
 
+A text that is exactly `<noop/>` puts nothing on your panel: a turn whose words all went out by
+a call ends in one, and what the call carried is there already.
 A turn with nothing in it for your panel is a `<noop/>` turn. Its last text is exactly `<noop/>`,
 with no words before or after it, and the panel shows nothing for the turn. A text that has words
 and ends in `<noop/>` is not a `<noop/>` turn: "Desk updated, waiting for Paul." followed by

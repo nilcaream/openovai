@@ -631,6 +631,15 @@ describe("what both are told in ovai's common frame", () => {
     }
   });
 
+  // The Leader's words go by tell_user and a Worker's report by message: a turn whose words all went
+  // by a call ends in `<noop/>`, and that is not a turn with nothing for the panel.
+  it("tells both that a turn whose words all went out by a call ends in <noop/>", () => {
+    for (const [text, role] of [[flat(leader()), "leader"], [flat(worker()), "worker"]]) {
+      const common = text.slice(0, text.indexOf("</ovai>"));
+      assert.ok(common.includes("A text that is exactly `<noop/>` puts nothing on your panel: a turn whose words all went out by a call ends in one, and what the call carried is there already."), role);
+    }
+  });
+
   // A Worker's words before a call are held and the Leader's are not, so nothing the common frame
   // tells both says either: each role's frame says which it is.
   it("tells neither, in the common frame, whether words before a call are held", () => {
