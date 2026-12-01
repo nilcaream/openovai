@@ -188,9 +188,9 @@
      for what came of it; its hover says why. Nothing in it blinks */
   .pills .voice-pill { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; font-family: var(--mono); font-size: .78rem; background: var(--panel); border: 1px solid var(--line); color: var(--fg-faint); border-radius: 999px; padding: 2px 12px; cursor: default; }
   /* one width while its controls show, so they never move under the mouse: the longest it says
-     then, "Listening… 10:00", 16 characters of the monospace font, plus its own padding and
+     then, "Listening... 10:00", 18 characters of the monospace font, plus its own padding and
      border; the text at the left. Otherwise as wide as its text */
-  .pills .voice-pill.fixed { width: calc(16ch + 26px); text-align: left; }
+  .pills .voice-pill.fixed { width: calc(18ch + 26px); text-align: left; }
   .pills .voice-pill.idle { cursor: pointer; }
   .pills .voice-pill.idle:hover { color: var(--fg); }
   .pills .voice-pill.off { opacity: .55; }
@@ -1584,7 +1584,7 @@
     return playback.context;
   }
 
-  // Whether what is said can be heard: never "Speaking…", nor a row's stop square, while the browser
+  // Whether what is said can be heard: never "Speaking...", nor a row's stop square, while the browser
   // holds the page's sound back.
   const sounding = () => playback.current !== null && playback.context?.state === "running";
 
@@ -1598,7 +1598,7 @@
   for (const type of ["mousedown", "keydown", "touchend"]) document.addEventListener(type, unlockAudio, true);
 
   // Whether a summary can be heard now: it waits, the pill saying "Click to hear" and never
-  // "Speaking…", until the browser lets the page make a sound, or the summary is stopped (`signal`).
+  // "Speaking...", until the browser lets the page make a sound, or the summary is stopped (`signal`).
   async function audible(signal) {
     const context = audio();
     if (context.state === "running" || signal.aborted) return !signal.aborted;

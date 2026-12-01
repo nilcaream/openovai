@@ -61,13 +61,13 @@ summaries that the page reads aloud. Voice mode only reads aloud: a dictation is
 - A row with a spoken summary has a speaker button beside its name, a toggle: a click plays the
   summary again, cutting off whatever is being said and dropping the summaries waiting. While a
   row's summary is said, its button shows a stop square, and a click on it stops it.
-- A summary is said sentence by sentence, and the pill says "Speaking…" meanwhile. Esc skips the
+- A summary is said sentence by sentence, and the pill says "Speaking..." meanwhile. Esc skips the
   summary being said; a second Esc within two seconds, or a click on the pill, stops every summary
   waiting.
 - A browser lets a page make a sound only once the person has clicked it or pressed a key in it.
   A page that opened or reloaded by itself, as it does after an update, holds its sound back
   until then: the person's first click or key anywhere on the page lets it. A summary that comes
-  meanwhile waits, and the pill says "Click to hear", never "Speaking…"; the summary is said at
+  meanwhile waits, and the pill says "Click to hear", never "Speaking..."; the summary is said at
   that first click or key.
 - Starting a dictation stops what is being said, so the speaker never reaches the microphone.
 - The Leader never talks over the person: while they dictate, a pause included, and while the

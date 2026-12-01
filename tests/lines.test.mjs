@@ -122,8 +122,8 @@ describe("what a tool call is drawn as", () => {
     assert.equal(line("Bash", { command: "npm test" }), "npm test");
     assert.equal(line("Bash", { command: "npm test", description: "" }), "npm test");
     const long = "x".repeat(200);
-    assert.equal(line("Bash", { command: long }), `${"x".repeat(79)}…`, "a command is cut at 80");
-    assert.equal(line("Bash", { command: "c", description: long }), `${"x".repeat(119)}…`, "a description is cut at 120");
+    assert.equal(line("Bash", { command: long }), `${"x".repeat(77)}...`, "a command is cut at 80");
+    assert.equal(line("Bash", { command: "c", description: long }), `${"x".repeat(117)}...`, "a description is cut at 120");
     assert.equal(line("Bash", { command: "  ls   -la\n  | wc  " }), "ls -la | wc", "whitespace is collapsed");
   });
 

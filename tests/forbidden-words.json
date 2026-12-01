@@ -1,6 +1,6 @@
 {
   "about": "Strings the page never carries, case-insensitive, matched at the start of a word: the labels of lifecycle buttons and the words that would say what state a session is in. Checked over page.html, panels.mjs and render.mjs as text. The phrases under except are taken out first: the hover of the Leader's line, in the User's own words, saying what its having left means; and the server's own restart button, its words (its name in the settings sheet among them) and the names it is drawn by, which stop and start the server and never one session; and the browser's OfflineAudioContext, which a dictation resamples a recording with, and the AudioContext's resume(), which wakes the page's audio when the browser holds it suspended; and the dictation's Resume control, which its Pause control turns into while paused (the User, 2026-12-03) and which listens again, never touching a session.",
-  "except": ["is not running. The next message starts a fresh session.", "restartable", "RESTART_", "facts.restart", "\"/restart\"", "restart: ", "Restart the server", "\"Restart\"", "Restarting…", "OfflineAudioContext", "context.resume()", "label: \"Resume\"", "\"Resume (Space): listen again\""],
+  "except": ["is not running. The next message starts a fresh session.", "restartable", "RESTART_", "facts.restart", "\"/restart\"", "restart: ", "Restart the server", "\"Restart\"", "Restarting...", "OfflineAudioContext", "context.resume()", "label: \"Resume\"", "\"Resume (Space): listen again\""],
   "words": [
     "hire",
     "go offline",

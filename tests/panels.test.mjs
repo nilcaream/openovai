@@ -190,9 +190,9 @@ describe("the Leader's voice pill and its controls", () => {
 
   it("says in the voice pill what dictation is doing, in the User's words: listening with a running clock, turning it into text, then what came of it", () => {
     const voice = on("ready");
-    assert.deepEqual(voiceLine({ voice, phase: "recording", elapsed: 7_900 }), { look: "recording", text: "Listening… 0:07", title: "Listening. Esc aborts, Space pauses, Tab stops and puts the text in the box, Enter sends it" });
-    assert.equal(voiceLine({ voice, phase: "recording", elapsed: 119_000 }).text, "Listening… 1:59");
-    assert.deepEqual(voiceLine({ voice, phase: "working", said: { text: "an old one", why: "" } }), { look: "working", text: "Transcribing…", title: "Enter sends it as soon as the text lands. Esc aborts: what is already text lands in the box, the rest is dropped" });
+    assert.deepEqual(voiceLine({ voice, phase: "recording", elapsed: 7_900 }), { look: "recording", text: "Listening... 0:07", title: "Listening. Esc aborts, Space pauses, Tab stops and puts the text in the box, Enter sends it" });
+    assert.equal(voiceLine({ voice, phase: "recording", elapsed: 119_000 }).text, "Listening... 1:59");
+    assert.deepEqual(voiceLine({ voice, phase: "working", said: { text: "an old one", why: "" } }), { look: "working", text: "Transcribing...", title: "Enter sends it as soon as the text lands. Esc aborts: what is already text lands in the box, the rest is dropped" });
     assert.deepEqual(voiceLine({ voice, said: { text: "Mic muted", why: "No sound was heard." } }), { look: "said", text: "Mic muted", title: "No sound was heard." });
     assert.equal(voiceLine({ voice, phase: "idle" }), null, "no pill");
     assert.equal(voiceLine({ voice: on("uninstalled") }), null, "no pill before the User asks for the install");
@@ -205,8 +205,8 @@ describe("the Leader's voice pill and its controls", () => {
   it("says Paused with the clock while paused, and that the text is sent once Send was asked for", () => {
     const voice = on("ready");
     assert.deepEqual(voiceLine({ voice, phase: "paused", elapsed: 65_400 }), { look: "paused", text: "Paused at 1:05", title: "Paused: nothing is recorded. Space listens again, Esc aborts, Tab stops and puts the text in the box, Enter sends it" });
-    assert.equal(voiceLine({ voice, phase: "working", sends: true }).text, "Sending…");
-    assert.equal(voiceLine({ voice, phase: "recording", sends: true }).text, "Listening… 0:00", "only the work's line says it");
+    assert.equal(voiceLine({ voice, phase: "working", sends: true }).text, "Sending...");
+    assert.equal(voiceLine({ voice, phase: "recording", sends: true }).text, "Listening... 0:00", "only the work's line says it");
   });
 
   // The User, 2026-12-03: the pill is always there, a text label rather than an icon: "Dictate",
@@ -525,11 +525,11 @@ describe("the Leader's panel", () => {
     applyEvent(state, { name: "going", data: { what: "restart", patience: 65, log: "/i/runtime.log" } }, 1000);
     assert.equal(pillLine(state, LEADER, new Date(2000)), LINE_WAITING, "a server still here says what it always says");
     state.connection = DISCONNECTED;
-    assert.equal(pillLine(state, LEADER, new Date(2000)), "Restarting…");
-    assert.equal(pillLine(state, LEADER, new Date(65_999)), "Restarting…");
+    assert.equal(pillLine(state, LEADER, new Date(2000)), "Restarting...");
+    assert.equal(pillLine(state, LEADER, new Date(65_999)), "Restarting...");
     assert.equal(pillLine(state, LEADER, new Date(66_000)), "No server 65 s after the restart: /i/runtime.log says why, and ovai start starts it");
     applyEvent(state, { name: "going", data: { what: "update", patience: 65, log: "/i/runtime.log" } }, 70_000);
-    assert.equal(pillLine(state, LEADER, new Date(70_000)), "Updating…");
+    assert.equal(pillLine(state, LEADER, new Date(70_000)), "Updating...");
     state.connection = CONNECTED;
     applyEvent(state, snapshot([about(LEADER)]), 71_000);
     assert.equal(state.going, null);
@@ -727,8 +727,8 @@ describe("marks and controls", () => {
 
     // The User's own words, so they are literals here: a check that only read the constants back
     // would hold whatever they became.
-    it("says Working… on a turn with no call showing, and Waiting for instructions off one", () => {
-      assert.equal(LINE_WORKING, "Working…");
+    it("says Working... on a turn with no call showing, and Waiting for instructions off one", () => {
+      assert.equal(LINE_WORKING, "Working...");
       assert.equal(LINE_WAITING, "Waiting for instructions");
     });
 
@@ -748,13 +748,13 @@ describe("marks and controls", () => {
       assert.equal(shows(state), "Reading c", "a word said once the call showing has had its time goes up at once");
     });
 
-    it("Working… holds nothing: the call after it goes up at once", () => {
+    it("Working... holds nothing: the call after it goes up at once", () => {
       const state = opened();
       at(state, 1, "Reading a");
       assert.equal(shows(state), "Reading a");
       at(state, 1 + SHOWN_FOR, LINE_WORKING);
       at(state, 2 + SHOWN_FOR, "Reading b");
-      assert.equal(shows(state), "Reading b", "Working… had 1 ms, and no call waits for it");
+      assert.equal(shows(state), "Reading b", "Working... had 1 ms, and no call waits for it");
     });
 
     it("nothing queues: ten calls of 10 ms show the first for SHOWN_FOR, then the newest word only", () => {
@@ -909,11 +909,11 @@ describe("the quota line", () => {
 
 describe("the User's own row", () => {
   it("waits as sending on an idle seat, as queued behind the turn on a busy one, and reads delivered once the frame went in, with the glyph alone for a narrow row", () => {
-    assert.deepEqual(delivery(false, false, "Bob"), { text: "sending…", wait: true });
+    assert.deepEqual(delivery(false, false, "Bob"), { text: "sending...", wait: true });
     assert.deepEqual(delivery(false, true, "Bob"), { text: "queued — Bob reads it at its next step", wait: true });
     assert.deepEqual(delivery(true, false, "Bob"), { text: "delivered ✓", glyph: "✓", wait: false });
     assert.deepEqual(delivery(true, true, "Bob"), { text: "delivered ✓", glyph: "✓", wait: false }, "delivered is delivered, busy or not");
-    assert.equal(SENDING, "sending…");
+    assert.equal(SENDING, "sending...");
     assert.equal(DELIVERED, "delivered ✓");
     assert.equal(DELIVERED_GLYPH, "✓");
   });
@@ -1171,7 +1171,7 @@ describe("voice mode on the page", () => {
     assert.deepEqual(speechLine({ speech: mode("failed", "x") }).look, "failed");
     assert.deepEqual(speechLine({ speech: mode("unsupported", "voice mode runs on …") }), { look: "said", text: "No voice mode here", title: "voice mode runs on …" });
     assert.equal(speechLine({ speech: mode("ready") }), null);
-    assert.equal(speechLine({ speech: mode("ready"), playing: true }).text, "Speaking…");
+    assert.equal(speechLine({ speech: mode("ready"), playing: true }).text, "Speaking...");
   });
 
   // The User, 2026-12-01: "Speaking…" while nothing was heard. A summary the browser holds back says

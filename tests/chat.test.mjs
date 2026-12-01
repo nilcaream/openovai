@@ -2411,13 +2411,13 @@ describe("what the Leader is at", () => {
     await page("POST", `/sessions/${LEADER}/message`, { text: "go" });
     const told = await seatsSince(LEADER, heard, (event) => event.data.busy === false);
     assert.deepEqual(words(told), [
-      [true, "Working…"],
+      [true, "Working..."],
       [true, "Reading /srv/app/lib/chat/session.mjs"],
-      [true, "Working…"],
+      [true, "Working..."],
       [true, "Asking the advisor"],
-      [true, "Working…"],
+      [true, "Working..."],
       [true, "Run the suite"],
-      [true, "Working…"],
+      [true, "Working..."],
       [false, undefined],
     ]);
     assert.ok(panel(instance, LEADER).slice(rows).every((row) => row.line === undefined), `a row for what the Leader was at: ${JSON.stringify(panel(instance, LEADER).slice(rows))}`);
@@ -2454,12 +2454,12 @@ describe("what the Leader is at", () => {
     await until(client, () => about(client, LEADER).at(-1).data.busy === false);
     const told = turnOf(about(client, LEADER).slice(heard));
     assert.deepEqual(words(told), [
-      [true, "Working…"],
+      [true, "Working..."],
       [true, "Claude's service failed, trying again (1 of 10)"],
       [true, "Claude's service failed, trying again (2 of 10)"],
-      [true, "Working…"],
+      [true, "Working..."],
       [true, READ_LINE],
-      [true, "Working…"],
+      [true, "Working..."],
       [false, undefined],
     ]);
     assert.deepEqual(told.map((event) => event.data.retry ?? null), [null, { attempt: 1, of: 10 }, { attempt: 2, of: 10 }, null, null, null, null], "the seat carries the try, for a Worker's head word");

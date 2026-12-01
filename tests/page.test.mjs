@@ -1043,6 +1043,29 @@ describe("the script", () => {
   });
 
   // The User, 2026-12-03: the blinking microphone confused; nothing of dictation blinks.
+  // The User, 2026-12-03 (lab feedback 5): the page never shows the ellipsis character, only three
+  // full stops, for consistency, in the monospace font above all. Every text the page can show is
+  // made in lib/chat, so its code, comments aside, holds none; the one left reads the models' text
+  // (the sentences a spoken summary is cut into), and shows nothing.
+  it("shows three full stops, never the ellipsis character", () => {
+    const dir = path.join(repo, "lib", "chat");
+    const found = [];
+    for (const file of fs.readdirSync(dir).filter((name) => /\.(mjs|js|html)$/.test(name))) {
+      const code = fs.readFileSync(path.join(dir, file), "utf8").replace(/\/\*[^]*?\*\//g, "").replace(/<!--[^]*?-->/g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
+      for (const line of code.split("\n").filter((one) => one.includes("…"))) found.push(`${file}: ${line.trim()}`);
+    }
+    assert.deepEqual(found, ["speech.mjs: return plain === \"\" ? [] : plain.split(/(?<=[.!?…])\\s+/).filter((one) => /[\\p{L}\\p{N}]/u.test(one));"]);
+  });
+
+  // The User, 2026-12-03 (lab feedback 5): every pill is in the monospace font: the voice pill (what
+  // dictation and voice mode say, one element), the activity pill and the dividers, and Latest.
+  it("draws every pill in the monospace font", () => {
+    const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
+    for (const selector of [".pills .voice-pill", ".divider", ".jump"]) assert.equal(declared(selector)["font-family"], "var(--mono)", selector);
+    assert.equal(rules.some((rule) => /voice-pill|\.divider|\.jump/.test(rule.selector) && (rule.declarations["font-family"] ?? "var(--mono)") !== "var(--mono)"), false, "no state of a pill sets another");
+    assert.equal(rules.some((rule) => /voice-pill|\.divider|\.jump/.test(rule.selector) && /^(?!inherit$)/.test(rule.declarations.font ?? "inherit")), false, "nor a font shorthand");
+  });
+
   it("blinks nothing of dictation", () => {
     assert.equal(rules.some((rule) => /voice/.test(rule.selector) && rule.declarations.animation !== undefined), false);
     assert.doesNotMatch(source, /@keyframes voice/);
@@ -1088,7 +1111,7 @@ describe("the script", () => {
     const voice = { on: true, state: "ready", detail: "", language: "en" };
     const states = [{ phase: "recording", elapsed: 600_000 }, { phase: "paused", elapsed: 600_000 }, { phase: "working" }, { phase: "working", sends: true }].map((at) => voiceLine({ voice, ...at }).text);
     const widest = Math.max(...states.map((text) => text.length));
-    assert.equal(widest, "Listening… 10:00".length);
+    assert.equal(widest, "Listening... 10:00".length);
     assert.equal(declared(".pills .voice-pill").padding, "2px 12px");
     assert.equal(declared(".pills .voice-pill").border, "1px solid var(--line)");
     assert.equal(declared(".pills .voice-pill").font.includes("inherit") && declared(".pills .voice-pill")["font-family"], "var(--mono)", "a ch is a character");
@@ -1129,7 +1152,7 @@ describe("the script", () => {
     assert.match(script, /putDictated\(panel, said\.text, dictation\.sends\);/);
     assert.match(script, /if \(!send\) return;\s*if \(box\.disabled\) voiceSaid\("Kept", [^)]*\);\s*else panel\.composer\.requestSubmit\(\);/);
     assert.match(script, /putDictated\(panel, kept\.text\);/, "what an abort keeps is never sent");
-    assert.doesNotMatch(script, /SEND_AFTER|Sending…|keepUnsent/, "voice mode only reads replies aloud");
+    assert.doesNotMatch(script, /SEND_AFTER|Sending\.\.\.|keepUnsent/, "voice mode only reads replies aloud");
   });
 
   // Pause cuts the stretch there and sends it, drops what the microphone hears, and holds the
