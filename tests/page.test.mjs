@@ -716,7 +716,7 @@ describe("the script", () => {
     assert.match(script, /const said = playback\.current !== null && playback\.current\.seat === glyph\.dataset\.seat && playback\.current\.index === row;[^\n]*\n[^\n]*\n\s*const playing = said && sounding\(\);/);
     assert.match(script, /glyph\.classList\.toggle\("playing", playing\);\s*glyph\.setAttribute\("aria-pressed", String\(playing\)\);\s*glyph\.title = replayTitle\(\{ playing, unheard: lit \}\);/);
     assert.match(script, /playback\.current = null;\s*voicePanels\(\);\s*drawReplays\(\);\s*return;/, "the glyph goes back once nothing is said");
-    assert.match(script, /playback\.current = \{ \.\.\.next, abort \};\s*voicePanels\(\);\s*drawReplays\(\);/, "and lights as its summary starts");
+    assert.match(script, /playback\.current = current;\s*voicePanels\(\);\s*drawReplays\(\);/, "and is drawn again as its summary starts");
     assert.match(source, /\.msg \.replay\.playing \{ color: var\(--fg\); background: var\(--line\); \}/);
     assert.match(source, /\.msg \.replay\.playing \.stop \{ display: block; \}/);
   });
@@ -1034,8 +1034,8 @@ describe("the script", () => {
     assert.equal(rules.some((rule) => /\.composer \.voice/.test(rule.selector)), false, "no microphone in the composer");
     assert.match(script, /controls\.className = "controls";\s*controls\.append\(stop\);\s*composer\.append\(box, controls\);/, "the composer keeps only the turn's stop");
     assert.doesNotMatch(script, /controls\.append\(voice\)|voice\.innerHTML = MICROPHONE/);
-    assert.match(script, /voiceLine\(\{ voice: state\.voice, [^)]*\}\) \?\?\s*speechLine\(\{ [^\n]*\}\) \?\?\s*dictateLine\(state\.voice, \{ microphone: microphone\(\) \}\);\s*panel\.voicePill\.hidden = line === null;/, "at rest the pill says Dictate");
-    assert.match(script, /else if \(dictation\.phase === "idle" && dictateLine\(state\.voice, \{ microphone: microphone\(\) \}\)\?\.disabled === false\) dictate\(name\);/, "a click on Dictate starts a dictation");
+    assert.match(script, /const ofVoice = voiceLine\(\{ voice: state\.voice, [^)]*\}\);\s*const ofSpeech = ofVoice === null \? speechLine\(\{ [^\n]*\}\) : null;\s*const line = ofVoice \?\? ofSpeech \?\? dictateLine\(state\.voice, \{ microphone: microphone\(\) \}\);\s*panel\.voicePill\.hidden = line === null;/, "at rest the pill says Dictate");
+    assert.match(script, /dictate: dictation\.phase === "idle" && dictateLine\(state\.voice, \{ microphone: microphone\(\) \}\)\?\.disabled === false \}\);[\s\S]*?else if \(does === "dictate"\) dictate\(name\);/, "a click on Dictate starts a dictation");
     assert.equal(declared(".pills .voice-pill.idle").cursor, "pointer");
     assert.equal(declared(".pills .voice-pill").color, "var(--fg-faint)", "greyed at rest");
     assert.equal(declared(".pills .voice-pill").visibility, undefined, "never hidden for want of words");
@@ -1095,8 +1095,8 @@ describe("the script", () => {
     const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
     assert.match(script, /voicePill\.className = "voice-pill";\s*voicePill\.tabIndex = -1;/);
     assert.match(script, /button\.dataset\.does = does;\s*button\.tabIndex = -1;/);
-    assert.match(script, /voicePill\.addEventListener\("mousedown", \(event\) => \{\s*event\.preventDefault\(\);\s*pressed = voicePill\.dataset\.look \?\? null;\s*\}\);/, "a press takes no focus");
-    assert.match(script, /voicePill\.addEventListener\("click", \(\) => \{\s*const was = pressed;\s*pressed = null;\s*typeHere\(\);/);
+    assert.match(script, /voicePill\.addEventListener\("mousedown", \(event\) => \{\s*event\.preventDefault\(\);\s*pressed = shown\(\);\s*\}\);/, "a press takes no focus");
+    assert.match(script, /voicePill\.addEventListener\("click", \(\) => \{\s*const was = pressed \?\? shown\(\);\s*pressed = null;\s*typeHere\(\);/);
     assert.match(script, /const typeHere = \(\) => \{\s*if \(!box\.disabled\) box\.focus\(\);\s*\};/);
     assert.deepEqual(declared(".pills .voice-pill:focus, .pills .voice-controls button:focus"), { outline: "none" });
   });
@@ -1170,10 +1170,22 @@ describe("the script", () => {
   it("lets the page make a sound at the first press on it, and never says Speaking while nothing can be heard", () => {
     assert.match(script, /function unlockAudio\(\) \{\s*if \(playback\.context !== null \|\| state\.speech\?\.on === true\) audio\(\);\s*\}\s*for \(const type of \["mousedown", "keydown", "touchend"\]\) document\.addEventListener\(type, unlockAudio, true\);/);
     assert.match(script, /if \(!\(await audible\(abort\.signal\)\)\) break;\s*await new Promise\(\(resolve\) => \{\s*const source = audio\(\)\.createBufferSource\(\);/, "every sentence waits until it can be heard");
-    assert.match(script, /const sounding = \(\) => playback\.current !== null && playback\.context\?\.state === "running";/);
+    assert.match(script, /const sounding = \(\) => playback\.current !== null && playback\.current\.sounded && playback\.context\?\.state === "running";/);
     assert.match(script, /speechLine\(\{ speech: state\.speech, playing: sounding\(\), blocked: playback\.blocked \}\)/);
     assert.match(script, /playback\.context\.addEventListener\("statechange", \(\) => \{\s*voicePanels\(\);\s*drawReplays\(\);\s*\}\);/);
-    assert.match(script, /else if \(was === "blocked" \|\| playback\.blocked\) audio\(\);\s*else if \(playback\.current !== null\) clearSpeech\(\);/, "a click on Click to hear plays, never stops");
+    assert.match(script, /else if \(does === "hear"\) audio\(\);\s*else if \(does === "clear"\) clearSpeech\(\);/, "a click on Click to hear plays, never stops");
+  });
+
+  // Review of r29: "Speaking..." showed through the first fetch and the model's load after the idle
+  // stop, before anything sounded. A summary is drawn as said only once its first sentence plays.
+  it("says Speaking only once the summary's first sentence has started to play", () => {
+    assert.match(script, /const current = \{ \.\.\.next, abort, sounded: false \};\s*playback\.current = current;/);
+    assert.match(script, /source\.start\(\);\s*if \(!current\.sounded\) \{\s*current\.sounded = true;\s*voicePanels\(\);\s*drawReplays\(\);\s*\}/);
+  });
+
+  // Review of r29: the voice picker kept naming a voice the server refused.
+  it("goes back to the server's voice when the server refuses the one picked", () => {
+    assert.match(script, /if \(answered === null \|\| !answered\.ok\) \{\s*if \(ticket === voicePick\.ticket\) \{\s*voicePick\.picked = null;\s*voicePanels\(\);\s*\}\s*return;\s*\}/);
   });
 
   // The User, 2026-12-04: silent after a night's sleep and another VT, the pill saying "Speaking...",
@@ -1189,8 +1201,10 @@ describe("the script", () => {
     const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
     assert.match(script, /function installVoice\(\) \{\s*call\("\/voice\/install", \{ method: "POST" \}\)/);
     assert.match(script, /if \(state\.voice\?\.state === "uninstalled" \|\| state\.voice\?\.state === "failed"\) \{\s*installVoice\(\);\s*return;\s*\}/, "the pill's click and Tab install");
-    assert.match(script, /voicePill\.addEventListener\("click", \(\) => \{\s*const was = pressed;\s*pressed = null;\s*typeHere\(\);\s*if \(state\.voice\?\.on === true && state\.voice\.state === "failed"\) installVoice\(\);/, "a click on a failed install's pill tries again");
-    assert.match(script, /else if \(state\.speech\?\.on === true && state\.speech\.state === "failed"\) call\("\/speech\/retry", \{ method: "POST" \}\)/, "a click on voice mode's failed install tries again");
+    assert.match(script, /voicePill\.addEventListener\("click", \(\) => \{\s*const was = pressed \?\? shown\(\);\s*pressed = null;\s*typeHere\(\);\s*const does = pillPress\(\{ \.\.\.was, /, "a click acts on what the pill showed when it was pressed");
+    assert.match(script, /pressed = shown\(\);/);
+    assert.match(script, /if \(does === "install"\) installVoice\(\);\s*else if \(does === "retry"\) call\("\/speech\/retry", \{ method: "POST" \}\)/, "a click on a failed install's pill tries that install again");
+    assert.match(script, /panel\.voicePill\.dataset\.from = ofVoice !== null \? "voice" : ofSpeech !== null \? "speech" : line !== null \? "dictate" : "";/, "the pill keeps which line drew it");
     assert.match(script, /voiceKey\(event, \{ usable: dictateLine\(state\.voice, \{ microphone: microphone\(\) \}\)\?\.disabled === false, /, "Tab tries again after a failed install");
     assert.equal(declared(".pills .voice-pill.failed").cursor, "pointer");
   });

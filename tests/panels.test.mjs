@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { VOICES } from "../lib/chat/speech.mjs";
 
-import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, dictateLine, DICTATE, DICTATE_OFF_TITLE, voiceControls, voiceKey, voiceLine, speakerButton, speechLine, dictationSwitch, DICTATION_SIZE, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, SPEAKER_OFF_TITLE, listening, heardOf, replayAction, replayTitle, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withPaths, unlooked, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
+import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, dictateLine, DICTATE, DICTATE_OFF_TITLE, voiceControls, voiceKey, voiceLine, speakerButton, speechLine, pillPress, dictationSwitch, DICTATION_SIZE, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, SPEAKER_OFF_TITLE, listening, heardOf, replayAction, replayTitle, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withPaths, unlooked, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
 import { localAt, refTo, references } from "../lib/chat/refs.mjs";
 
 const LEADER = "Leader";
@@ -1192,6 +1192,19 @@ describe("voice mode on the page", () => {
     assert.deepEqual(speechLine({ speech: mode("ready"), playing: false, blocked: true }), { look: "blocked", text: "Click to hear", title: "The browser lets this page make a sound only once it is clicked, or a key is pressed in it: then the summary is said" });
     assert.equal(speechLine({ speech: mode("ready"), playing: true, blocked: true }).text, "Click to hear");
     assert.equal(speechLine({ speech: { on: false, state: "off", detail: "", tab: null }, blocked: true }), null);
+  });
+
+  // Review of r29: a click on the pill while dictating, with voice mode's install failed, tried that
+  // install again. A click acts on what the pill showed, never on the other feature's state.
+  it("acts on what the voice pill showed: only the failure it named is tried again", () => {
+    assert.equal(pillPress({ look: "failed", from: "voice" }), "install");
+    assert.equal(pillPress({ look: "failed", from: "speech" }), "retry");
+    assert.equal(pillPress({ look: "recording", from: "voice" }), null, "a click on Listening... is no retry");
+    assert.equal(pillPress({ look: "paused", from: "voice", playing: true }), "clear");
+    assert.equal(pillPress({ look: "blocked", from: "speech", playing: true }), "hear", "Click to hear plays, never stops");
+    assert.equal(pillPress({ look: "speaking", from: "speech", playing: true }), "clear");
+    assert.equal(pillPress({ look: "idle", from: "dictate", dictate: true }), "dictate");
+    assert.equal(pillPress({ look: "off", from: "dictate" }), null);
   });
 
   it("gives Esc to a dictation first, then skips a summary, and stops them all on a second Esc soon after", () => {
