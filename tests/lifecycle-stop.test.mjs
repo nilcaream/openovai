@@ -19,7 +19,7 @@ import * as quota from "../lib/chat/quota.mjs";
 import * as releases from "../lib/chat/releases.mjs";
 import * as speech from "../lib/chat/speech.mjs";
 import * as voice from "../lib/chat/voice.mjs";
-import { askDefaults } from "../lib/chat/server.mjs";
+import { USAGE_TICK, askDefaults } from "../lib/chat/server.mjs";
 import { RELEASES } from "../lib/release.mjs";
 import { INTERRUPT_PATIENCE, end, endEvery, recordOf, running, tell } from "../lib/chat/session.mjs";
 import { IGNORED_DEFAULTS, LEDGER, deskFile, hire } from "../lib/desks.mjs";
@@ -1083,6 +1083,14 @@ describe("openovai.json changed while the server runs", () => {
 
   // The tick looks for a newer release once the setting is on, and the snapshot names what it
   // found; the setting off takes it away again. GitHub is a fetch of this process's own here.
+  // The look runs on the server's tick and not on the change, so each wait lasts three ticks:
+  // waitFor's own budget is about one, and a tick landing just after its last try fails it.
+  const withinTicks = async (attempt) => {
+    for (const deadline = Date.now() + 3 * USAGE_TICK; Date.now() < deadline; await new Promise((resolve) => setTimeout(resolve, 100))) {
+      if (await attempt()) return true;
+    }
+    return false;
+  };
   it("names a newer release on the snapshot once update.check is on, and none once it is off", async () => {
     const realFetch = globalThis.fetch;
     const asked = [];
@@ -1095,10 +1103,10 @@ describe("openovai.json changed while the server runs", () => {
     try {
       assert.equal((await sessionsListed()).release, null);
       assert.equal((await tool(leader.secret, "settings", { change: { "update.check": true } })).refused, false);
-      assert.ok(await waitFor(async () => (await sessionsListed()).release?.version === "99.0.0"), "no release named within the ticks");
+      assert.ok(await withinTicks(async () => (await sessionsListed()).release?.version === "99.0.0"), "no release named within the ticks");
       assert.equal(asked.length, 1);
       assert.equal((await tool(leader.secret, "settings", { change: { "update.check": false } })).refused, false);
-      assert.ok(await waitFor(async () => (await sessionsListed()).release === null), "the release is still named with the look off");
+      assert.ok(await withinTicks(async () => (await sessionsListed()).release === null), "the release is still named with the look off");
     } finally {
       globalThis.fetch = realFetch;
       releases.reset();
