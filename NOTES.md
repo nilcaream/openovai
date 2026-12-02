@@ -6,6 +6,10 @@ carries only its own.
 
 ## 0.29.0
 
+**This version pins Claude Code 2.1.336, where the last pinned 2.1.329.** One of its changes may
+show on the page: Claude Code's changelog says it is rolling out an earlier automatic compaction on
+most current models with a 1M context, near 400K, so a long session may compact sooner than it did.
+
 **Sessions clean up `temp/` without being blocked by auto mode.** Every session is now told to delete
 in a Bash call of its own, `rm -rf` with each path written out in full and nothing chained to it.
 A call like that is settled by the instance's `rm` rule, so auto mode's classifier never judges it.
