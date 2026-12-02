@@ -73,6 +73,12 @@ describe("the Claude Code variables a start writes down", () => {
     assert.ok(gathered(root, "login", { MAX_THINKING_TOKENS: "32000" }).includes("  MAX_THINKING_TOKENS = 32000 (passed on)"));
   });
 
+  it("lists the time limit of a background shell command beside the foreground one", () => {
+    const said = gathered(root, "login", { BASH_DEFAULT_TIMEOUT_MS: "120000", BASH_DEFAULT_BACKGROUND_TIMEOUT_MS: "1800000" });
+    assert.ok(said.includes("  BASH_DEFAULT_TIMEOUT_MS = 120000 (passed on)"));
+    assert.ok(said.includes("  BASH_DEFAULT_BACKGROUND_TIMEOUT_MS = 1800000 (passed on)"));
+  });
+
   it("says what a seat gets over the shell's home, effort and Artifact switch, and lists nothing that is not Claude Code's", () => {
     const said = gathered(root, "login", {
       CLAUDE_CONFIG_DIR: "/somewhere/else/.local",

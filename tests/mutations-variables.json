@@ -91,5 +91,16 @@
         "to": "  fs.writeFileSync(file(root), "
       }
     ]
+  },
+  {
+    "name": "the background shell time limit is left off the documented names",
+    "catches": "lists the time limit of a background shell command beside the foreground one",
+    "edits": [
+      {
+        "file": "lib/variables.mjs",
+        "from": "  \"BASH_DEFAULT_BACKGROUND_TIMEOUT_MS\",\n",
+        "to": ""
+      }
+    ]
   }
 ]
