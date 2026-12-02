@@ -14,7 +14,7 @@ near 400K. It does not reach the sessions here, which no longer compact on their
 compaction off, the idle one with it. A session wraps up at the context size ovai tells it, writes
 its desk and hands over to a successor, as before; before this, Claude Code would also have
 summarized a session that grew near its context limit, and the session would have gone on from a
-summary nobody here sees. A `/compact` asked for still works.
+summary nobody here sees.
 
 **Sessions clean up `temp/` without being blocked by auto mode.** Every session is now told to delete
 in a Bash call of its own, `rm -rf` with each path written out in full and nothing chained to it.

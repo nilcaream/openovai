@@ -48,4 +48,4 @@ An update wires a missing hook and takes out the ones ovai no longer runs, and n
 - A session on the page runs at the effort its model names (e.g. `opus/high`), so `CLAUDE_CODE_EFFORT_LEVEL` is removed for it. Admin mode keeps the person's own.
 
 ## Compaction
-- Claude Code's automatic compaction, the idle one with it, is off for every session on the page: `instructions.json` sets `autoCompactEnabled` to `false`, and neither a settings file nor `DISABLE_AUTO_COMPACT` turns it back on. A session wraps up at `context.error` instead and hands over by desk (see setup-and-update.md). A `/compact` asked for still works. Admin mode keeps the person's own.
+- Claude Code's automatic compaction, the idle one with it, is off for every session on the page: `instructions.json` sets `autoCompactEnabled` to `false`, and neither a settings file nor `DISABLE_AUTO_COMPACT` turns it back on. A session wraps up at `context.error` instead and hands over by desk (see setup-and-update.md). Admin mode keeps the person's own.
