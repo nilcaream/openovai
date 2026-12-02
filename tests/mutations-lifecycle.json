@@ -926,6 +926,17 @@
     ]
   },
   {
+    "name": "a voice-mode turn with no line of the User's is told it said nothing aloud",
+    "catches": "tells nothing of a voice-mode turn that showed words for a Worker's message and said none aloud",
+    "edits": [
+      {
+        "file": "lib/chat/session.mjs",
+        "from": "if (!turn.speak || !user || !record.voiceMode()",
+        "to": "if (!turn.speak || !record.voiceMode()"
+      }
+    ]
+  },
+  {
     "name": "a voice-mode turn that said nothing aloud is never told",
     "catches": "tells the Leader of a voice-mode turn that put words on the panel and said none aloud, once",
     "edits": [

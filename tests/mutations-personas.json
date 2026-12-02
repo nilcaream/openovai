@@ -1222,7 +1222,7 @@
   },
   {
     "name": "the Leader is told to say aloud where a long turn stands",
-    "catches": "tells the Leader a voice-mode turn says something aloud through tell_user's spoken, and the answer always does",
+    "catches": "tells the Leader the answer in a voice-mode turn is said aloud through tell_user's spoken",
     "edits": [
       {
         "file": "lib/templates/leader.md",

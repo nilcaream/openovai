@@ -1097,6 +1097,18 @@ describe("what of a turn reached nobody", () => {
       assert.deepEqual(heardIn(silent.log), [`<message from="${WORKER}" speak="true">done</message>`]);
     });
   });
+
+  // Where the work stands is words to read alone: a voice-mode turn that held no line of the User's
+  // and showed words with no spoken part is no `unspoken`.
+  it("tells nothing of a voice-mode turn that showed words for a Worker's message and said none aloud", async () => {
+    await endEvery(500);
+    const status = await seatUp(LEADER, tells({ text: "Ann is on the parser; nothing waits on you." }));
+    await voiced(status.secret, async () => {
+      await tell(LEADER, messageFrame(WORKER, "done")).answered;
+      await quiet();
+      assert.deepEqual(heardIn(status.log), [`<message from="${WORKER}" speak="true">done</message>`]);
+    });
+  });
 });
 
 describe("a line of the User's with no words after it", () => {
