@@ -2572,6 +2572,8 @@ describe("what a seat says", () => {
     assert.deepEqual(spokenOf("a <spoken>x</spoken> and b <spoken>y</spoken>"), { text: "a <spoken>x</spoken> and b", spoken: "y" });
     assert.deepEqual(spokenOf("named `<spoken>` once\n<spoken> </spoken>"), { text: "named `<spoken>` once", spoken: null });
     assert.deepEqual(spokenOf("no `<spoken>` block here"), { text: "no `<spoken>` block here", spoken: null });
+    // A block followed by `<noop/>` is the summary all the same: the `<noop/>` is no words after it.
+    assert.deepEqual(spokenOf("Fixed.\n<spoken>It passes.</spoken>\n<noop/>\n"), { text: "Fixed.", spoken: "It passes." });
   });
 
   // A progress note is a thinking block that the frame lists in narration_block_indexes: words the
