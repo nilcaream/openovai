@@ -24,13 +24,19 @@ const settle = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // What the chat would do, written down: lines, rows, cards, events, and what reached the Leader.
 function standIn() {
-  const said = { lines: [], rows: [], events: [], cards: new Map(), offered: [], takes: true, faults: [] };
+  // Past `hold` messages offered, the Leader holds the rest, as its quota gate does: "waiting",
+  // and `written` kept for later.
+  const said = { lines: [], rows: [], events: [], cards: new Map(), offered: [], takes: true, hold: Infinity, held: [], faults: [] };
   let next = 0;
   said.hooks = {
     ready: () => said.takes,
     deliver(name, text, { written = () => {} } = {}) {
       if (!said.takes) return "no";
       said.offered.push({ name, text });
+      if (said.offered.length > said.hold) {
+        said.held.push(written);
+        return "waiting";
+      }
       written();
       return "delivered";
     },
@@ -54,12 +60,14 @@ function standIn() {
 // A press on a card, as the page's press reaches the library.
 const press = (peers, card, decision) => peers.answer(card.window ?? card.dial, decision);
 
-async function instanceAt(name) {
+async function instanceAt(name, { clock, fresh = true } = {}) {
   const root = path.join(base, name);
-  remove(root);
-  fs.mkdirSync(root, { recursive: true });
+  if (fresh) {
+    remove(root);
+    fs.mkdirSync(root, { recursive: true });
+  }
   const said = standIn();
-  const peers = createPeers({ root, name, wakes: WAKES, hooks: said.hooks, ports: [0] });
+  const peers = createPeers({ root, name, wakes: WAKES, hooks: said.hooks, ports: [0], ...(clock === undefined ? {} : { clock }) });
   await peers.start();
   return { root, said, peers };
 }
@@ -292,6 +300,41 @@ describe("a hostile server", () => {
     assert.equal(fs.readFileSync(store.afterFile(side.root, fixture.fS), "utf8").trim(), "2");
     side.peers.remove("skips");
     side.said.offered.length = 0;
+  });
+
+  // Two equal texts in one batch share the millisecond they arrived in: the clock stands still here
+  // so that they always do. The Leader takes the first and holds the second, and the server restarts.
+  it("twin texts waiting for the Leader both arrive, also when the second is held over a restart", async () => {
+    const at = new Date().toISOString();
+    const now = Date.now();
+    let served = false;
+    fixture.answer = (request, response) => {
+      if (served) {
+        setTimeout(() => json(response, 200, { messages: [] }), 2_000);
+        return;
+      }
+      served = true;
+      json(response, 200, { messages: [{ id: "1", text: "ok", at }, { id: "2", text: "ok", at }] });
+    };
+    const twins = await instanceAt("twins", { clock: () => now });
+    twins.said.takes = false;
+    pinned(twins, fixture, "twin");
+    twins.peers.internals.dialled.start("twin");
+    const waiting = () => store.readLines(store.waitingFile(twins.root, fixture.fS));
+    assert.ok(await waitFor(() => (waiting().length === 2 ? true : null)), "both wait on disk");
+    twins.said.takes = true;
+    twins.said.hold = 1;
+    twins.peers.tick();
+    assert.deepEqual(twins.said.offered.map((one) => one.text), ["ok", "ok"]);
+    assert.deepEqual(waiting().map((one) => one.text), ["ok"], "the held one stays on disk");
+    twins.peers.stop();
+    const again = await instanceAt("twins", { clock: () => now, fresh: false });
+    again.peers.internals.dialled.stop("twin");
+    again.peers.tick();
+    assert.deepEqual(again.said.offered.map((one) => one.text), ["ok"]);
+    assert.deepEqual(waiting(), []);
+    again.peers.remove("twin");
+    again.peers.stop();
   });
 
   it("an answer with nothing, at once, again and again, is met with longer pauses", async () => {
