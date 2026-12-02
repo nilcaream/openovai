@@ -22,6 +22,23 @@ A call like that is settled by the instance's `rm` rule, so auto mode's classifi
 Before this, a delete inside a longer command went to the classifier whole, and the classifier
 blocks deleting files that existed before the session unless you named them.
 
+**Another ovai, or a program, can talk to the Leader.** Ask the Leader to pair with another ovai
+("pair with the ovai at 192.168.1.20 port 21443, as office"), or to open a pairing window of two
+minutes for a program at an address you name. Both ends show the same six digits on a card: press
+Pair only when they match. Nothing secret is copied between the two, and a pairing lasts a year. A
+peer's text reaches the Leader only, marked as from that peer and never as your words, and every
+message in and out is a row on the Leader's panel, named "office (peer)". The Leader sends with
+its `peer_send` tool, with no card, since pairing was the grant; a send that holds one of this
+instance's secrets is refused. Each peer has limits on the size and number of its texts, and wakes
+a stopped Leader only when you allow it. Ask the Leader to change a peer's wake or limits, or a
+dialled ovai's address: a change that only narrows applies at once, and one that widens anything
+is a card that says what changes, from and to. A block is at once too. For a peer to dial in, this
+instance listens, and the listener is off until you allow it on a card: on 127.0.0.1 for programs
+on this machine, or on one of its network addresses, and then only while the machine is on that
+network. `ovai peer` in a terminal lists the peers and the listener, and blocks or removes a peer.
+A program of your own pairs the way ovai does with the library ovai uses itself,
+`import { createPeers } from "@openovai/ovai/peer"`.
+
 **The Leader's head keeps four buttons, and the gear holds the rest.** The messages switch, the
 status switch, voice mode's speaker and a gear stay at the head's right edge however narrow the
 panel is. The gear slides a settings sheet down over the rows: Look (light or dark), Notifications,
@@ -30,49 +47,56 @@ icon, its name and one line of what it does. The gear again, Esc, or a click out
 
 **Dictation turns on from the page.** The sheet's Dictation switch sets `voice.on`, as asking the
 Leader still does. Its line says, before you turn it on, that the speech is turned into text on
-this machine and the audio never leaves it, and that the first click on the microphone installs
-about 2.1 GB; once on, it names the language and says to ask the Leader to change it. While
-dictation is off there is no microphone button, and the install stays on disk.
+this machine and the audio never leaves it, and that the first click on Dictate installs about
+2.1 GB; once on, it names the language and says to ask the Leader to change it. While dictation is
+off the Dictate pill is greyed, and the install stays on disk.
+
+**Dictation has a pill of its own, with Abort, Pause, Stop and Send.** The microphone button has
+left the Leader's box, which keeps only the stop button of the Leader's turn. A "Dictate" pill at
+the left of the Leader's pill row starts a dictation, as Tab in the Leader's box still does, and
+while it goes four controls show beside it, each with its key. Abort (Esc) stops at once, and the
+text of the parts already done lands in the box, never sent. Pause (Space) stops listening, the
+pill saying "Paused at 0:07", and becomes Resume. Stop (Tab) lands the text in the box to read
+before you send it. Send (Enter) sends it as soon as it lands, also when pressed while the speech
+is still being turned into text, and the pill says "Sending...". The controls stay in the same
+places, greyed when they do nothing then, and their keys work on the whole page while a dictation
+goes, wherever the focus is. Voice mode changes none of it: Stop never sends, Send always does.
+While it listens the pill says "Listening... 0:07", its ground filling from the left with how loud
+the microphone hears you, the level read in the page and sent nowhere; then "Transcribing...".
+After a dictation that gave no text it says why for a second, in a word or two, such as "No
+speech" or "Mic muted".
 
 **Voice mode: the Leader's answers read aloud.** A speaker button on the Leader's head, and the
 Voice mode switch in the settings sheet, turn voice mode on and off (`voice.speak`); it needs
-dictation on, and the speaker is away while that is off. In voice mode the Leader's answers carry spoken summaries of one to
-four short sentences each, which the page reads aloud and never shows; a row that has one carries a
-speaker button, in the look of the head's, that plays it again: it cuts off whatever is being said
-and drops the summaries waiting, and while its own summary is said it shows a stop square, a click
-on which stops it. Esc skips the summary being said, a second Esc stops them
-all, and starting a dictation stops it too. The speech is made on this machine by Kokoro-82M, English only, in
+dictation on, and the speaker is away while that is off. In voice mode the Leader's answer to you
+carries a spoken summary of one to four short sentences, sent with `tell_user` beside its text,
+which the page reads aloud and never shows; a message on the way carries one only for a question
+or a result, and where the work stands is only read. A row that has one carries a speaker button,
+in the look of the head's, that plays it again: it cuts off whatever is being said and drops the
+summaries waiting, and while its own summary is said it shows a stop square, a click on which
+stops it. The pill says "Speaking..." while a summary sounds. Esc skips the summary being said, a
+second Esc within two seconds stops them all, and starting a dictation stops it too. A summary said
+after a quiet spell plays through a fresh audio output, so one that went dead while the machine
+slept, or while the screen was switched to another login, is not used again. The speech is made on
+this machine by Kokoro-82M, English only, in
 the voice picked under the Voice mode switch: US or UK, female or male, and a step through the 28
 voices by name, each heard at once in a short sample (`voice.speakVoice`, `af_heart` unless
 picked). The samples, about 3 MB for all 28, are made in the background once voice mode is ready
 and kept on disk with the install, so a voice plays the moment you pick it; one picked before its
 turn is made next. The first time voice mode is turned on it downloads about 440 MB
 (620 MB on disk) beside voice input under `~/.local/share/openovai/voice/`, every file checked
-against a sha256 ovai ships, with the voice pill saying "Speech 1/4: runtime..." to "Speech 4/4: model 42%". It runs on
-Linux and on Apple silicon Macs, not on an Intel Mac. A summary belongs to a turn that arrived in
-voice mode: measured on one task, the Leader's answer ended in one in 10 of 10 runs with voice mode
-on, and in 1 of 30 with it off.
+against a sha256 ovai ships, with the voice pill saying "Speech 1/4: runtime..." to "Speech 4/4:
+model 42%". Its pinned packages are built for Linux, on x86_64 and arm64. A summary belongs to a
+turn that arrived in voice mode: measured on one task, the Leader's answer carried one in 10 of 10
+runs with voice mode on, and none of 121 messages in 30 runs with it off.
 
-**In voice mode a dictation is sent when it stops.** The text shows in the box for one second and
-goes; Esc, or any key in the box, keeps it there to edit and send with Enter.
-
-**In voice mode the Leader never talks over you.** While you dictate, while your words are turned
-into text, and during that second of "Sending…", a new spoken summary is not played: its speaker
-glyph stays lit, and a click plays it. Starting to dictate stops what is being said at once, and
+**In voice mode the Leader never talks over you.** While you dictate, a pause included, and while
+your words are turned into text, a new spoken summary is not played: its speaker glyph stays lit,
+and a click plays it. Starting to dictate stops what is being said at once, and
 that summary and any waiting count as unheard too. Your next line tells the Leader how many of its
 summaries you did not hear, and its next answer is one: what those were for, as things stand after
 your words, with its answer to them. While you dictate, a turn about to begin waits for your words
 as it does while you type.
-
-**The voice pill shows how loud you are while it listens.** Its ground fills from the left with
-the microphone's level, empty in silence and full when loud, so you see your voice reach ovai
-before you stop. The level is read in the page and sent nowhere.
-
-**A dictation stops wherever the focus went.** While it records, Tab stops it from anywhere on
-the page, not only in the Leader's box, so scrolling the rows or clicking elsewhere mid-sentence no
-longer sends Tab to the page's links; with nothing dictated, Tab moves the focus as ever. A click
-on the microphone, or on the cross while the speech is turned into text, now always takes: the
-button was redrawn many times a second, and a click caught between two redraws was lost.
 
 **A Worker can have an advisor.** Ask the Leader for one with the model, after a plus:
 "sonnet+opus", "haiku/low+sonnet". Claude may then consult that stronger model at key moments.
@@ -81,6 +105,22 @@ Leader's line says the same.
 
 **A wake-up comes on its minute.** The Leader's `wake` used to fire at the server's next
 once-a-minute check, up to 59 seconds after the time it was set for; it now fires at that time.
+
+**A run's end reaches its session at once.** When a run ends by itself, the session that started
+it is told within moments of the exit, not at the server's next check. A run started again under
+the same name before the end of the one before was told is now told when it ends as well: each end
+names the start of the run it was for. Before this, the new run's end could go untold.
+
+**The diff view steps through a long change.** The change Next lands on is put at the middle of
+the view, so what comes before it shows above, and the accent line marks its first row. A change
+too long to be seen at once is stepped through: each Next moves about twenty of its lines further,
+the accent line moving onto the row the step lands on, even through one long wrapped paragraph, and
+only past its end does Next go to the next change. Previous goes back into a long change at its
+end and walks up through it. A file opens on its first change the same way, and after a click in
+the list of files `n` and `p` work at once.
+
+**A long panel opens at once.** A panel draws its newest fifty rows, and fifty more each time you
+scroll up. Older rows are all kept.
 
 **The Leader's output style is a setting.** Ask the Leader for one of Claude Code's output
 styles, "turn on Explanatory", and it sets `outputStyle.leader` in `openovai.json`; it writes in
@@ -93,13 +133,17 @@ its calls, between them and after the last one, as in Claude Code's own terminal
 experiment that did this is now the only Leader, and its setting `experiment.leaderCli` is gone:
 an `openovai.json` that still has it is read without it. Workers' panels are as they were.
 
-**The Leader's words reach you whole.** Words the Leader writes between its calls can come back
-from Claude's service as a short summary of what it wrote, and no client receives the original.
-The Leader now has a `tell_user` tool: what it sends is a row on its panel like any other words,
-shown the moment it is sent, with nothing to tell it apart. The Leader is told to deliver a result
-with it. Measured on the bug-table task, 30 runs each: the Leader's persona gave its table whole
-in 11 of 30 runs without the tool, and in 27 of 30 with it; in the other 3 the table reached no
-client.
+**The Leader talks to you through `tell_user`, and its words reach you whole.** Words the Leader
+writes between its calls can come back from Claude's service as a short summary of what it wrote,
+and no client receives the original. The Leader now has a `tell_user` tool, and it is the only way
+the Leader talks to you: a result, a question, where the work stands. What it sends is a row on its
+panel like any other words, shown the moment it is sent, whole; in voice mode the same message
+carries the spoken part beside its text. After a turn whose words reached the panel only as such a
+summary, the server tells the Leader that summary (`summarized`), and the Leader sends again with
+`tell_user` whatever of it you should read whole. After a voice-mode turn that answered you and
+said nothing aloud, the Leader is told so (`unspoken`) and sends what you should hear. Measured on
+the bug-table task, 30 runs each: the Leader gave its table whole in 11 of 30 runs without the
+tool, and in 30 of 30 with `tell_user` as its only way to talk.
 
 **The Leader is no longer told "the user hasn't heard from you in a while".** Claude Code's
 silent-turn reminder is now off for the Leader too, as it has been for Workers: the Leader talks
