@@ -26,6 +26,8 @@ All are run from a terminal as `<instance>/bin/ovai <command>`:
 - `login`: signs the instance in, in `login` mode.
 - `claude`: admin mode (see slash-commands-and-admin-mode.md).
 - `plugin <name>`: scaffolds a tool the instance serves itself (see mcp-and-plugins.md).
+- `run`, `runs`: long runs that outlive a session (see panels-and-team.md).
+- `peer`: the paired peers and the listener; `peer block`, `peer remove` and `peer renew` (see peers.md).
 - `update`: see below.
 
 ## Getting into the page

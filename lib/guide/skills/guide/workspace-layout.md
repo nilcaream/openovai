@@ -25,6 +25,7 @@ What is in the instance directory, and what each part is for.
 - `page-session`: the key a signed-in browser's cookie carries. Delete it to sign every browser out. `page-link`: the pending one-time link.
 - `introduced`: the version whose introduction the page last showed.
 - `admin.json`: what admin mode left when it closed.
+- `peers.json` and `peers/`: the paired peers, this instance's peer key and certificate, and what waits for each peer (see peers.md). Made the first time they are needed; sessions' file tools are denied them.
 - `.claude/settings.json`: Claude Code's project settings for every session: permission rules, the hooks ovai wires, attribution off.
 - `.local/`: the instance's own Claude Code home: account, transcripts, memory, user-level settings, MCP servers and plugins added in admin mode.
 
