@@ -1382,6 +1382,9 @@ describe("the server commands", () => {
   const addressOf = (said) => new URL(lastLine(said)).origin;
   const tokenOf = (said) => new URL(lastLine(said)).searchParams.get("token");
   const pendingLink = () => JSON.parse(fs.readFileSync(path.join(served, "page-link"), "utf8")).token;
+  // The last started row of the log, not its last row: the sweep a start runs in the background
+  // can write its rows after it.
+  const lastStarted = (lines) => lines.findLast((line) => / started - - serving /.test(line));
   let url;
   const answering = async () => {
     try {
@@ -1514,13 +1517,13 @@ describe("the server commands", () => {
     assert.match(readLog(log), new RegExp(`^node: ${path.join(served, "lib", "serve.mjs")} --root ${served}$`, "m"));
   });
 
-  // The last row, not the whole: what the server found on its way up — a plugin file it could not
+  // The last started row, not the whole: what the server found on its way up — a plugin file it could not
   // serve, say — is written above it, and that is what the log is for.
   it("writes what the server says to runtime.log at the root, and no request lines", async () => {
     await fetch(`${url}/`);
     await fetch(`${url}/health`);
     const lines = fs.readFileSync(path.join(served, "runtime.log"), "utf8").split("\n").filter((line) => line !== "");
-    assert.match(lines.at(-1), new RegExp(` started - - serving ${served} at ${url} `));
+    assert.match(lastStarted(lines), new RegExp(` started - - serving ${served} at ${url} `));
     assert.deepEqual(lines.filter((line) => /^(GET|POST) /.test(line)), []);
   });
 
@@ -1578,7 +1581,7 @@ describe("the server commands", () => {
   it("keeps the replaced run's account in the log under the new run's started row", () => {
     const lines = fs.readFileSync(path.join(served, "runtime.log"), "utf8").split("\n").filter((line) => line !== "");
     assert.equal(lines.filter((line) => line.includes(` started - - serving ${served} at `)).length, 2);
-    assert.match(lines.at(-1), new RegExp(` started - - serving ${served} at ${url} `));
+    assert.match(lastStarted(lines), new RegExp(` started - - serving ${served} at ${url} `));
   });
 
   // Every start writes them again, from the shell it was typed in: a restart is a start. An update
