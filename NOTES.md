@@ -78,25 +78,24 @@ stops it. The pill says "Speaking..." while a summary sounds. Esc skips the summ
 second Esc within two seconds stops them all, and starting a dictation stops it too. A summary said
 after a quiet spell plays through a fresh audio output, so one that went dead while the machine
 slept, or while the screen was switched to another login, is not used again. The speech is made on
-this machine by Kokoro-82M, English only, in
-the voice picked under the Voice mode switch: US or UK, female or male, and a step through the 28
-voices by name, each heard at once in a short sample (`voice.speakVoice`, `af_heart` unless
-picked). The samples, about 3 MB for all 28, are made in the background once voice mode is ready
-and kept on disk with the install, so a voice plays the moment you pick it; one picked before its
-turn is made next. The first time voice mode is turned on it downloads about 440 MB
-(620 MB on disk) beside voice input under `~/.local/share/openovai/voice/`, every file checked
-against a sha256 ovai ships, with the voice pill saying "Speech 1/4: runtime..." to "Speech 4/4:
-model 42%". Its pinned packages are built for Linux, on x86_64 and arm64. A summary belongs to a
-turn that arrived in voice mode: measured on one task, the Leader's answer carried one in 10 of 10
-runs with voice mode on, and none of 121 messages in 30 runs with it off.
+this machine by Kokoro-82M, English only, in the voice picked under the Voice mode switch: US or UK,
+female or male, and a step through the 28 voices by name, each heard at once in a short sample
+(`voice.speakVoice`, `af_heart` unless picked). The samples, about 3 MB for all 28, are made in the
+background once voice mode is ready and kept on disk with the install, so a voice plays the moment
+you pick it; one picked before its turn is made next. The first time voice mode is turned on it
+downloads about 440 MB (620 MB on disk) beside voice input under `~/.local/share/openovai/voice/`,
+every file checked against a sha256 ovai ships, with the voice pill saying "Speech 1/4: runtime..."
+to "Speech 4/4: model 42%". Its pinned packages are built for Linux, on x86_64 and arm64. A summary
+belongs to a turn that arrived in voice mode: measured on one task, the Leader's answer carried one
+in 10 of 10 runs with voice mode on, and none of 121 messages in 30 runs with it off.
 
 **In voice mode the Leader never talks over you.** While you dictate, a pause included, and while
 your words are turned into text, a new spoken summary is not played: its speaker glyph stays lit,
-and a click plays it. Starting to dictate stops what is being said at once, and
-that summary and any waiting count as unheard too. Your next line tells the Leader how many of its
-summaries you did not hear, and its next answer is one: what those were for, as things stand after
-your words, with its answer to them. While you dictate, a turn about to begin waits for your words
-as it does while you type.
+and a click plays it. Starting to dictate stops what is being said at once, and that summary and any
+waiting count as unheard too. Your next line tells the Leader how many of its summaries you did not
+hear, and its next answer is one: what those were for, as things stand after your words, with its
+answer to them. While you dictate, a turn about to begin waits for your words as it does while you
+type.
 
 **A Worker can have an advisor.** Ask the Leader for one with the model, after a plus:
 "sonnet+opus", "haiku/low+sonnet". Claude may then consult that stronger model at key moments.
@@ -110,6 +109,11 @@ once-a-minute check, up to 59 seconds after the time it was set for; it now fire
 it is told within moments of the exit, not at the server's next check. A run started again under
 the same name before the end of the one before was told is now told when it ends as well: each end
 names the start of the run it was for. Before this, the new run's end could go untold.
+
+**Runs that ended before the update are told once more.** After the update from 0.28.0, the session
+that started each run that had already ended is told of that end once again, one time only: the
+record of which ends were told now names the start of the run it was for, and an older record does
+not.
 
 **The diff view steps through a long change.** The change Next lands on is put at the middle of
 the view, so what comes before it shows above, and the accent line marks its first row. A change
