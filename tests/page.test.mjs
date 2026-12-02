@@ -686,7 +686,7 @@ describe("the script", () => {
   // Several summaries in one turn, a row each: each waits its place in the queue and is said after
   // the one before has ended, and each that lands while the User speaks is one more unheard.
   it("says the summaries of several rows one after the other, in the order they came", () => {
-    assert.match(script, /function saySpoken\(seat, index\) \{\s*playback\.queue\.push\(\{ seat, index \}\);\s*if \(playback\.current === null\) playNext\(\);\s*\}/);
+    assert.match(script, /function saySpoken\(seat, index\) \{\s*playback\.queue\.push\(\{ seat, index \}\);\s*if \(playback\.current !== null\) return;[^]*?\s*playNext\(\);\s*\}/);
     assert.match(script, /const next = playback\.queue\.shift\(\);/, "the oldest goes first");
     assert.match(script, /if \(playback\.current\?\.abort === abort\) playNext\(\);/, "the next starts when this one has ended");
     assert.match(script, /function unheard\(more, replaced = playback\.unheard\) \{\s*playback\.unheard = new Set\(\[\.\.\.replaced, \.\.\.more\]\);/, "each unheard row adds to those already unheard");
@@ -1174,6 +1174,14 @@ describe("the script", () => {
     assert.match(script, /speechLine\(\{ speech: state\.speech, playing: sounding\(\), blocked: playback\.blocked \}\)/);
     assert.match(script, /playback\.context\.addEventListener\("statechange", \(\) => \{\s*voicePanels\(\);\s*drawReplays\(\);\s*\}\);/);
     assert.match(script, /else if \(was === "blocked" \|\| playback\.blocked\) audio\(\);\s*else if \(playback\.current !== null\) clearSpeech\(\);/, "a click on Click to hear plays, never stops");
+  });
+
+  // The User, 2026-12-04: silent after a night's sleep and another VT, the pill saying "Speaking...",
+  // until a reload. A context that sat idle may play to nobody and still be "running": a summary
+  // said from rest gets a fresh one, and one said while another is current waits in the queue.
+  it("says a summary from rest on a fresh AudioContext, never cutting one being said", () => {
+    assert.match(script, /function saySpoken\(seat, index\) \{\s*playback\.queue\.push\(\{ seat, index \}\);\s*if \(playback\.current !== null\) return;\s*playback\.context\?\.close\(\)\.catch\(\(\) => \{\}\);\s*playback\.context = null;\s*playNext\(\);\s*\}/);
+    assert.match(script, /function audio\(\) \{\s*if \(playback\.context === null\) \{\s*playback\.context = new AudioContext\(\);/, "the next sound makes the context again");
   });
 
   // The install starts on the User's click or Tab, its progress and its failure are the pill's.

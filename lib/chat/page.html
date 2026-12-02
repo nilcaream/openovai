@@ -1668,9 +1668,16 @@
     } catch (error) {}
   }
 
+  // A summary said from rest, as it comes or from its glyph, gets a fresh AudioContext. One that
+  // sat idle may have lost its output while the machine slept or another VT held the sound card,
+  // and still be "running", playing to nobody (the User, 2026-12-04). Only from rest, so nothing
+  // being said is cut.
   function saySpoken(seat, index) {
     playback.queue.push({ seat, index });
-    if (playback.current === null) playNext();
+    if (playback.current !== null) return;
+    playback.context?.close().catch(() => {});
+    playback.context = null;
+    playNext();
   }
 
   async function sentenceAt(seat, index, n, signal) {
