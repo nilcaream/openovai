@@ -372,11 +372,32 @@ describe("what the view draws", () => {
     assert.equal(diffStep(-1, { top: 60, bottom: 2060 }, 100, 600, step, 0), 0, "nothing to scroll up: the previous change");
     assert.equal(diffStep(-1, { top: 60, bottom: 2060 }, 100, 600, step, 20), -20, "only as far as the view scrolls");
     assert.equal(diffStep(1, { top: 100, bottom: 2100 }, 100, 600, step, 0), 0, "nothing to scroll down: the next change");
-    assert.match(script, /const room = by > 0 \? main\.scrollHeight - main\.clientHeight - main\.scrollTop : main\.scrollTop;\s*const scroll = diffStep\(by, spanned, line, [^;]+, stepSize\(spanned\), room\);\s*if \(scroll !== 0\) \{\s*main\.scrollTop \+= scroll;\s*return;\s*\}\s*target = rows\[rows\.indexOf\(current\) \+ by\];/);
+    assert.match(script, /const room = by > 0 \? main\.scrollHeight - main\.clientHeight - main\.scrollTop : main\.scrollTop;\s*const scroll = diffStep\(by, spanned, line, [^;]+, stepSize\(spanned\), room\);\s*if \(scroll !== 0\) \{\s*main\.scrollTop \+= scroll;\s*mark\(\);\s*return;\s*\}\s*target = rows\[rows\.indexOf\(current\) \+ by\];/);
     assert.match(script, /Math\.min\(DIFF_STEP\.lines \* \(spanned\.bottom - spanned\.top\) \/ spanned\.rows, DIFF_STEP\.share \* window\.innerHeight\)/);
     // Gone back to, a long change is put with its end at the view's bottom, so Previous then moves
     // up through it; every change gone to says which way it was gone.
     assert.match(script, /const over = extent\(row\)\.bottom - viewBottom\(\);\s*if \(by < 0 && over > 0\) main\.scrollTop \+= over;/);
     assert.deepEqual(script.match(/goTo\(.*\);$/gm), ["goTo(target, by);", "goTo(by > 0 ? next[0] : next.at(-1), by);"], "a change gone to without its direction");
+  });
+
+  // The accent line marks the top of the part of a change being read: after a change is gone to and
+  // after every step through a long one, it is on the row at the line a change is put at.
+  it("moves the accent line to the row a step through a long change lands on", () => {
+    const script = fs.readFileSync(path.join(import.meta.dirname, "..", "lib", "chat", "diff.js"), "utf8");
+    const page = { document: { documentElement: { classList: { toggle: () => {} } }, addEventListener: () => {} }, localStorage: { getItem: () => null } };
+    const { diffMarked } = vm.runInNewContext(`${script}\n({ diffMarked });`, page);
+    // Rows of 20px; the landing line is y=100.
+    const tops = (first) => Array.from({ length: 100 }, (_, at) => first + 20 * at);
+    assert.equal(diffMarked(tops(100), 100), 0, "a change gone to: its first row");
+    assert.equal(diffMarked(tops(-300), 100), 20, "a step of twenty rows down: the twentieth row");
+    assert.equal(diffMarked(tops(-290), 100), 19, "a row across the line: that row");
+    assert.equal(diffMarked(tops(160), 100), 0, "a change the view could not bring up to the line: its first row");
+    assert.equal(diffMarked(tops(-1800), 100), 95, "gone back to at its end: the row at the line");
+    // The mark follows every move: a change gone to, and each step through a long one.
+    assert.match(script, /if \(by < 0 && over > 0\) main\.scrollTop \+= over;\s*mark\(\);\s*\}/);
+    assert.match(script, /main\.scrollTop \+= scroll;\s*mark\(\);\s*return;/);
+    // The change gone to stays known apart from the marked row, so Next goes on from it.
+    assert.match(script, /marked = rows\[diffMarked\(rows\.map\(\(row\) => row\.getBoundingClientRect\(\)\.top\), landing\(\)\)\];/);
+    assert.match(script, /target = rows\[rows\.indexOf\(current\) \+ by\];/);
   });
 });
