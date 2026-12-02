@@ -379,7 +379,7 @@ describe("what the view draws", () => {
     assert.equal(diffStep(-1, { top: 300, bottom: 400 }, 300, 100, 600, step, 5000), null, "on a change's first row, Previous goes back to the previous one");
     assert.equal(diffStep(1, { top: 100, bottom: 2100 }, 100, 100, 600, step, 0), null, "nothing to scroll down: the next change");
     assert.deepEqual({ ...diffStep(-1,{ top: 60, bottom: 2060 }, 400, 100, 600, step, 20) }, { scroll: -20, mark: 80 }, "only as far as the view scrolls");
-    assert.match(script, /const room = by > 0 \? main\.scrollHeight - main\.clientHeight - main\.scrollTop : main\.scrollTop;\s*const step = diffStep\(by, spanned, at, line, viewBottom\(\), stepSize\(spanned\), room\);\s*if \(step !== null\) \{\s*main\.scrollTop \+= step\.scroll;\s*mark\(step\.mark\);\s*return;\s*\}\s*target = rows\[rows\.indexOf\(current\) \+ by\];/);
+    assert.match(script, /const room = by > 0 \? main\.scrollHeight - main\.clientHeight - main\.scrollTop : main\.scrollTop;\s*const step = diffStep\(by, spanned, from, line, viewBottom\(\), stepSize\(spanned\), room\);\s*if \(step === null\) break;\s*const was = marked;\s*main\.scrollTop \+= step\.scroll;\s*mark\(step\.mark\);\s*if \(Math\.abs\(step\.scroll\) >= 1 \|\| marked !== was\) return;\s*\}\s*target = rows\[rows\.indexOf\(current\) \+ by\];/);
     assert.match(script, /Math\.min\(DIFF_STEP\.lines \* \(spanned\.bottom - spanned\.top\) \/ spanned\.rows, DIFF_STEP\.share \* window\.innerHeight\)/);
     // Gone back to, a long change is put with its end at the view's bottom, so Previous then moves
     // up through it; every change gone to says which way it was gone.
@@ -401,10 +401,26 @@ describe("what the view draws", () => {
     assert.equal(diffMarked(tops(160), 100), 0, "a change the view could not bring up to the line: its first row");
     assert.equal(diffMarked(tops(-1800), 100), 95, "gone back to at its end: the row at the line");
     // The mark follows every move: a change gone to, and each step through a long one.
-    assert.match(script, /main\.scrollTop \+= step\.scroll;\s*mark\(step\.mark\);\s*return;/);
+    assert.match(script, /main\.scrollTop \+= step\.scroll;\s*mark\(step\.mark\);\s*if \(Math\.abs\(step\.scroll\) >= 1 \|\| marked !== was\) return;/);
     // The change gone to stays known apart from the marked row, so Next goes on from it.
     assert.match(script, /marked = rows\[diffMarked\(rows\.map\(\(row\) => row\.getBoundingClientRect\(\)\.top\), line\)\];/);
     assert.match(script, /target = rows\[rows\.indexOf\(current\) \+ by\];/);
+  });
+
+  // The review of 0.29.0: with wrap on, a change with one row taller than a step (a long paragraph)
+  // kept Next on it for good: each step was started again from the row's top, so it never scrolled.
+  it("moves through a row taller than a step instead of starting again from its top", () => {
+    const script = fs.readFileSync(path.join(import.meta.dirname, "..", "lib", "chat", "diff.js"), "utf8");
+    const page = { document: { documentElement: { classList: { toggle: () => {} } }, addEventListener: () => {} }, localStorage: { getItem: () => null } };
+    const { diffHeld } = vm.runInNewContext(`${script}\n({ diffHeld });`, page);
+    assert.equal(diffHeld(400, 100, true), 400, "still on the row it was on: from the line");
+    assert.equal(diffHeld(400, 100, false), 100, "on a new row: from that row's top");
+    assert.equal(diffHeld(60, 100, true), 100, "the line above the row (a change's first row): from the row's top");
+    // Where the step starts is kept in mark(), and read back as the accent line's place.
+    assert.match(script, /held = diffHeld\(line, marked\.getBoundingClientRect\(\)\.top, marked === was\) \+ main\.scrollTop;/);
+    assert.match(script, /const marks = marked !== null && held - main\.scrollTop;/);
+    // A step that shows nothing is taken again from where it left the line.
+    assert.match(script, /for \(let from = at; ; from = held - main\.scrollTop\) \{/);
   });
 
   // The User's lab try, 2026-12-04: Next did nothing in a file opened from the list whose one change
