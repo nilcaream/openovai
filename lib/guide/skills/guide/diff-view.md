@@ -22,6 +22,8 @@ does.
 - Side by side to start; the Unified button switches. Long lines wrap; the Word wrap button turns that off, and then each line stays on one line with one scrollbar at the bottom of the window, however short the file, that moves both sides together (Shift with the mouse wheel moves it too). These choices, and whether the list is shown, are kept in the browser.
 - Three unchanged lines are shown on each side of a change; a longer unchanged run is folded. A click opens a fold; Expand all and Collapse all open or fold every one.
 - Next and previous change: the Next and Previous buttons, `n` and `p`, or F7 and Shift+F7. Past the last change of a file, it goes on to the next file.
+- The change Next lands on is put at the middle of the view, so what comes before it shows above, and an accent line marks its first row. A file opens on its first change in the same way, and Next goes on through that change; after a click in the list of files, `n` and `p` work at once.
+- A change too long to be seen at once is stepped through: each Next moves about twenty of its lines further, and the accent line moves to the row the step lands on, the top of the part being read. Only past its end does Next go to the next change. Previous goes back into a long change at its end and moves up through it the same way.
 - Syntax highlighting with the same colours as the file view, in the page's light or dark theme, and line numbers on both sides.
 - A selection in side by side stays on the side it starts on.
 
