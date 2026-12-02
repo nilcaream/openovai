@@ -47,7 +47,8 @@ summaries that the page reads aloud. Voice mode only reads aloud: a dictation is
 - Where: `~/.local/share/openovai/voice/kokoro-…/` (`$XDG_DATA_HOME/openovai/voice/` when that is
   set), beside voice input's install, shared by every instance on the machine. The last install's
   log is `speech-install.log` there. A second instance turning it on installs nothing.
-- It runs on Linux, x86_64 and arm64.
+- Its pinned packages are built for Linux (x86_64 and arm64) and for a Mac with Apple silicon.
+  There is no build for an Intel Mac, where the pill says "No voice mode here".
 - Two of its packages, phonemizer and espeak-ng (in espeakng-loader), are GPL software. They are
   installed from PyPI on this machine when voice mode is first turned on; ovai does not ship them.
 
