@@ -12,6 +12,7 @@ import path from "node:path";
 import { after, before, describe, it } from "node:test";
 
 import { EVENTS } from "../lib/chat/frames.mjs";
+import { PEER_TOOL } from "../lib/chat/peers.mjs";
 import { toolsFor } from "../lib/chat/server.mjs";
 import { GUIDE, INTRODUCTION_TEMPLATE, LEADER, WORKER, introduction } from "../lib/desks.mjs";
 import { persona } from "../lib/desks.mjs";
@@ -965,5 +966,15 @@ describe("the guide", () => {
     const present = fs.readdirSync(skillDirectory).filter((name) => name !== "SKILL.md").sort();
     assert.equal(named.length, 13);
     assert.deepEqual(named, present);
+  });
+
+  // Voice input, voice mode and the peer listener run on Linux: their pages and the Leader's peer
+  // tool name no other system as one they work on.
+  it("claims no system but Linux for voice input, voice mode or the peer listener", () => {
+    const other = /\b(Mac|macOS|Apple silicon|Intel|Windows)\b/;
+    for (const page of ["voice-input.md", "voice-mode.md"]) {
+      assert.equal(other.exec(fs.readFileSync(path.join(skillDirectory, page), "utf8"))?.[0], undefined, page);
+    }
+    assert.equal(other.exec(PEER_TOOL.description)?.[0], undefined, "the peer tool");
   });
 });
