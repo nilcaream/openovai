@@ -133,7 +133,7 @@ describe("old runtimes", () => {
     assert.deepEqual(await sweep(own, { voice: "faster-whisper-new" }, { env, listed: [] }), [], "a fresh one stays");
     const listed = [{ ...linux("node", "/x/lib/serve.mjs"), pid: 78 }];
     await sweep(own, { voice: "faster-whisper-new" }, { env, listed, now: later });
-    assert.deepEqual(left().filter((name) => name.includes(".part-")), [WRITING, "voice/faster-whisper-new.part-78"]);
+    assert.deepEqual(left().filter((name) => name.includes(".part-")), [WRITING, "voice/faster-whisper-new.part-78"].sort());
   });
 
   // A server killed while it deleted what it had renamed into tmp/.
