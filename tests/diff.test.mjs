@@ -374,5 +374,9 @@ describe("what the view draws", () => {
     assert.equal(diffStep(1, { top: 100, bottom: 2100 }, 100, 600, step, 0), 0, "nothing to scroll down: the next change");
     assert.match(script, /const room = by > 0 \? main\.scrollHeight - main\.clientHeight - main\.scrollTop : main\.scrollTop;\s*const scroll = diffStep\(by, spanned, line, [^;]+, stepSize\(spanned\), room\);\s*if \(scroll !== 0\) \{\s*main\.scrollTop \+= scroll;\s*return;\s*\}\s*target = rows\[rows\.indexOf\(current\) \+ by\];/);
     assert.match(script, /Math\.min\(DIFF_STEP\.lines \* \(spanned\.bottom - spanned\.top\) \/ spanned\.rows, DIFF_STEP\.share \* window\.innerHeight\)/);
+    // Gone back to, a long change is put with its end at the view's bottom, so Previous then moves
+    // up through it; every change gone to says which way it was gone.
+    assert.match(script, /const over = extent\(row\)\.bottom - viewBottom\(\);\s*if \(by < 0 && over > 0\) main\.scrollTop \+= over;/);
+    assert.deepEqual(script.match(/goTo\(.*\);$/gm), ["goTo(target, by);", "goTo(by > 0 ? next[0] : next.at(-1), by);"], "a change gone to without its direction");
   });
 });
