@@ -345,38 +345,45 @@ describe("what the view draws", () => {
     const { DIFF_STEP, diffStep } = vm.runInNewContext(`${script}\n({ DIFF_STEP, diffStep });`, page);
     assert.equal(DIFF_STEP.lines, 20);
     assert.equal(DIFF_STEP.share, 0.3);
-    // A change of 100 lines of 20px from y=100, gone to with the view scrolled 1000px down a file
-    // that can scroll 5000px; the view ends at y=600, and its start line (head and the room above a
-    // change) is y=100. A step moves the view by `scroll`, so the change by -scroll.
+    // A step moves the view by `scroll`, so the change and the accent line by -scroll.
     const step = 400;
-    let top = 100;
-    let scrolled = 1000;
-    const press = (by) => diffStep(by, { top, bottom: top + 2000 }, 100, 600, step, by > 0 ? 5000 - scrolled : scrolled);
-    const walk = (by) => {
+    let top;
+    let mark;
+    let scrolled;
+    const walk = (by, line, bottom, length, height) => {
       const moves = [];
-      for (let scroll = press(by); scroll !== 0; scroll = press(by)) {
-        moves.push(scroll);
-        top -= scroll;
-        scrolled += scroll;
+      for (;;) {
+        const room = by > 0 ? height - scrolled : scrolled;
+        const next = diffStep(by, { top, bottom: top + length }, mark, line, bottom, step, room);
+        if (next === null) return moves;
+        moves.push([next.scroll, next.mark]);
+        top -= next.scroll;
+        scrolled += next.scroll;
+        mark = next.mark;
       }
-      return moves;
     };
-    assert.deepEqual(walk(1), [400, 400, 400, 300], "down a step at a time, the last cut to the change's end");
+    // A change of 2000px gone to with its first row at the landing line, y=100, the view scrolled
+    // 1000px down a file that can scroll 5000px, and the view ending at y=600.
+    top = 100; mark = 100; scrolled = 1000;
+    assert.deepEqual(walk(1, 100, 600, 2000, 5000), [[400, 100], [400, 100], [400, 100], [300, 200]], "down a step at a time with the accent line kept at the landing line; the last scroll cut to the change's end");
     assert.equal(top + 2000, 600, "its last line ends at the view's bottom");
-    assert.deepEqual(walk(-1), [-400, -400, -400, -300], "and up again to where the change was gone to");
+    assert.deepEqual(walk(-1, 100, 600, 2000, 5000), [[-300, 100], [-400, 100], [-400, 100], [-400, 100]], "and up again, the accent line at the landing line, to where the change was gone to");
     assert.equal(top, 100);
-    assert.equal(diffStep(1, { top: 100, bottom: 400 }, 100, 600, step, 5000), 0, "a change seen whole goes on to the next");
-    assert.equal(diffStep(-1, { top: 300, bottom: 400 }, 100, 600, step, 5000), 0, "a change whose start shows goes back to the previous");
-    // A file's first change, too near its top to be put at the start line: the view cannot scroll
-    // up, so Previous goes to the previous change rather than doing nothing.
-    assert.equal(diffStep(-1, { top: 60, bottom: 2060 }, 100, 600, step, 0), 0, "nothing to scroll up: the previous change");
-    assert.equal(diffStep(-1, { top: 60, bottom: 2060 }, 100, 600, step, 20), -20, "only as far as the view scrolls");
-    assert.equal(diffStep(1, { top: 100, bottom: 2100 }, 100, 600, step, 0), 0, "nothing to scroll down: the next change");
-    assert.match(script, /const room = by > 0 \? main\.scrollHeight - main\.clientHeight - main\.scrollTop : main\.scrollTop;\s*const scroll = diffStep\(by, spanned, line, [^;]+, stepSize\(spanned\), room\);\s*if \(scroll !== 0\) \{\s*main\.scrollTop \+= scroll;\s*mark\(\);\s*return;\s*\}\s*target = rows\[rows\.indexOf\(current\) \+ by\];/);
+    // A file opened at its top: its change starts at y=60, above the landing line, y=500, which the
+    // view cannot scroll it to. The accent line moves down to the landing line first, then the view.
+    top = 60; mark = 60; scrolled = 0;
+    assert.deepEqual(walk(1, 500, 1000, 3600, 5000).slice(0, 3), [[0, 460], [360, 500], [400, 500]], "the accent line goes down to the landing line, then stays there");
+    top = 60; mark = 500; scrolled = 0;
+    assert.deepEqual(walk(-1, 500, 1000, 3600, 5000), [[-0, 100], [-0, 60]], "back up, the accent line goes up to the change's first row where it is, and then the previous change");
+    assert.equal(diffStep(1, { top: 100, bottom: 400 }, 100, 100, 600, step, 5000), null, "a change seen whole goes on to the next");
+    assert.equal(diffStep(-1, { top: 300, bottom: 400 }, 300, 100, 600, step, 5000), null, "on a change's first row, Previous goes back to the previous one");
+    assert.equal(diffStep(1, { top: 100, bottom: 2100 }, 100, 100, 600, step, 0), null, "nothing to scroll down: the next change");
+    assert.deepEqual({ ...diffStep(-1,{ top: 60, bottom: 2060 }, 400, 100, 600, step, 20) }, { scroll: -20, mark: 80 }, "only as far as the view scrolls");
+    assert.match(script, /const room = by > 0 \? main\.scrollHeight - main\.clientHeight - main\.scrollTop : main\.scrollTop;\s*const step = diffStep\(by, spanned, at, line, viewBottom\(\), stepSize\(spanned\), room\);\s*if \(step !== null\) \{\s*main\.scrollTop \+= step\.scroll;\s*mark\(step\.mark\);\s*return;\s*\}\s*target = rows\[rows\.indexOf\(current\) \+ by\];/);
     assert.match(script, /Math\.min\(DIFF_STEP\.lines \* \(spanned\.bottom - spanned\.top\) \/ spanned\.rows, DIFF_STEP\.share \* window\.innerHeight\)/);
     // Gone back to, a long change is put with its end at the view's bottom, so Previous then moves
     // up through it; every change gone to says which way it was gone.
-    assert.match(script, /const over = extent\(row\)\.bottom - viewBottom\(\);\s*if \(by < 0 && over > 0\) main\.scrollTop \+= over;/);
+    assert.match(script, /const over = extent\(row\)\.bottom - viewBottom\(\);\s*if \(by < 0 && over > 0\) \{\s*main\.scrollTop \+= over;\s*mark\(landing\(\)\);\s*\} else mark\(row\.getBoundingClientRect\(\)\.top\);/);
     assert.deepEqual(script.match(/goTo\(.*\);$/gm), ["goTo(target, by);", "goTo(by > 0 ? next[0] : next.at(-1), by);"], "a change gone to without its direction");
   });
 
@@ -394,10 +401,27 @@ describe("what the view draws", () => {
     assert.equal(diffMarked(tops(160), 100), 0, "a change the view could not bring up to the line: its first row");
     assert.equal(diffMarked(tops(-1800), 100), 95, "gone back to at its end: the row at the line");
     // The mark follows every move: a change gone to, and each step through a long one.
-    assert.match(script, /if \(by < 0 && over > 0\) main\.scrollTop \+= over;\s*mark\(\);\s*\}/);
-    assert.match(script, /main\.scrollTop \+= scroll;\s*mark\(\);\s*return;/);
+    assert.match(script, /main\.scrollTop \+= step\.scroll;\s*mark\(step\.mark\);\s*return;/);
     // The change gone to stays known apart from the marked row, so Next goes on from it.
-    assert.match(script, /marked = rows\[diffMarked\(rows\.map\(\(row\) => row\.getBoundingClientRect\(\)\.top\), landing\(\)\)\];/);
+    assert.match(script, /marked = rows\[diffMarked\(rows\.map\(\(row\) => row\.getBoundingClientRect\(\)\.top\), line\)\];/);
     assert.match(script, /target = rows\[rows\.indexOf\(current\) \+ by\];/);
+  });
+
+  // The User's lab try, 2026-12-04: Next did nothing in a file opened from the list whose one change
+  // starts at its top, the list entry clicked rang as chosen on the next key, and the accent line
+  // sat two lines under the file's head with nothing of what came before above it.
+  it("puts a change at the middle of the view, takes the change a file opens on as the one to step through, and lets a clicked file entry go", () => {
+    const script = fs.readFileSync(path.join(import.meta.dirname, "..", "lib", "chat", "diff.js"), "utf8");
+    const page = { document: { documentElement: { classList: { toggle: () => {} } }, addEventListener: () => {} }, localStorage: { getItem: () => null } };
+    const { DIFF_LINE } = vm.runInNewContext(`${script}\n({ DIFF_LINE });`, page);
+    assert.equal(DIFF_LINE, 0.5);
+    assert.match(script, /const landing = \(\) => viewTop\(\) \+ DIFF_LINE \* \(viewBottom\(\) - viewTop\(\)\);/);
+    assert.doesNotMatch(script, /ABOVE/);
+    // With no change gone to on screen, the one the view's top is inside of is the one; else Next
+    // goes to the first change that starts on screen, a file's first change at its very top too.
+    assert.match(script, /if \(spanned === null \|\| !seen\(spanned\)\) \{\s*const into = rows\.findLast\(\(row\) => row\.getBoundingClientRect\(\)\.top < top - 2\);\s*spanned = into === undefined \? null : extent\(into\);\s*if \(spanned !== null && seen\(spanned\)\) \{\s*unmark\(\);\s*current = into;/);
+    assert.match(script, /: spanned !== null && spanned\.top >= top \? spanned\.top : top;/);
+    assert.match(script, /target = by > 0 \? rows\.find\(\(row\) => row\.getBoundingClientRect\(\)\.top >= top - 2\) : rows\.findLast\(\(row\) => row\.getBoundingClientRect\(\)\.top < top - 2\);/);
+    assert.match(script, /event\.preventDefault\(\);\s*\/\/ [^\n]*\n\s*if \(event\.detail > 0\) link\.blur\(\);\s*show\(Number\(link\.dataset\.index\)\);/);
   });
 });
