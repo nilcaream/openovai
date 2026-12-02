@@ -8,7 +8,7 @@ Every session is a normal Claude Code, started by ovai with the instance as its 
 | `.claude/settings.json` (project) | read | not read |
 | `.claude/settings.local.json` (local, where Claude Code saves an output style) | read | not read |
 | `.local/settings.json` (user) | read | read |
-| `instructions.json` (written at every start; keeps CLAUDE.md files above the instance out) | read | not read |
+| `instructions.json` (written at every start; keeps CLAUDE.md files above the instance out and turns Claude Code's automatic compaction off) | read | not read |
 
 - A setting for every session on the page goes into `.claude/settings.json`. A setting for the page's sessions and admin mode alike goes into `.local/settings.json`.
 - No session may edit either file: both are denied to them. The Leader can add permission rules through its permission popups (see permissions.md), but any other setting is changed in admin mode (`/config`, or ask it to edit the file) or in an editor.
@@ -46,3 +46,6 @@ An update wires a missing hook and takes out the ones ovai no longer runs, and n
 - Claude Code's own updater is off.
 - Claude Code's silent-turn reminder ("the user hasn't heard from you in a while") is off for every session: the Leader talks to the person through `tell_user`, and a Worker reports to the Leader. A `CLAUDE_CODE_SILENT_TURN_REMINDER` set in the shell the server is started from still stands, for every session.
 - A session on the page runs at the effort its model names (e.g. `opus/high`), so `CLAUDE_CODE_EFFORT_LEVEL` is removed for it. Admin mode keeps the person's own.
+
+## Compaction
+- Claude Code's automatic compaction, the idle one with it, is off for every session on the page: `instructions.json` sets `autoCompactEnabled` to `false`, and neither a settings file nor `DISABLE_AUTO_COMPACT` turns it back on. A session wraps up at `context.error` instead and hands over by desk (see setup-and-update.md). A `/compact` asked for still works. Admin mode keeps the person's own.

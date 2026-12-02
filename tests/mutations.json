@@ -1456,6 +1456,17 @@
     ]
   },
   {
+    "name": "a run is started with Claude Code's automatic compaction left on",
+    "catches": "starts every run with Claude Code's automatic compaction off, in the same settings document",
+    "edits": [
+      {
+        "file": "lib/instructions.mjs",
+        "from": "  return { [EXCLUDES]: excludes(root), autoCompactEnabled: false };",
+        "to": "  return { [EXCLUDES]: excludes(root) };"
+      }
+    ]
+  },
+  {
     "name": "the two ends of a message carry different ids",
     "catches": "writes the call on the caller's panel with its outcome, under the id the addressee's row carries",
     "edits": [

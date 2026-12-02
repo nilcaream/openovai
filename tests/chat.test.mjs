@@ -1023,6 +1023,13 @@ describe("starting a seat", () => {
     assert.deepEqual(excluded.filter((pattern) => !path.isAbsolute(pattern)), []);
   });
 
+  it("starts every run with Claude Code's automatic compaction off, in the same settings document", () => {
+    for (const log of [martin.log, paul.log]) {
+      const handed = callsIn(log).at(-1).match(/--settings (\S+)/)[1];
+      assert.equal(JSON.parse(fs.readFileSync(handed, "utf8")).autoCompactEnabled, false, `auto-compaction left on in ${handed}`);
+    }
+  });
+
   it("starts the process in the instance, on the instance's own home", () => {
     const lines = fs.readFileSync(paul.log, "utf8");
     assert.match(lines, new RegExp(`^cwd: ${instance}$`, "m"));
@@ -3514,6 +3521,7 @@ describe("output style", () => {
     const handed = settingsArg(martin.log);
     assert.equal(handed?.outputStyle, "Concise");
     assert.ok(Array.isArray(handed.claudeMdExcludes), "the instructions list is still in the one document");
+    assert.equal(handed.autoCompactEnabled, false, "auto-compaction is still off in the one document");
     assert.equal(callsIn(martin.log).at(-1).match(/--settings /g).length, 1);
     assert.doesNotMatch(callsIn(paul.log).at(-1), /outputStyle/);
   });

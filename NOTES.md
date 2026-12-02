@@ -6,9 +6,15 @@ carries only its own.
 
 ## 0.29.0
 
-**This version pins Claude Code 2.1.336, where the last pinned 2.1.329.** One of its changes may
-show on the page: Claude Code's changelog says it is rolling out an earlier automatic compaction on
-most current models with a 1M context, near 400K, so a long session may compact sooner than it did.
+**This version pins Claude Code 2.1.336, where the last pinned 2.1.329.** Claude Code's changelog
+says it is rolling out an earlier automatic compaction on most current models with a 1M context,
+near 400K. It does not reach the sessions here, which no longer compact on their own (next).
+
+**Sessions no longer compact on their own.** Every session starts with Claude Code's automatic
+compaction off, the idle one with it. A session wraps up at the context size ovai tells it, writes
+its desk and hands over to a successor, as before; before this, Claude Code would also have
+summarized a session that grew near its context limit, and the session would have gone on from a
+summary nobody here sees. A `/compact` asked for still works.
 
 **Sessions clean up `temp/` without being blocked by auto mode.** Every session is now told to delete
 in a Bash call of its own, `rm -rf` with each path written out in full and nothing chained to it.
