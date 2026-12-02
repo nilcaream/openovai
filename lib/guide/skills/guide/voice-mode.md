@@ -47,8 +47,7 @@ summaries that the page reads aloud. Voice mode only reads aloud: a dictation is
 - Where: `~/.local/share/openovai/voice/kokoro-…/` (`$XDG_DATA_HOME/openovai/voice/` when that is
   set), beside voice input's install, shared by every instance on the machine. The last install's
   log is `speech-install.log` there. A second instance turning it on installs nothing.
-- It runs on Linux (x86_64 and arm64) and on a Mac with Apple silicon. On an Intel Mac the pill
-  says "No voice mode here".
+- It runs on Linux, x86_64 and arm64.
 - Two of its packages, phonemizer and espeak-ng (in espeakng-loader), are GPL software. They are
   installed from PyPI on this machine when voice mode is first turned on; ovai does not ship them.
 
@@ -73,6 +72,10 @@ summaries that the page reads aloud. Voice mode only reads aloud: a dictation is
   until then: the person's first click or key anywhere on the page lets it. A summary that comes
   meanwhile waits, and the pill says "Click to hear", never "Speaking..."; the summary is said at
   that first click or key.
+- A summary said after a quiet spell is played through a fresh audio output, so a sound output
+  that went dead while the machine slept or the screen switched to another login is not reused.
+  If the pill says "Speaking..." and nothing is heard, reload the page, click once and replay the
+  row; if it is still silent and other tabs are silent too, restart the browser.
 - Starting a dictation stops what is being said, so the speaker never reaches the microphone.
 - The Leader never talks over the person: while they dictate, a pause included, and while the
   words are turned into text, a summary that arrives is not played. Its speaker glyph stays lit ("Not

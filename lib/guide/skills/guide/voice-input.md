@@ -42,9 +42,8 @@ voice mode, where the Leader's answers are read aloud: see voice-mode.md.
 - Where: `~/.local/share/openovai/voice/` (`$XDG_DATA_HOME/openovai/voice/` when that is set), beside
   ovai's own Node.js and Claude Code. Every instance on the machine shares it. The last install's
   log is `install.log` there.
-- Its pinned packages are built for Linux on x86_64 and arm64. On a Mac they need macOS 14 or
-  later on Apple silicon and macOS 11 or later on Intel, the oldest they are built for. It needs
-  `tar` to unpack its Python.
+- Its pinned packages are built for Linux on x86_64 and arm64. It needs `tar` to unpack its
+  Python.
 - When the install fails, the pill turns amber and says "Voice failed, click to retry", with the
   reason and the log's path in its hover. A click on the pill, or Tab in the Leader's box, tries
   again.
@@ -114,8 +113,7 @@ voice mode, where the Leader's answers are read aloud: see voice-mode.md.
 - A recording with no sound in it, as from a muted microphone, is not turned into text: Whisper
   makes up words for silence.
 - Silence and noise inside a recording are cut out by a voice-activity filter before Whisper hears
-  them. On an Intel Mac there is no filter (its onnxruntime has no build there), so noise alone
-  can come back as made-up text.
+  them.
 - The browser asks once whether the page may use the microphone. Browsers allow a microphone only
   on a secure page, and the page's own address, `http://127.0.0.1:<port>` or
   `http://localhost:<port>`, is one. Through an SSH tunnel the microphone is the one at the
