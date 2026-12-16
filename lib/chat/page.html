@@ -147,10 +147,10 @@
   .sheet .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--fg-faint); transition: left .12s; }
   .sheet .opt.on .switch { background: var(--accent); }
   .sheet .opt.on .switch::after { left: 14px; background: var(--raised); }
-  /* the Voice group takes a wider column than the others, for voice mode's picker */
+  /* the Voice group takes a wider column than the others, for Speech's picker */
   .sheet .group[data-group="voice"] { flex: 2 1 260px; }
   /* a line under a row, read-only, in the row's text column */
-  /* voice mode's picker, under its row in the text column, two lines at most: the two two-way
+  /* Speech's picker, under its row in the text column, two lines at most: the two two-way
      toggles side by side, the side set lit, and under them the voice's name between its two steps,
      as wide as the toggles */
   .sheet .voices { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 300px; margin: 2px 0 6px 28px; }
@@ -415,7 +415,7 @@
 
   import { answerOf, dialogOf } from "./dialog.mjs";
   import { stampOf } from "./clock.mjs";
-  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, dictateLine, voiceControls, speakerButton, listening, heardOf, replayAction, replayTitle, speechLine, pillPress, dictationSwitch, voiceOf, voicesOf, stepVoice, escapeAction, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, unlooked, versionTitle, windowStart, withPaths, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
+  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, dictateLine, voiceControls, speakerButton, speechSwitch, listening, heardOf, replayAction, replayTitle, speechLine, pillPress, dictationSwitch, voiceOf, voicesOf, stepVoice, escapeAction, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, unlooked, versionTitle, windowStart, withPaths, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
   import { html as markdownOf, row as rowOf, talks, unseen } from "./render.mjs";
   import { refTo, references } from "./refs.mjs";
 
@@ -672,7 +672,7 @@
   const SPEAKER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
   // A row's speaker glyph while its summary is said: a stop square, for a click stops it.
   const REPLAY_STOP = '<svg class="stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>';
-  // The head's speaker, a toggle in the look of the others there: the speaker while voice mode is
+  // The head's speaker, a toggle in the look of the others there: the speaker while Speech is
   // on, crossed out while it is off.
   const SPEAKER_LIT = '<svg class="lit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
   const SPEAKER_SLASHED = '<svg class="slashed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path d="M1 1l22 22"/></svg>';
@@ -809,7 +809,7 @@
           auto: { leader: autoSwitch("leader"), workers: autoSwitch("workers") },
           restart: serverButton(POWER, RESTART_TITLE, "/restart", () => RESTART_ASK, "Restart", "Stop and start the server; every Worker is closed"),
           reload: serverButton(RELOAD, RELOAD_TITLE, "/reload", null, "Reload", "Skills and plugins, in every session"),
-          voiceMode: null,
+          speech: null,
           voices: null,
           dictation: null,
         }
@@ -851,14 +851,15 @@
       applyTheme(document.documentElement.dataset.theme);
       // The Voice group: dictation on and off, its line saying what turning it on means
       // and, once on, where it stands and the language it listens for (dictationSwitch); then
-      // voice mode, which needs dictation, and its picker.
+      // Speech, independent of dictation, its line saying the same of it (speechSwitch), and its
+      // picker.
       facts.dictation = sheetRow(MICROPHONE, "Dictation", "", SWITCH);
       facts.dictation.setAttribute("aria-label", "Dictation");
       facts.dictation.addEventListener("click", () => switchVoice(state.voice?.on !== true));
-      facts.voiceMode = sheetRow(SPEAKER, "Voice mode", "", SWITCH);
-      facts.voiceMode.setAttribute("aria-label", "Voice mode");
-      facts.voiceMode.addEventListener("click", () => switchSpeech(state.speech?.on !== true));
-      // While voice mode is on, the voice it speaks in, under its row: two toggles, US or UK and
+      facts.speech = sheetRow(SPEAKER, "Speech", "", SWITCH);
+      facts.speech.setAttribute("aria-label", "Speech");
+      facts.speech.addEventListener("click", () => switchSpeech(state.speech?.on !== true));
+      // While Speech is on, the voice it speaks in, under its row: two toggles, US or UK and
       // female or male, then the voice's name between a step back and a step on through the voices
       // of that pair, round. A toggle goes to its pair's first voice; each change sets the voice and
       // says the sample in it (pickVoice); a press on the name says it again.
@@ -894,7 +895,7 @@
       settingsSheet(section, headLine, gear, [
         ["Look", themeToggle],
         ["Notifications", notifySwitch(CARD), notifySwitch(REPLY)],
-        ["Voice", facts.dictation, facts.voiceMode, facts.voices],
+        ["Voice", facts.dictation, facts.speech, facts.voices],
         ["Sessions", facts.auto.leader, facts.auto.workers],
         ["Server", facts.reload, facts.restart],
       ]);
@@ -1059,7 +1060,7 @@
       // The voice pill, drawn by drawVoice: at the left, there once the server has said anything of
       // voice. At rest it says "Dictate" (dictateLine) and a click on it starts a dictation, or
       // installs voice input with none yet; while there is something to say about the install,
-      // dictation or voice mode, it says that (voiceLine, speechLine). A click on it after a
+      // dictation or Speech, it says that (voiceLine, speechLine). A click on it after a
       // failed install tries again; one while a summary waits for the browser lets it play (the
       // press itself does: unlockAudio), and one while a summary is said stops them all. Its
       // controls, right of it, show while a dictation goes (voiceControls).
@@ -1254,14 +1255,14 @@
         if (dictation.phase !== "idle") event.preventDefault();
       });
     }
-    // The speaker button, on the Leader's head before the gear: voice mode on and off
-    // (speakerButton), as the Voice mode switch in the sheet is.
+    // The speaker button, on the Leader's head before the gear: Speech on and off
+    // (speakerButton), as the Speech switch in the sheet is.
     const speaker = leads ? document.createElement("button") : null;
     if (speaker !== null) {
       speaker.type = "button";
       speaker.className = "notify";
       speaker.hidden = true;
-      speaker.setAttribute("aria-label", "Voice mode");
+      speaker.setAttribute("aria-label", "Speech");
       speaker.innerHTML = SPEAKER_LIT + SPEAKER_SLASHED;
       speaker.addEventListener("click", () => switchSpeech(state.speech?.on !== true));
       gear.before(speaker);
@@ -1292,7 +1293,7 @@
       autosize();
       const dictated = spoken.dictated;
       spoken.dictated = false;
-      // In voice mode the Leader's line says how many of its spoken summaries went unheard, once.
+      // With Speech on the Leader's line says how many of its spoken summaries went unheard, once.
       const missed = leads && state.speech?.on === true ? playback.unheard.size : 0;
       if (missed > 0) unheard([], []);
       call(`/sessions/${encodeURIComponent(name)}/message`, {
@@ -1435,25 +1436,23 @@
   const microphone = () => window.isSecureContext && typeof navigator.mediaDevices?.getUserMedia === "function" && typeof AudioWorkletNode === "function";
 
   function drawVoice(panel) {
-    const speaks = speakerButton(state.voice, state.speech);
-    // On the head the speaker shows while voice input is on; the sheet keeps its switch, greyed, with why.
-    panel.speaker.hidden = !speaks.shown || state.voice?.on !== true;
-    panel.speaker.disabled = speaks.disabled;
+    // Speech is independent of dictation: the head's speaker and the sheet's switch are there and
+    // work whatever Dictation is.
+    const speaks = speakerButton(state.speech);
+    panel.speaker.hidden = !speaks.shown;
     panel.speaker.title = speaks.title;
     panel.speaker.classList.toggle("on", speaks.on);
     panel.speaker.setAttribute("aria-pressed", String(speaks.on));
-    // The sheet's Voice group says the same: dictation's switch, and voice mode's, greyed with why
-    // while dictation is off.
+    // The sheet's Voice group: dictation's switch, and Speech's, each its line saying what it means.
     const listens = dictationSwitch(state.voice);
     panel.facts.dictation.hidden = listens === null;
     panel.facts.dictation.querySelector(".what span").textContent = listens?.what ?? "";
     switched(panel.facts.dictation, listens?.on === true);
-    const sheetMode = panel.facts.voiceMode;
-    sheetMode.hidden = !speaks.shown;
-    sheetMode.disabled = speaks.disabled;
-    sheetMode.title = speaks.title;
-    sheetMode.querySelector(".what span").textContent = speaks.disabled ? "Needs dictation, above" : "Hear each answer's summary";
-    switched(sheetMode, speaks.on);
+    const speaking = speechSwitch(state.speech);
+    panel.facts.speech.hidden = speaking === null;
+    panel.facts.speech.title = speaks.title;
+    panel.facts.speech.querySelector(".what span").textContent = speaking?.what ?? "";
+    switched(panel.facts.speech, speaking?.on === true);
     panel.facts.voices.hidden = !speaks.on;
     const now = voiceOf(voiceNow());
     for (const toggle of panel.facts.voices.querySelectorAll("[data-accent], [data-sex]")) {
@@ -1541,7 +1540,7 @@
   }
 
   // Dictated text lands in the Leader's box at the caret, marked as dictated for the send, and with
-  // `send` (Send or Enter) the box is sent at once, as Enter in it would: whatever voice mode is.
+  // `send` (Send or Enter) the box is sent at once, as Enter in it would: whatever Speech is.
   // A box that takes no message now keeps it, and says so.
   function putDictated(panel, text, send = false) {
     const box = panel.box;
@@ -1557,9 +1556,9 @@
     else panel.composer.requestSubmit();
   }
 
-  // -------------------------------------------------------------------------------- voice mode
+  // ------------------------------------------------------------------------------------ Speech
 
-  // Voice mode's speech, played here when this tab is the one that plays: each of the Leader's rows
+  // Speech, played here when this tab is the one that plays: each of the Leader's rows
   // with a spoken summary that lands while the page is open is queued, and each is fetched and
   // played one sentence at a time (GET /speech/<seat>/<row>/<n>, speech.mjs) with Web Audio, the
   // next sentence fetched while one plays. `current` is the summary being said, `{ seat, index,
@@ -1595,7 +1594,7 @@
   // A browser lets a page make a sound only once the User has pressed something on it: a page that
   // opened or reloaded by itself, as after an update, holds its sound back until then, and a sound
   // started meanwhile plays to nobody. So the User's first press on the page, a click or a key,
-  // lets it, whenever voice mode is on or a sound was asked for (unlockAudio).
+  // lets it, whenever Speech is on or a sound was asked for (unlockAudio).
   function unlockAudio() {
     if (playback.context !== null || state.speech?.on === true) audio();
   }
@@ -1623,7 +1622,7 @@
     return !signal.aborted;
   }
 
-  // The speaker button: voice mode on or off for every tab, and this one plays.
+  // The speaker button: Speech on or off for every tab, and this one plays.
   function switchSpeech(on) {
     if (on) audio();
     else clearSpeech();
@@ -1635,7 +1634,7 @@
     call("/voice/switch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ on }) }).catch(() => {});
   }
 
-  // The settings sheet's voice picker: the voice set for every tab, and, once voice mode is ready,
+  // The settings sheet's voice picker: the voice set for every tab, and, once Speech is ready,
   // the sample said in it here at once, cutting off a sample still playing. A voice picked here is
   // the one shown until the server says it is set, so quick steps step on from it; `ticket` lets
   // only the newest press play.
@@ -1757,7 +1756,7 @@
     playNext();
   }
 
-  // A second Esc, the pill, a dictation starting, or voice mode off: nothing more is said.
+  // A second Esc, the pill, a dictation starting, or Speech turned off: nothing more is said.
   function clearSpeech() {
     playback.queue = [];
     skipSpeech();
@@ -1806,12 +1805,18 @@
     if (cut.length > 0) unheard(cut);
   }
 
-  // Voice mode as the server now holds it: off stops what is said here, and with no tab playing,
-  // this one claims it. Off, what went unheard is forgotten: the User reads the panel from then on.
+  // Speech as the server now holds it: turned off, or no longer this tab's to play, what is said
+  // here stops; with no tab playing, this one claims it. Off, what went unheard is forgotten: the
+  // User reads the panel from then on. Only a change stops anything: a glyph clicked while Speech
+  // is off, or in a tab that does not play, is the User's own ask, and plays through.
+  const speechWas = { on: false, mine: false };
   function speechChanged() {
-    if (state.speech?.on !== true && playback.unheard.size > 0) unheard([], []);
-    if (state.speech?.on !== true || state.speech.state !== "ready" || state.speech.tab !== TAB) clearSpeech();
-    if (state.speech?.on === true && state.speech.tab === null) call(`/speech/claim?tab=${TAB}`, { method: "POST" }).catch(() => {});
+    const on = state.speech?.on === true;
+    const mine = on && state.speech.state === "ready" && state.speech.tab === TAB;
+    if (!on && playback.unheard.size > 0) unheard([], []);
+    if ((speechWas.on && !on) || (speechWas.mine && !mine)) clearSpeech();
+    Object.assign(speechWas, { on, mine });
+    if (on && state.speech.tab === null) call(`/speech/claim?tab=${TAB}`, { method: "POST" }).catch(() => {});
   }
 
   // Abort, by its button or Esc, at once, whatever the dictation is at: while recording or paused
@@ -2345,7 +2350,8 @@
     time.dataset.clock = when.clock;
     time.textContent = when.whole;
     meta.append(who, time);
-    // A Leader's row with a spoken summary (voice mode): its speaker glyph says it again.
+    // A Leader's row with a spoken summary: its speaker glyph says it again, whether Speech is on
+    // or off, once Speech was installed (speech.spokenRefusal).
     if (panel.leads && typeof entry.spoken === "string") {
       const replay = document.createElement("button");
       replay.type = "button";
@@ -3034,7 +3040,7 @@
       .filter((panel) => panel.rows !== null)
       .map((panel) => `since=${encodeURIComponent(`${panel.name}:${panel.rows.length}`)}`)
       .join("&");
-    // The page's id goes with it, so the server knows when the tab that plays voice mode goes.
+    // The page's id goes with it, so the server knows when the tab that plays Speech goes.
     stream = new EventSource(`/events?${since === "" ? "" : `${since}&`}tab=${TAB}`);
     for (const name of EVENTS) {
       stream.addEventListener(name, (event) => {

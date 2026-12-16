@@ -19,6 +19,17 @@ there has been no working contact with a peer for 5 minutes, the Leader's panel 
 Messages from a peer held at the other end by this instance's own limits follow the same rule.
 The 5 minutes is the setting `peers.quiet`: ask the Leader to change it; 0 says trouble at once.
 
+**Dictation and Speech are two features, each on or off whatever the other is.** Dictation is you
+speaking to the Leader: the Dictate pill, and your dictated line marked as such. Speech, which was
+"voice mode", is the Leader speaking to you: the speaker button on the Leader's head and the
+Speech switch in the settings sheet, there now with Dictation off too. With Speech on, the
+Leader's turns are marked for it and its spoken summaries play as they land. With it off, nothing
+plays by itself, but a row's speaker button plays its summary on a click, where it used to say
+"Not spoken", once Speech has been installed. Before the first switch-on, the button's hover and
+the switch's line say it installs local text-to-speech, about 0.6 GB, apart from Dictation's
+install. The guide page is now `speech.md`; the settings keep their names, `voice.on` and
+`voice.speak`.
+
 ## 0.29.0
 
 **This version pins Claude Code 2.1.336, where the last pinned 2.1.329.** Claude Code's changelog

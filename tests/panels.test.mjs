@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { VOICES } from "../lib/chat/speech.mjs";
 
-import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, dictateLine, DICTATE, DICTATE_OFF_TITLE, voiceControls, voiceKey, voiceLine, speakerButton, speechLine, pillPress, dictationSwitch, DICTATION_SIZE, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, SPEAKER_OFF_TITLE, listening, heardOf, replayAction, replayTitle, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withPaths, unlooked, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
+import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, dictateLine, DICTATE, DICTATE_OFF_TITLE, voiceControls, voiceKey, voiceLine, speakerButton, speechLine, pillPress, dictationSwitch, DICTATION_SIZE, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, SPEECH_SIZE, speechSwitch, listening, heardOf, replayAction, replayTitle, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withPaths, unlooked, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
 import { localAt, refTo, references } from "../lib/chat/refs.mjs";
 
 const LEADER = "Leader";
@@ -209,7 +209,7 @@ describe("the Leader's voice pill and its controls", () => {
     assert.equal(voiceLine({ voice, phase: "idle" }), null, "no pill");
     assert.equal(voiceLine({ voice: on("uninstalled") }), null, "no pill before the User asks for the install");
     assert.equal(voiceLine({ voice: null, said: { text: "x", why: "" } }), null, "no pill while voice is off");
-    assert.equal(voiceLine({ voice: { on: false, state: "off", detail: "", language: "en" }, said: { text: "x", why: "" } }), null);
+    assert.deepEqual(voiceLine({ voice: { on: false, state: "off", detail: "", language: "en" }, said: { text: "x", why: "" } }), { look: "said", text: "x", title: "" }, "a notice is said whatever Dictation is");
   });
 
   // While paused the pill says so with the clock held where the pause began; once Send or Enter
@@ -293,7 +293,7 @@ describe("the Leader's voice pill and its controls", () => {
     assert.equal(voiceKey(key("Tab"), { usable: true, phase: "idle", inBox: false }), null, "nothing dictated: Tab moves the focus as ever");
   });
 
-  // The User, 2026-11-30 and 2026-12-03: while listening, on the whole page and whatever voice mode
+  // The User, 2026-11-30 and 2026-12-03: while listening, on the whole page and whatever Speech
   // is, Tab stops and puts the text in the box, Enter stops and sends it, Space pauses and resumes,
   // Esc aborts (the page's escapeAction).
   it("makes Tab stop, Enter send and Space pause while listening or paused, in the box and anywhere on the page", () => {
@@ -1159,31 +1159,51 @@ describe("a page left open across an update", () => {
 });
 
 // A dictation is cut at pauses while the User speaks, so each stretch is turned into text at once.
-describe("voice mode on the page", () => {
+describe("Speech on the page", () => {
   const voiceOn = { on: true, state: "ready", detail: "", language: "en" };
-  const mode = (state, detail = "") => ({ on: true, state, detail, tab: null });
+  const mode =(state, detail = "") => ({ on: true, state, detail, tab: null, installed: state === "ready" });
+  const off = (installed) => ({ on: false, state: "off", detail: "", tab: null, installed });
 
-  it("has its speaker button where the microphone is, greyed with it while voice is off, and lit while on", () => {
-    assert.deepEqual(speakerButton(null, null), { shown: false, disabled: true, on: false, title: "" });
-    assert.deepEqual(speakerButton({ ...voiceOn, on: false }, mode("ready")), { shown: true, disabled: true, on: false, title: SPEAKER_OFF_TITLE });
-    const off = speakerButton(voiceOn, { on: false, state: "off", detail: "", tab: null });
-    assert.deepEqual([off.shown, off.disabled, off.on], [true, false, false]);
-    assert.match(off.title, /the first time installs local text-to-speech/);
-    assert.deepEqual(speakerButton(voiceOn, null).on, false, "not told yet is off");
-    assert.equal(speakerButton(voiceOn, mode("ready")).on, true);
-    assert.match(speakerButton(voiceOn, mode("installing", "Speech 2/4: dependencies...")).title, /^Voice mode is being installed \(Speech 2\/4: dependencies\.\.\.\); click to turn it off$/);
-    assert.match(speakerButton(voiceOn, mode("failed", "no network")).title, /^Voice mode cannot speak: no network\. Click to turn it off$/);
-    assert.equal(speakerButton({ ...voiceOn, state: "uninstalled" }, mode("ready")).disabled, false, "voice mode does not wait for dictation's install");
+  // Speech is the Leader speaking to the User, independent of Dictation (the User, 2026-12-07): its
+  // button takes no voice input state, and is there and works whatever Dictation is.
+  it("has its speaker button on the head whatever Dictation is, lit while on, and says its install before the first click", () => {
+    assert.deepEqual(speakerButton(null), { shown: false, on: false, title: "" });
+    const fresh = speakerButton(off(false));
+    assert.deepEqual([fresh.shown, fresh.on], [true, false]);
+    assert.equal(fresh.title, `Speech: click to hear the Leader's answers read aloud as they land; the first click installs local text-to-speech on this machine, ${SPEECH_SIZE}`);
+    assert.equal(SPEECH_SIZE, "about 0.6 GB");
+    assert.match(speakerButton(off(true)).title, /^Speech is off: .*A row's speaker glyph plays its spoken part either way$/);
+    assert.equal(speakerButton(mode("ready")).on, true);
+    assert.match(speakerButton(mode("installing", "Speech 2/4: dependencies...")).title, /^Speech is being installed \(Speech 2\/4: dependencies\.\.\.\); click to turn it off$/);
+    assert.match(speakerButton(mode("failed", "no network")).title, /^Speech cannot speak: no network\. Click to turn it off$/);
   });
 
-  it("says in the voice pill its install, why it cannot speak, and that it speaks", () => {
+  it("says on the sheet's Speech switch what turning it on means, its install and its size, and where it stands once on", () => {
+    assert.equal(speechSwitch(null), null);
+    assert.deepEqual(speechSwitch(off(false)), { on: false, what: `The Leader's answers read aloud as they land, made on this machine. Turning it on the first time installs it, ${SPEECH_SIZE}` });
+    assert.deepEqual(speechSwitch(off(true)), { on: false, what: "The Leader's answers read aloud as they land. Installed here already" });
+    assert.deepEqual(speechSwitch(mode("installing", "Speech 1/4: runtime...")), { on: true, what: "Being installed on this machine" });
+    assert.deepEqual(speechSwitch(mode("failed", "x")), { on: true, what: "Could not be installed — the voice pill retries" });
+    assert.deepEqual(speechSwitch(mode("ready")), { on: true, what: "Each answer's spoken part plays as it lands" });
+  });
+
+  it("says in the voice pill its install and why it cannot speak while on, and that it speaks, on or off", () => {
     assert.equal(speechLine({ speech: null }), null);
-    assert.equal(speechLine({ speech: { on: false, state: "off", detail: "", tab: null }, playing: true }), null);
+    assert.equal(speechLine({ speech: off(true) }), null);
+    assert.equal(speechLine({ speech: off(true), playing: true }).text, "Speaking...", "a glyph's replay with Speech off says so too");
     assert.deepEqual(speechLine({ speech: mode("installing", "Speech 4/4: model 12%") }).text, "Speech 4/4: model 12%");
     assert.deepEqual(speechLine({ speech: mode("failed", "x") }).look, "failed");
-    assert.deepEqual(speechLine({ speech: mode("unsupported", "voice mode runs on …") }), { look: "said", text: "No voice mode here", title: "voice mode runs on …" });
+    assert.deepEqual(speechLine({ speech: mode("unsupported", "Speech runs on …") }), { look: "said", text: "No Speech here", title: "Speech runs on …" });
     assert.equal(speechLine({ speech: mode("ready") }), null);
     assert.equal(speechLine({ speech: mode("ready"), playing: true }).text, "Speaking...");
+  });
+
+  // "Not spoken" after a glyph's click comes through dictation's notice: it is said with Dictation
+  // off too.
+  it("says a notice in the voice pill whatever Dictation is", () => {
+    const said = { text: "Not spoken", why: "Speech is not installed on this machine: turn Speech on once to install it" };
+    assert.deepEqual(voiceLine({ voice: { on: false, state: "off", detail: "", language: "en" }, said }), { look: "said", text: "Not spoken", title: said.why });
+    assert.equal(voiceLine({ voice: { on: false, state: "off", detail: "", language: "en" } }), null);
   });
 
   // The User, 2026-12-01: "Speaking…" while nothing was heard. A summary the browser holds back says
@@ -1191,10 +1211,10 @@ describe("voice mode on the page", () => {
   it("says Click to hear, never Speaking, while the browser holds the page's sound back", () => {
     assert.deepEqual(speechLine({ speech: mode("ready"), playing: false, blocked: true }), { look: "blocked", text: "Click to hear", title: "The browser lets this page make a sound only once it is clicked, or a key is pressed in it: then the summary is said" });
     assert.equal(speechLine({ speech: mode("ready"), playing: true, blocked: true }).text, "Click to hear");
-    assert.equal(speechLine({ speech: { on: false, state: "off", detail: "", tab: null }, blocked: true }), null);
+    assert.equal(speechLine({ speech: off(true), blocked: true }).text, "Click to hear", "a glyph's replay with Speech off waits the same");
   });
 
-  // Review of r29: a click on the pill while dictating, with voice mode's install failed, tried that
+  // Review of r29: a click on the pill while dictating, with Speech's install failed, tried that
   // install again. A click acts on what the pill showed, never on the other feature's state.
   it("acts on what the voice pill showed: only the failure it named is tried again", () => {
     assert.equal(pillPress({ look: "failed", from: "voice" }), "install");
@@ -1217,7 +1237,7 @@ describe("voice mode on the page", () => {
     assert.equal(escapeAction({ lastEscape: 10_000, now: 10_500 }), null, "nothing said, nothing to do");
   });
 
-  // Voice mode never talks over the User: from the press that starts a dictation until its text lands.
+  // Speech never talks over the User: from the press that starts a dictation until its text lands.
   it("counts the User as speaking from the press that starts a dictation until its text lands, a pause included", () => {
     for (const phase of ["starting", "recording", "paused", "working"]) assert.equal(listening({ phase }), true, phase);
     assert.equal(listening({ phase: "idle" }), false);

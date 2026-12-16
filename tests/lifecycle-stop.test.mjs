@@ -9,11 +9,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 
-import { SERVER, read } from "../lib/chat/conversation.mjs";
+import { SERVER, append as appendRow, read } from "../lib/chat/conversation.mjs";
 import { subscribe } from "../lib/chat/events.mjs";
 import { userFrame } from "../lib/chat/frames.mjs";
 import { ADMIN_FILE } from "../lib/admin.mjs";
-import { BODY_CLOSING, CARD_TIMEOUT, SUBAGENT_CARD_TIMEOUT, adminTold, changeSettings, changedKeys, deliver, parkRoom, rereadConfig, settingsIn, tick, undelivered, voiceModeOn } from "../lib/chat/lifecycle.mjs";
+import { BODY_CLOSING, CARD_TIMEOUT, SUBAGENT_CARD_TIMEOUT, adminTold, changeSettings, changedKeys, deliver, parkRoom, rereadConfig, settingsIn, tick, undelivered, speechOn } from "../lib/chat/lifecycle.mjs";
 import { answerRule, askedFor, parkRule, ruleAskedFor, rulesPending } from "../lib/chat/permissions.mjs";
 import * as quota from "../lib/chat/quota.mjs";
 import * as releases from "../lib/chat/releases.mjs";
@@ -970,9 +970,10 @@ describe("openovai.json changed while the server runs", () => {
     assert.equal(settingsIn({ peers: { quiet: "ten" } }).peers.quiet, 5, "a hand-written value of the wrong kind reads as the default");
   });
 
-  // Dictation is the settings sheet's switch too: the page writes voice.on, and voice mode, which
-  // needs it, follows at once. No install starts until the microphone's first click.
-  it("switches voice input from the page, and voice mode with it", async () => {
+  // Dictation is the settings sheet's switch too: the page writes voice.on. No install starts until
+  // the microphone's first click. Speech is a feature of its own (the User, 2026-12-07): turning
+  // Dictation on or off leaves it as it is.
+  it("switches voice input from the page, and leaves Speech as it is", async () => {
     chat.voiceInstall = () => new Promise(() => {});
     chat.speechInstall = () => new Promise(() => {});
     const post = (body) => page("POST", "/voice/switch", body);
@@ -980,16 +981,17 @@ describe("openovai.json changed while the server runs", () => {
       assert.equal((await post({ on: "yes" })).status, 400);
       assert.equal((await fetch(`${url}/voice/switch`, { method: "POST", body: JSON.stringify({ on: true }) })).status, 401, "not from a page not signed in");
       await page("POST", "/speech/switch", { on: true, tab: "tab-1" });
-      assert.equal(voiceModeOn(chat.config), false);
+      assert.equal(speechOn(chat.config), true, "Speech is on with Dictation off");
+      assert.equal(speech.state().on, true);
       const answered = await post({ on: true });
       assert.equal(answered.status, 200);
       assert.equal(settingsIn(chat.config).voice.on, true);
       assert.deepEqual(JSON.parse(answered.body), { on: true, state: "uninstalled", detail: "", language: "en" }, "nothing installs until the microphone is clicked");
-      assert.equal(speech.state().on, true, "voice mode follows at once");
       const off = JSON.parse((await post({ on: false })).body);
       assert.deepEqual([off.on, off.state], [false, "off"]);
       assert.equal(settingsIn(chat.config).voice.on, false);
-      assert.equal(speech.state().on, false, "and goes with it");
+      assert.equal(speech.state().on, true, "Speech stays on with Dictation off");
+      assert.equal(speechOn(chat.config), true);
     } finally {
       await tool(leader.secret, "settings", { change: { "voice.on": null, "voice.speak": null } });
       delete chat.voiceInstall;
@@ -999,29 +1001,25 @@ describe("openovai.json changed while the server runs", () => {
     }
   });
 
-  // Voice mode is the speaker button's: the page writes voice.speak, the tab that turned it on
-  // plays, and it is on only while voice input is too.
-  it("switches voice mode from the page, which plays in the tab that switched it, and only with voice on", async () => {
+  // Speech is the speaker button's alone: the page writes voice.speak, the tab that turned it on
+  // plays, and it works whatever voice input is (the User, 2026-12-07).
+  it("switches Speech from the page, which plays in the tab that switched it, with voice input off", async () => {
     chat.voiceInstall = () => new Promise(() => {});
     chat.speechInstall = () => new Promise(() => {});
     const post = (body) => page("POST", "/speech/switch", body);
     try {
       assert.equal((await post({ on: "yes" })).status, 400);
-      const answered = await post({ on: true, tab: "tab-1" });
-      assert.equal(answered.status, 200);
-      assert.equal(settingsIn(chat.config).voice.speak, true);
-      assert.equal(voiceModeOn(chat.config), false, "voice input is off, so voice mode is too");
-      assert.deepEqual(JSON.parse(answered.body), { on: false, state: "off", detail: "", tab: null, voice: "af_heart" });
-      await tool(leader.secret, "settings", { change: { "voice.on": true } });
-      assert.equal(voiceModeOn(chat.config), true);
+      assert.equal(settingsIn(chat.config).voice.on, false, "voice input stays off throughout");
       const on = JSON.parse((await post({ on: true, tab: "tab-1" })).body);
-      assert.deepEqual(on, { on: true, state: "installing", detail: "Speech 1/4: runtime...", tab: "tab-1", voice: "af_heart" });
+      assert.equal(settingsIn(chat.config).voice.speak, true);
+      assert.equal(speechOn(chat.config), true);
+      assert.deepEqual(on, { on: true, state: "installing", detail: "Speech 1/4: runtime...", tab: "tab-1", installed: false, voice: "af_heart" });
       assert.equal((await page("GET", `/speech/${LEADER}/0/0`)).status, 404, "a row with no spoken summary has no speech");
       assert.equal((await fetch(`${url}/speech/${LEADER}/0/0`)).status, 401, "nor is it served to a page not signed in");
       await tell(LEADER, userFrame("how is it going")).answered;
       // The turn put words on the panel and said none aloud, so an `unspoken` event may follow it:
       // the line is looked for among what the Leader heard, not taken as the last of it.
-      assert.match(queuesHeardIn(leader.log).find((one) => one.includes("how is it going")), /^<queue>\n {2}<user at="\d\d:\d\d" speak="true">how is it going<\/user>\n<\/queue>$/, "the Leader's frames say voice mode is on");
+      assert.match(queuesHeardIn(leader.log).find((one) => one.includes("how is it going")), /^<queue>\n {2}<user at="\d\d:\d\d" speak="true">how is it going<\/user>\n<\/queue>$/, "the Leader's frames say Speech is on, with voice input off");
       await post({ on: false });
       assert.equal(settingsIn(chat.config).voice.speak, false);
       await tell(LEADER, userFrame("and now")).answered;
@@ -1036,8 +1034,8 @@ describe("openovai.json changed while the server runs", () => {
   });
 
   // The page left the Leader's latest spoken summaries unheard, since the User was speaking when
-  // they came: the User's next line to the Leader says how many, in voice mode only.
-  it("tells the Leader how many spoken summaries went unheard, with the User's line, in voice mode only", async () => {
+  // they came: the User's next line to the Leader says how many, with Speech on only.
+  it("tells the Leader how many spoken summaries went unheard, with the User's line, with Speech on only", async () => {
     chat.voiceInstall = () => new Promise(() => {});
     chat.speechInstall = () => new Promise(() => {});
     const sent = async (body) => {
@@ -1046,11 +1044,12 @@ describe("openovai.json changed while the server runs", () => {
       return waitFor(() => queuesHeardIn(leader.log).slice(before).find((queue) => queue.includes(`>${body.text}</user>`)) ?? null);
     };
     try {
-      await tool(leader.secret, "settings", { change: { "voice.on": true, "voice.speak": true } });
+      await tool(leader.secret, "settings", { change: { "voice.speak": true } });
       assert.match(await sent({ text: "what now", voice: true, unheard: 2 }), /<user voice="true" unheard="2" at="\d\d:\d\d" speak="true">what now<\/user>/);
       assert.match(await sent({ text: "and this", unheard: "2" }), /<user at="\d\d:\d\d" speak="true">and this<\/user>/, "only a whole number");
       await tool(leader.secret, "settings", { change: { "voice.speak": false } });
-      assert.match(await sent({ text: "off now", unheard: 1 }), /<user at="\d\d:\d\d">off now<\/user>/, "and only in voice mode");
+      assert.match(await sent({ text: "off now", unheard: 1 }), /<user at="\d\d:\d\d">off now<\/user>/, "and only with Speech on");
+      assert.match(await sent({ text: "said off", voice: true }), /<user voice="true" at="\d\d:\d\d">said off<\/user>/, "a dictated line says so with Speech off");
     } finally {
       await tool(leader.secret, "settings", { change: { "voice.on": null, "voice.speak": null } });
       delete chat.voiceInstall;
@@ -1060,10 +1059,36 @@ describe("openovai.json changed while the server runs", () => {
     }
   });
 
+  // The User, 2026-12-07: a row's speaker glyph plays its spoken part whatever the switch says, once
+  // Speech was installed. The route refuses only an engine that is not on the machine; with one,
+  // Speech off, it goes on to make the sentence (here the stand-in data directory has no Python, so
+  // making it fails, which is past the refusal).
+  it("serves a row's spoken part with Speech off once installed, and refuses it only before the install", async () => {
+    const row = read(instance, LEADER).length;
+    try {
+      await tool(leader.secret, "settings", { change: { "voice.speak": false } });
+      appendRow(instance, LEADER,{ from: LEADER, text: "Done.", spoken: "It is done." });
+      const before = await page("GET", `/speech/${LEADER}/${row}/0`);
+      assert.equal(before.status, 409);
+      assert.deepEqual(JSON.parse(before.body), { error: "Speech is not installed on this machine: turn Speech on once to install it" });
+      fs.mkdirSync(speech.home(), { recursive: true });
+      fs.writeFileSync(path.join(speech.home(), "installed"), "{}\n");
+      speech.sync({ on: false });
+      assert.equal(speech.state().installed, true);
+      const after = await page("GET", `/speech/${LEADER}/${row}/0`);
+      assert.notEqual(after.status, 409, "no refusal with Speech off");
+      assert.match(JSON.parse(after.body).error, /speech process/, "it went on to make the sentence");
+    } finally {
+      await tool(leader.secret, "settings", { change: { "voice.speak": null } });
+      remove(speech.home());
+      speech.reset();
+    }
+  });
+
   // The voice buttons in the settings sheet: the page writes voice.speakVoice, only one of the
-  // voices speech.mjs offers, and the speech state says which is set. The sample waits for voice
-  // mode to be ready.
-  it("sets the voice voice mode speaks in from the page, only one it offers, and says it in the speech state", async () => {
+  // voices speech.mjs offers, and the speech state says which is set. The sample waits for Speech
+  // to be ready.
+  it("sets the voice Speech speaks in from the page, only one it offers, and says it in the speech state", async () => {
     const post = (body) => page("POST", "/speech/voice", body);
     try {
       assert.equal((await post({ voice: "af_nobody" })).status, 400);
@@ -1072,7 +1097,7 @@ describe("openovai.json changed while the server runs", () => {
       assert.equal(answered.status, 200);
       assert.equal(settingsIn(chat.config).voice.speakVoice, "bm_george");
       assert.equal(JSON.parse(answered.body).voice, "bm_george");
-      assert.equal((await page("GET", "/speech/sample")).status, 409, "no sample while voice mode is off");
+      assert.equal((await page("GET", "/speech/sample")).status, 409, "no sample while Speech is off");
       assert.equal((await fetch(`${url}/speech/sample`)).status, 401, "nor for a page not signed in");
     } finally {
       await tool(leader.secret, "settings", { change: { "voice.speakVoice": null } });

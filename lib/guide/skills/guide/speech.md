@@ -1,38 +1,46 @@
-# Voice mode
+# Speech
 
-Voice mode is a conversation by voice with the Leader. The Leader's answers carry short spoken
-summaries that the page reads aloud. Voice mode only reads aloud: a dictation is sent with Send
-(Enter while dictating) and kept in the box with Stop (Tab), whether voice mode is on or off
-(voice-input.md). The speech is made on this machine; nothing goes to a cloud service.
+Speech is the Leader speaking to the person: the Leader's answers carry short spoken summaries
+that the page reads aloud. It is a feature of its own, independent of Dictation, the person
+speaking to the Leader (voice-input.md): each works with the other on or off. A dictation is sent
+with Send (Enter while dictating) and kept in the box with Stop (Tab), whether Speech is on or off.
+The speech is made on this machine; nothing goes to a cloud service.
 
 ## Turning it on and off
-- It needs voice input on (`voice.on`, see voice-input.md). Two controls switch it, the same
-  setting: the speaker button on the Leader's head, before the gear, and the Voice mode switch in
-  the Voice group of the settings sheet the gear opens. While voice input is off the speaker button
-  is not on the head, and the sheet's switch is greyed, its line saying it needs dictation.
-- A click on either turns voice mode on; another turns it off. The speaker button shows a speaker
-  while it is on and a crossed-out speaker while it is off. The setting is `voice.speak` in
-  `openovai.json`, and the Leader can set it on request too. Turning voice input off takes voice
-  mode with it; on again, voice mode is as it was.
-- Turning it off stops what is being said, and the Leader writes no more spoken summaries.
+- Two controls switch it, the same setting: the speaker button on the Leader's head, before the
+  gear, and the Speech switch in the Voice group of the settings sheet the gear opens. Both are
+  there whether Dictation is on or off.
+- A click on either turns Speech on; another turns it off. The speaker button shows a speaker while
+  it is on and a crossed-out speaker while it is off. The setting is `voice.speak` in
+  `openovai.json`, and the Leader can set it on request too. Turning Dictation on or off leaves
+  Speech as it is.
+- While it is on, every turn reaches the Leader marked `speak="true"`, and the Leader decides
+  whether its message carries a spoken summary; a summary plays by itself as its row lands.
+- Turning it off stops what is being said. The Leader's turns are no longer marked, and nothing
+  plays by itself; a row's speaker button still plays its summary on a click (Using it).
 
 ## The voice
-- Under the Voice mode switch, while it is on, the voice it speaks in is picked from Kokoro's 28
+- Under the Speech switch, while it is on, the voice it speaks in is picked from Kokoro's 28
   English voices: two toggles, US or UK and female or male, and under them the voice's name between
   a step back and a step on through the voices of that pair. A toggle goes to its pair's first
-  voice. Each change says a short sample in the new voice at once, once voice mode is ready, and a
+  voice. Each change says a short sample in the new voice at once, once Speech is ready, and a
   click on the name says it again.
 - The voice is set for every tab and kept as `voice.speakVoice` in `openovai.json`, `af_heart`
   unless picked. The next sentence said is in the new voice; no new install is needed.
 - The samples are kept on disk, inside the install in a `samples-…` directory named for the sample's
-  words, shared by every instance on the machine: all 28 are about 3 MB. Once voice mode is on and
+  words, shared by every instance on the machine: all 28 are about 3 MB. Once Speech is on and
   ready, the server makes the ones not there yet in the background, one at a time through the same
   speech process, about 15 seconds for all 28. A sentence of the Leader's waits at most for the one
   sample being made. A voice picked meanwhile is made next, in about half a second, and a voice
   already on disk plays at once. After a restart it goes on with the ones still missing. A new model
   or new sample words make new ones.
 
-## What the first click installs
+## What the first switch-on installs
+- Speech has an install of its own, apart from Dictation's: its own Python and packages in a
+  directory of its own. Turning Speech on with Dictation never installed installs only Speech, and
+  Dictation's first click installs only Dictation.
+- Before it is turned on the first time, the speaker button's hover and the Speech switch's line say
+  that turning it on installs local text-to-speech, about 0.6 GB; once installed, the line says so.
 - The voice is Kokoro-82M, English only, run by kokoro-onnx on the CPU; all 28 of its English
   voices come in one install.
 - The first time it is turned on the server installs it in the background, in about a minute: about
@@ -49,21 +57,25 @@ summaries that the page reads aloud. Voice mode only reads aloud: a dictation is
   log is `speech-install.log` there. A second instance turning it on installs nothing.
 - Its pinned packages are built for Linux (x86_64 and arm64).
 - Two of its packages, phonemizer and espeak-ng (in espeakng-loader), are GPL software. They are
-  installed from PyPI on this machine when voice mode is first turned on; ovai does not ship them.
+  installed from PyPI on this machine when Speech is first turned on; ovai does not ship them.
 
 ## Using it
-- In voice mode the Leader's answer meant for the person carries a spoken summary: one to four
+- With Speech on the Leader's answer meant for the person carries a spoken summary: one to four
   short sentences, what happened and what it needs, any question included. The Leader sends it with
   `tell_user`, beside the text: the page reads it aloud and never shows it, and the text is on the
   panel as always. A message the Leader sends on its way carries one only for a question or a
   result, so one turn can bring several, each played after the one before; where the work stands
   is only read, never said.
-- A spoken summary never comes alone: every row that has one has words to read. A turn in voice
-  mode that put words on the panel and said none of them aloud is told so by the server, and the
+- A spoken summary never comes alone: every row that has one has words to read. A turn with Speech
+  on that put words on the panel and said none of them aloud is told so by the server, and the
   Leader then sends what the person should hear of it.
 - A row with a spoken summary has a speaker button beside its name, a toggle: a click plays the
-  summary again, cutting off whatever is being said and dropping the summaries waiting. While a
-  row's summary is said, its button shows a stop square, and a click on it stops it.
+  summary again, cutting off whatever is being said and dropping the summaries waiting. It plays
+  whether Speech is on or off, once Speech has been installed: off only stops what plays by
+  itself, so a person who turned it off while away can still hear what was said. The speech process
+  starts for it when it is not running. While a row's summary is said, its button shows a stop
+  square, and a click on it stops it. Before the first install a click says "Not spoken", with the
+  reason in the pill's hover; so does a real failure to make the speech.
 - A summary is said sentence by sentence, and the pill says "Speaking..." meanwhile. Esc skips the
   summary being said; a second Esc within two seconds, or a click on the pill, stops every summary
   waiting.
@@ -84,26 +96,27 @@ summaries that the page reads aloud. Voice mode only reads aloud: a dictation is
 - The person's next line to the Leader says how many summaries went unheard (`unheard="2"` on
   the line), and the Leader's next answer covers them and the new words in one, as things stand
   now. A replay of the newest unheard summary hears them all; of an older one, only that one.
-  Voice mode off forgets them.
+  Speech off forgets them.
 - While a dictation goes, a turn about to begin waits for the person's words, as it does while
   they type (`typing.quiet`, `typing.cap`).
-- One tab plays: the last one to start a dictation, or the first one open when voice mode came on.
-  Other tabs on the same instance stay silent.
+- One tab plays what lands: the last one to start a dictation, or the first one open when Speech
+  came on. Other tabs on the same instance stay silent; a row's speaker button plays in the tab it
+  is clicked in.
 
 ## What it costs
 - Measured on an 8-core laptop CPU (i7-11850H): the first sentence 1.2–1.5 s after the answer
   arrives, while the speech process starts; each next one is made while the one before is said,
   about 0.4 s each.
-- The speech process stops after 10 minutes with nothing to say, and starts again with the next
-  summary.
+- The speech process stops after 10 minutes with nothing to say, or when Speech is turned off, and
+  starts again with the next summary.
 
 ## Removing it
 - Turning it off leaves the install, and the samples in it, where they are. To free the space, turn
   it off and delete the `kokoro-…` directory under `~/.local/share/openovai/voice/`.
-- An update that changes what voice mode installs installs it anew beside the old one, and a
+- An update that changes what Speech installs installs it anew beside the old one, and a
   server start removes the old one once no instance uses it ("Old runtimes" in setup-and-update.md).
 
 ## What it does not do
 - No language but English, and no voice but Kokoro's 28 English ones.
-- No spoken summaries for Workers: voice mode is for the Leader's panel.
+- No spoken summaries for Workers: Speech is for the Leader's panel.
 - No reading aloud of a whole answer: only its spoken summaries.

@@ -1,4 +1,4 @@
-# Text to speech for voice mode: one process, started by the ovai server with the Python of the
+# Text to speech for Speech: one process, started by the ovai server with the Python of the
 # speech environment (lib/chat/speech.mjs), that loads Kokoro-82M once and then answers one request
 # per line on stdin with one answer per line on stdout, in order, until stdin closes.
 #

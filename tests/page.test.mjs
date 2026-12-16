@@ -701,8 +701,17 @@ describe("the script", () => {
     assert.match(script, /const missed = leads && state\.speech\?\.on === true \? playback\.unheard\.size : 0;\s*if \(missed > 0\) unheard\(\[\], \[\]\);/);
     assert.match(script, /body: JSON\.stringify\(\{ text, \.\.\.\(dictated \? \{ voice: true \} : \{\}\), \.\.\.\(missed > 0 \? \{ unheard: missed \} : \{\}\) \}\)/);
     assert.match(script, /if \(playback\.unheard\.size > 0\) unheard\(\[\], heardOf\(playback\.unheard, index\)\);\s*saySpoken\(panel\.name, index\);/, "a replay hears it");
-    assert.match(script, /if \(state\.speech\?\.on !== true && playback\.unheard\.size > 0\) unheard\(\[\], \[\]\);/, "voice mode off forgets them");
+    assert.match(script, /if \(!on && playback\.unheard\.size > 0\) unheard\(\[\], \[\]\);/, "Speech off forgets them");
     assert.match(source, /\.msg \.replay\.unheard \{ color: var\(--accent\); \}/);
+  });
+
+  // The User, 2026-12-07: a row's speaker glyph plays whatever the switch says; the switch stops
+  // only what plays by itself. A speech event that changes nothing of Speech being on, or of this
+  // tab being the one that plays, never cuts off a replay the User asked for.
+  it("stops what is said only when Speech turns off or this tab stops playing, so a glyph plays with Speech off", () => {
+    assert.match(script, /if \(\(speechWas\.on && !on\) \|\| \(speechWas\.mine && !mine\)\) clearSpeech\(\);\s*Object\.assign\(speechWas, \{ on, mine \}\);/);
+    assert.match(script, /if \(panel\.leads && typeof entry\.spoken === "string"\) \{/, "every Leader row with a spoken part has its glyph");
+    assert.match(script, /function rowArrived\(\{ seat, index, row \}\) \{\s*if \(seat !== state\.leader \|\| typeof row\?\.spoken !== "string" \|\| !plays\(\)\) return;/, "what lands plays by itself only with Speech on");
   });
 
   // A row's speaker glyph is a toggle: a click stops what is said and drops those waiting, then
@@ -828,7 +837,7 @@ describe("the script", () => {
     assert.match(script, /tools\.append\(commsSwitch\(rows\), statusSwitch\(standing\), gear\);/);
     assert.match(script, /gear\.before\(speaker\);/, "the speaker before the gear, out of the composer");
     assert.doesNotMatch(script, /controls\.append\(speaker\)/);
-    assert.match(script, /settingsSheet\(section, headLine, gear, \[\s*\["Look", themeToggle\],\s*\["Notifications", notifySwitch\(CARD\), notifySwitch\(REPLY\)\],\s*\["Voice", facts\.dictation, facts\.voiceMode, facts\.voices\],\s*\["Sessions", facts\.auto\.leader, facts\.auto\.workers\],\s*\["Server", facts\.reload, facts\.restart\],\s*\]\);/);
+    assert.match(script, /settingsSheet\(section, headLine, gear, \[\s*\["Look", themeToggle\],\s*\["Notifications", notifySwitch\(CARD\), notifySwitch\(REPLY\)\],\s*\["Voice", facts\.dictation, facts\.speech, facts\.voices\],\s*\["Sessions", facts\.auto\.leader, facts\.auto\.workers\],\s*\["Server", facts\.reload, facts\.restart\],\s*\]\);/);
     assert.match(script, /button\.innerHTML = `<span class="ico">\$\{icon\}<\/span><span class="what"><b>\$\{name\}<\/b><span>\$\{what\}<\/span><\/span>\$\{control\}`;/, "icon, name, what it does, the control");
     assert.match(script, /function switched\(button, on\) \{\s*button\.classList\.toggle\("on", on\);\s*button\.setAttribute\("aria-checked", String\(on\)\);/, "a switch says its state to a screen reader too");
     assert.match(script, /const ALERT = '<svg[^']*<circle cx="12" cy="12" r="9\.5"\/><path d="M12 7\.5v5\.5M12 16\.5h\.01"\/>/, "an exclamation mark in a circle");
@@ -836,18 +845,18 @@ describe("the script", () => {
     assert.equal(rules.find((rule) => rule.selector === ".sheet .group:not(:has(> .opt:not([hidden])))")?.declarations.display, "none", "a group with nothing shown is not drawn");
   });
 
-  // While voice mode is on, the Voice group picks the voice: US or UK and female or male, then the
+  // While Speech is on, the Voice group picks the voice: US or UK and female or male, then the
   // voice's name between a step back and a step on through that pair. A toggle goes to its pair's
-  // first voice, a step to the next or the one before; each sets it for every tab and, once voice
-  // mode is ready, says the sample here at once. A press on the name says it again.
-  it("picks the voice voice mode speaks in from two toggles and a stepper, and plays its sample at once", () => {
+  // first voice, a step to the next or the one before; each sets it for every tab and, once Speech
+  // is ready, says the sample here at once. A press on the name says it again.
+  it("picks the voice Speech speaks in from two toggles and a stepper, and plays its sample at once", () => {
     assert.match(script, /pickVoice\(voicesOf\(toggle\.dataset\.accent \?\? accent, toggle\.dataset\.sex \?\? sex\)\[0\]\);/, "a toggle goes to its pair's first voice");
     assert.match(script, /by\.addEventListener\("click", \(\) => pickVoice\(stepVoice\(voiceNow\(\), Number\(by\.dataset\.by\)\)\)\)/);
     assert.match(script, /querySelector\("\.named"\)\.addEventListener\("click", \(\) => sayVoice\(\+\+voicePick\.ticket\)\);/, "the name says it again");
-    assert.match(script, /panel\.facts\.voices\.hidden = !speaks\.on;/, "only while voice mode is on");
+    assert.match(script, /panel\.facts\.voices\.hidden = !speaks\.on;/, "only while Speech is on");
     assert.match(script, /panel\.facts\.voices\.querySelector\("\.named"\)\.textContent = now\.name;/);
     assert.match(script, /call\("\/speech\/voice", \{ method: "POST", headers: \{ "content-type": "application\/json" \}, body: JSON\.stringify\(\{ voice: id \}\) \}\)/);
-    assert.match(script, /\(await answered\.json\(\)\)\.state !== "ready"\) return;\s*await sayVoice\(ticket\);/, "the sample only once voice mode is ready");
+    assert.match(script, /\(await answered\.json\(\)\)\.state !== "ready"\) return;\s*await sayVoice\(ticket\);/, "the sample only once Speech is ready");
     assert.match(script, /if \(ticket !== voicePick\.ticket\) return;/, "only the newest press plays");
     assert.doesNotMatch(source, /<select/, "no dropdown");
     assert.equal(rules.find((rule) => rule.selector === ".sheet .voices .seg button.on")?.declarations.color, "var(--accent)");
@@ -857,11 +866,12 @@ describe("the script", () => {
     assert.equal(declared(".sheet .voices[hidden]").display, "none");
   });
 
-  // Dictation is a switch of the sheet's own, before voice mode, which needs it: its line says what
-  // turning it on means and, once on, the language, and while it is off voice mode's switch is
-  // greyed with why and the head's microphone and speaker are away. The head's speaker is a toggle
-  // in the look of the others there: crossed out while off, plain and lit while on, no colour of its own.
-  it("switches dictation from the sheet, greys voice mode while it is off, and draws the head's speaker as the other toggles", () => {
+  // Dictation is a switch of the sheet's own, before Speech: its line says what turning it on
+  // means and, once on, the language. Speech is independent of it (the User, 2026-12-07): its
+  // switch says what turning it on means (speechSwitch), and it and the head's speaker are there
+  // and work whatever Dictation is. The head's speaker is a toggle in the look of the others there:
+  // crossed out while off, plain and lit while on, no colour of its own.
+  it("switches dictation from the sheet, keeps Speech's switch and the head's speaker whatever Dictation is, and draws the speaker as the other toggles", () => {
     assert.match(script, /facts\.dictation = sheetRow\(MICROPHONE, "Dictation", "", SWITCH\);/);
     assert.match(script, /facts\.dictation\.addEventListener\("click", \(\) => switchVoice\(state\.voice\?\.on !== true\)\);/);
     assert.match(script, /call\("\/voice\/switch", \{ method: "POST", headers: \{ "content-type": "application\/json" \}, body: JSON\.stringify\(\{ on \}\) \}\)/);
@@ -870,8 +880,12 @@ describe("the script", () => {
     assert.match(script, /speaker\.innerHTML = SPEAKER_LIT \+ SPEAKER_SLASHED;/);
     assert.match(script, /const SPEAKER_SLASHED = '<svg class="slashed"[^']*<path d="M1 1l22 22"\/><\/svg>';/, "crossed out as the other toggles are");
     assert.match(script, /speaker\.className = "notify";/, "no look of its own: the toggles' .on");
-    assert.match(script, /sheetMode\.querySelector\("\.what span"\)\.textContent = speaks\.disabled \? "Needs dictation, above" : "Hear each answer's summary";/);
-    assert.match(script, /panel\.speaker\.hidden = !speaks\.shown \|\| state\.voice\?\.on !== true;/, "the head's speaker goes with the microphone");
+    assert.match(script, /facts\.speech = sheetRow\(SPEAKER, "Speech", "", SWITCH\);/);
+    assert.match(script, /const speaking = speechSwitch\(state\.speech\);\s*panel\.facts\.speech\.hidden = speaking === null;/);
+    assert.match(script, /panel\.facts\.speech\.querySelector\("\.what span"\)\.textContent = speaking\?\.what \?\? "";\s*switched\(panel\.facts\.speech, speaking\?\.on === true\);/);
+    assert.match(script, /const speaks = speakerButton\(state\.speech\);\s*panel\.speaker\.hidden = !speaks\.shown;/, "the head's speaker whatever Dictation is");
+    assert.doesNotMatch(script, /Needs dictation|speaks\.disabled|speakerButton\(state\.voice/, "nothing of Speech waits for Dictation");
+    assert.doesNotMatch(source, /Voice mode|voice mode/, "the feature is Speech wherever a person reads it");
   });
 
   // The sheet slides down from under the head over the rows, never pushing them: out of the flow,

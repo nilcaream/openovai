@@ -3,7 +3,8 @@
 The "Dictate" pill on the Leader's panel turns speech into text on this machine. The text lands in
 the message box, where the person reads it, edits it and presses Enter as for anything typed, or
 it is sent at once with Send (Enter while dictating). The speaker button on the Leader's head is
-voice mode, where the Leader's answers are read aloud: see voice-mode.md.
+Speech, the Leader's answers read aloud, a feature of its own: each works with the other on or off.
+See speech.md.
 
 ## Turning it on and off
 - It is off until the person turns it on: the Dictation switch in the Voice group of the settings
@@ -62,7 +63,7 @@ voice mode, where the Leader's answers are read aloud: see voice-mode.md.
 - These keys work on the whole page while a dictation goes, wherever the focus is: a scroll, a
   click on a control or into another box changes nothing. Space and Enter are the dictation's
   then, so a focused button never takes them as a click. A key held down acts once. Shift+Tab
-  still moves the focus. Esc closes the settings sheet first when it is down. Whether voice mode
+  still moves the focus. Esc closes the settings sheet first when it is down. Whether Speech
   is on changes none of it: Stop never sends, Send always does.
 - The four controls are there in every state of the dictation, always in the same places, so none
   moves under the mouse; one that does nothing then is greyed, never hidden. While the speech is
@@ -106,7 +107,7 @@ voice mode, where the Leader's answers are read aloud: see voice-mode.md.
 - While its controls show (Listening..., Paused at, Transcribing..., Sending...), the pill keeps one
   width, that of the longest it says then ("Listening... 10:00"), with the text centred in it, so
   its controls never move. Without them (at rest, voice input off, an
-  install, the microphone being asked for, voice mode's lines, what came of a dictation) it is as
+  install, the microphone being asked for, Speech's lines, what came of a dictation) it is as
   wide as its text.
 - The pill and its controls are not in the Tab order and show no focus ring: a click on one puts
   the focus back in the Leader's box, and the keys above are the keyboard's way to them.

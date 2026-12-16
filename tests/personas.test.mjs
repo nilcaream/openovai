@@ -267,7 +267,7 @@ describe("what the Leader is told", () => {
   it("tells the Leader what to do when told its words reached the panel only as a summary, or nothing was said aloud", () => {
     const told = flat(leader());
     assert.ok(told.includes(`\`<server-event type="summarized">\` — words you wrote before a call in the turn before this one reached your panel only as Claude's service's short summary of them, quoted in the event; the rest of them reached nobody. If they held anything ${USER} should read whole, send it now with \`tell_user\`, as you meant it then; if not, answer with \`<noop/>\`.`));
-    assert.ok(told.includes(`\`<server-event type="unspoken">\` — the turn before this one, in voice mode, answered ${USER} and said none of it aloud. Send now, with one \`tell_user\`, what ${USER} should hear of that answer.`));
+    assert.ok(told.includes(`\`<server-event type="unspoken">\` — the turn before this one, with Speech on, answered ${USER} and said none of it aloud. Send now, with one \`tell_user\`, what ${USER} should hear of that answer.`));
   });
 
   it("tells the Leader that a word between two Workers is heard, not asked", () => {
@@ -702,17 +702,19 @@ describe("what both are told in ovai's common frame", () => {
     assert.ok(!flat(worker()).includes("hasn't heard from you"));
   });
 
-  // Voice mode: in a turn whose frame is marked speak="true", a `tell_user` call carries its spoken
+  // Speech: in a turn whose frame is marked speak="true", a `tell_user` call carries its spoken
   // summary in `spoken`; the answer to the User always carries one, and a turn with no answer says
   // nothing aloud but a question or a result; a reply to what went unheard carries one. The frame
-  // binds the rule: a turn without it carries none.
-  it("tells the Leader the answer in a voice-mode turn is said aloud through tell_user's spoken", () => {
+  // binds the rule: a turn without it carries none. Speech is a feature of its own, whatever voice
+  // input is.
+  it("tells the Leader the answer in a turn with Speech on is said aloud through tell_user's spoken", () => {
     const told = flat(leader());
     assert.ok(
       told.includes(
-        "In a turn whose frame is marked `speak=\"true\"`, one that arrived in voice mode, a `tell_user` call may carry `spoken` beside its `text`: the page reads it aloud and never shows it. The answer to Mike always carries a spoken part, and a spoken part always goes with words to read, never alone.",
+        "Speech, `voice.speak`, is Mike's speaker button on your panel's head: you speaking to Mike, a feature of its own, on or off whatever voice input is. In a turn whose frame is marked `speak=\"true\"`, one that arrived with Speech on, a `tell_user` call may carry `spoken` beside its `text`: the page reads it aloud as it lands and never shows it. The answer to Mike always carries a spoken part, and a spoken part always goes with words to read, never alone.",
       ),
     );
+    assert.ok(!told.includes("voice mode"), "the feature is Speech wherever the Leader reads it");
     assert.ok(!told.includes("says something aloud at least once"), "a turn with no answer is never asked to say something aloud");
     assert.ok(!told.includes("<spoken>…</spoken>"), "a spoken part goes in tell_user's spoken, never at the end of a text");
     assert.ok(!told.includes("arrived in voice mode. A `tell_user` message"));
@@ -968,11 +970,11 @@ describe("the guide", () => {
     assert.deepEqual(named, present);
   });
 
-  // Voice input, voice mode and the peer listener run on Linux: their pages and the Leader's peer
+  // Voice input, Speech and the peer listener run on Linux: their pages and the Leader's peer
   // tool name no other system as one they work on.
-  it("claims no system but Linux for voice input, voice mode or the peer listener", () => {
+  it("claims no system but Linux for voice input, Speech or the peer listener", () => {
     const other = /\b(Mac|macOS|Apple silicon|Intel|Windows)\b/;
-    for (const page of ["voice-input.md", "voice-mode.md"]) {
+    for (const page of ["voice-input.md", "speech.md"]) {
       assert.equal(other.exec(fs.readFileSync(path.join(skillDirectory, page), "utf8"))?.[0], undefined, page);
     }
     assert.equal(other.exec(PEER_TOOL.description)?.[0], undefined, "the peer tool");
