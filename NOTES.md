@@ -8,6 +8,15 @@ carries only its own.
 
 **This version pins Claude Code 2.1.352, where the last pinned 2.1.336.**
 
+**The Leader does not talk over you.** While you type or dictate on the Leader's panel, what the
+Leader sends you is no longer put on the panel or read aloud: the Leader is told it was not
+shown, keeps it, and answers once your line is in, with your new words taken into account. Its
+work goes on meanwhile, and its messages to Workers and the permission cards show as before. It
+follows the same settings as a turn waiting for your words: `typing.quiet`, the seconds after
+the last key or dictated word that count as speaking, 10, and `typing.cap`, the longest the
+Leader is kept quiet, 30. A long dictation that should keep it quiet longer wants a higher cap;
+0 in either turns it off.
+
 **The usage limit is said once per window for each thing waiting.** While a spent window holds
 the Leader, a peer in a lively chat used to draw a "Limit exhausted …, the message from the peer
 telegram is waiting" row for every message it sent, a hundred in an hour. Now each sender is one

@@ -17,8 +17,8 @@ import { wallClock } from "../lib/chat/log.mjs";
 import * as quota from "../lib/chat/quota.mjs";
 import * as usage from "../lib/chat/usage.mjs";
 import { home } from "../lib/claude.mjs";
-import { TURN_PATIENCE, end, endEvery, interrupt, recordOf, running, runningSeats, tell } from "../lib/chat/session.mjs";
-import { BODY_DESK_LIMIT } from "../lib/chat/server.mjs";
+import { TURN_PATIENCE, end, endEvery, interrupt, keystroke, recordOf, running, runningSeats, tell } from "../lib/chat/session.mjs";
+import { BODY_DESK_LIMIT, NOT_SHOWN } from "../lib/chat/server.mjs";
 import { POOL, deskFile, deskTitle, hire } from "../lib/desks.mjs";
 import { CONFIG_FILE } from "../lib/seed.mjs";
 import { alive, callsIn, childrenOf, heardIn, installed, pageCookie, pidsIn, post as postPlain, queuesHeardIn, readLog, remove, secretsIn, startChat, stopChat, waitFor, waitForAddress, writeStandIn } from "./helpers.mjs";
@@ -984,6 +984,120 @@ describe("tell_user", () => {
       error: null,
     });
     assert.deepEqual(rowsOf(LEADER), []);
+  });
+
+  // The Leader does not talk over the User: while the User types or dictates on its panel — the
+  // typing hold's signal and settings — a `tell_user` reaches nobody, and its result says so.
+  describe("while the User types or dictates", () => {
+    const shown = { text: "On the panel.", refused: false, error: null };
+    const kept = { text: NOT_SHOWN(USER), refused: false, error: null };
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const withheldRows = (from) => said.slice(from).filter((line) => line === `withheld ${LEADER} - tell_user, typing`);
+    async function typingOn(settings, knobs = {}) {
+      await endEvery(500);
+      remove(path.join(instance, "desks", LEADER, "conversation.json"));
+      chat.config.typing = settings;
+      return seatUp(LEADER, knobs);
+    }
+    after(() => {
+      delete chat.config.typing;
+    });
+
+    it("keeps the message off the panel, says why in its result, and logs it", async () => {
+      const martin = await typingOn({ quiet: 5, cap: 5 });
+      const from = said.length;
+      keystroke(LEADER);
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "The table is done.", spoken: "The table is ready." }), kept);
+      assert.deepEqual(rowsOf(LEADER), []);
+      assert.equal(withheldRows(from).length, 1, said.slice(from).join("\n"));
+    });
+
+    it("leaves the turn going on: a call made mid-turn is kept back and the turn ends as it would", async () => {
+      const martin = await typingOn({ quiet: 5, cap: 5 }, { ...tells({ text: "Paul is done." }), OPENOVAI_STAND_IN_SLOW: "600" });
+      const asked = tell(LEADER, messageFrame(WORKER, "done"));
+      await pause(200);
+      keystroke(LEADER);
+      await asked.answered;
+      assert.ok(readLog(martin.log).includes(`tool: tell_user -> ${NOT_SHOWN(USER)}`), readLog(martin.log));
+      assert.ok(readLog(martin.log).includes("answered: "), "the turn did not run to its end");
+      assert.deepEqual(rowsOf(LEADER), []);
+    });
+
+    it("shows it once the quiet after the last key has run out", async () => {
+      const martin = await typingOn({ quiet: 10, cap: 30 });
+      keystroke(LEADER);
+      now += 9_000;
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "first" }), kept);
+      now += 1_000;
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "second" }), shown);
+      assert.deepEqual(rowsOf(LEADER), [{ from: LEADER, text: "second" }]);
+    });
+
+    // A dictation beats every 2 seconds, so while it goes only the cap ends the quiet.
+    it("counts the cap from the first call kept back, and shows what comes after it however long the User goes on", async () => {
+      const martin = await typingOn({ quiet: 10, cap: 30 });
+      const dictate = (seconds) => {
+        for (let beat = 0; beat < seconds; beat += 2) {
+          keystroke(LEADER);
+          now += 2_000;
+        }
+      };
+      dictate(40);
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "first" }), kept, "the cap counted from the first beat");
+      dictate(28);
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "second" }), kept);
+      dictate(2);
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "third" }), shown);
+      assert.deepEqual(rowsOf(LEADER), [{ from: LEADER, text: "third" }]);
+    });
+
+    it("begins the cap again with a key after the quiet", async () => {
+      const martin = await typingOn({ quiet: 10, cap: 30 });
+      keystroke(LEADER);
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "first" }), kept);
+      now += 9_000;
+      keystroke(LEADER);
+      now += 9_000;
+      keystroke(LEADER);
+      now += 9_000;
+      keystroke(LEADER);
+      now += 3_000;
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "at the cap" }), shown);
+      now += 10_000;
+      keystroke(LEADER);
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "a new stretch" }), kept);
+    });
+
+    it("shows it at once once the User's line is in, and keeps it back again at the next key", async () => {
+      const martin = await typingOn({ quiet: 10, cap: 30 }, { OPENOVAI_STAND_IN_REPLY: "Reading it." });
+      keystroke(LEADER);
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "first" }), kept);
+      now += 1_000;
+      await tell(LEADER, userFrame("here it is")).answered;
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "the answer" }), shown);
+      now += 1_000;
+      keystroke(LEADER);
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "later" }), kept);
+      assert.deepEqual(rowsOf(LEADER), [{ from: LEADER, text: "Reading it." }, { from: LEADER, text: "the answer" }]);
+    });
+
+    it("keeps nothing back when the quiet is 0", async () => {
+      const martin = await typingOn({ quiet: 0, cap: 30 });
+      keystroke(LEADER);
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "one" }), shown);
+    });
+
+    it("keeps nothing back when the cap is 0", async () => {
+      const martin = await typingOn({ quiet: 10, cap: 0 });
+      keystroke(LEADER);
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "two" }), shown);
+    });
+
+    it("still refuses a call with no words, rather than calling it kept back", async () => {
+      const martin = await typingOn({ quiet: 5, cap: 5 });
+      keystroke(LEADER);
+      assert.equal((await tool(martin.secret, "tell_user", { text: " " })).refused, true);
+    });
   });
 });
 

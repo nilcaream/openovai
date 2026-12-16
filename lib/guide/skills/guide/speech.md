@@ -99,6 +99,9 @@ The speech is made on this machine; nothing goes to a cloud service.
   Speech off forgets them.
 - While a dictation goes, a turn about to begin waits for the person's words, as it does while
   they type (`typing.quiet`, `typing.cap`).
+- While they dictate or type, what the Leader sends them is kept off the panel altogether, so
+  there is nothing to play (panels-and-team.md, "While you type or dictate"). What lands after
+  `typing.cap` while a dictation still goes is shown, and its summary is unheard as above.
 - One tab plays what lands: the last one to start a dictation, or the first one open when Speech
   came on. Other tabs on the same instance stay silent; a row's speaker button plays in the tab it
   is clicked in.
