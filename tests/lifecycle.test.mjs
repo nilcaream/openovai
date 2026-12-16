@@ -25,6 +25,9 @@ import { alive, callsIn, childrenOf, heardIn, installed, pageCookie, pidsIn, pos
 
 import { setup, USER, LEADER, WORKER, OTHER, WORKER_MODEL, MINUTE, panel, base, instance, unexpected, options, configOf, reading, said, chat, server, seatUp, spawnedBy, page, call, tool, asked, told, besideBirth, gone, callsThen, writesDesk, deskOf, sessionsListed, settle, pair } from "./lifecycle-helpers.mjs";
 
+// What write_desk's answer says of Claude Code's "changed on disk" notice that the write causes.
+const DESK_NOTICE = "Your next result may say this file changed on disk since you last read it: that is this write, expected; do not read the desk again for it, and never repeat the notice as your words.";
+
 let now = Date.now();
 setup("lifecycle-test", () => now);
 
@@ -210,7 +213,10 @@ describe("write_desk", () => {
     fs.writeFileSync(deskFile(instance, WORKER), edited);
     const written = await tool(paul.secret, "write_desk", { title: " t ", status: "s" });
     assert.equal(written.refused, false, written.text);
-    assert.match(written.text, new RegExp(`^desk header written: desks/${WORKER}/STATE.md \\(title and status; the body as it stands\\)$`));
+    // The write changes a file the seat's Claude Code has read, so its next result may carry
+    // Claude Code's notice that the file changed on disk: the answer says that notice is this
+    // write, so the seat neither reads the desk again nor repeats the notice as its own words.
+    assert.equal(written.text, `desk header written: desks/${WORKER}/STATE.md (title and status; the body as it stands). ${DESK_NOTICE}`);
     const lines = deskOf(WORKER).split("\n");
     assert.match(lines[0], /^<!-- DESK \| title: t \| status: s \| updated: \d{4}-\d{2}-\d{2}T[0-9:.]+Z -->$/);
     assert.equal(lines.slice(1).join("\n"), edited.split("\n").slice(1).join("\n"));
@@ -224,7 +230,7 @@ describe("write_desk", () => {
   it("saves the whole desk and warns its own seat once per upward crossing of the desk limit", async () => {
     const copies = () => fs.readdirSync(path.join(instance, "desks", WORKER)).filter((name) => name.startsWith("STATE-")).sort();
     const header = () => deskOf(WORKER).split("\n")[0];
-    const answer = `desk header written: desks/${WORKER}/STATE.md (title and status; the body as it stands)`;
+    const answer = `desk header written: desks/${WORKER}/STATE.md (title and status; the body as it stands). ${DESK_NOTICE}`;
     chat.config.desk = { limit: 2048 };
     try {
       fs.writeFileSync(deskFile(instance, WORKER), `${header()}\n# ${WORKER}\n\nshort\n`);
