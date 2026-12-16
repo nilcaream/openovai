@@ -6,6 +6,8 @@ carries only its own.
 
 ## 0.30.0
 
+**This version pins Claude Code 2.1.352, where the last pinned 2.1.336.**
+
 **The usage limit is said once per window for each thing waiting.** While a spent window holds
 the Leader, a peer in a lively chat used to draw a "Limit exhausted …, the message from the peer
 telegram is waiting" row for every message it sent, a hundred in an hour. Now each sender is one
