@@ -521,11 +521,11 @@ describe("what the installer made", () => {
 
   // A refusal is absolute: no rule overrides it, the call never reaches a panel, and somebody who
   // works differently is blocked rather than defaulted away. So these name the workspace's account
-  // of itself and the three shell commands that are the User's — and nothing else anybody works
-  // on.
+  // of itself, ovai's own code, and the three shell commands that are the User's — and nothing
+  // else anybody works on.
   it("refuses nothing about anybody's work beyond the push, the root and the other hosts", () => {
     const deny = JSON.parse(contentOf(".claude", "settings.json")).permissions.deny;
-    assert.deepEqual(deny.filter((rule) => !rule.startsWith("Edit(/.claude") && !rule.startsWith("Edit(/.local") && rule !== "Read(/.local/.credentials.json)" && rule !== "Edit(/openovai.json)" && !/^(Read|Edit)\(\/page-(session|link)\)$/.test(rule) && !/^(Read|Edit)\(\/peers(\/\*\*|\.json)\)$/.test(rule)), ["Bash(git push:*)", "Bash(sudo:*)", "Bash(ssh:*)"]);
+    assert.deepEqual(deny.filter((rule) => !rule.startsWith("Edit(/.claude") && !rule.startsWith("Edit(/.local") && rule !== "Read(/.local/.credentials.json)" && rule !== "Edit(/openovai.json)" && !/^(Read|Edit)\(\/page-(session|link)\)$/.test(rule) && !/^(Read|Edit)\(\/peers(\/\*\*|\.json)\)$/.test(rule) && !/^Edit\(\/(lib|bin)\/\*\*\)$/.test(rule)),["Bash(git push:*)", "Bash(sudo:*)", "Bash(ssh:*)"]);
   });
 
   // The keys and tokens an instance holds for its peers, and the table of what they are granted:
@@ -535,6 +535,18 @@ describe("what the installer made", () => {
     for (const rule of ["Read(/peers/**)", "Edit(/peers/**)", "Read(/peers.json)", "Edit(/peers.json)"]) {
       assert.ok(deny.includes(rule), `${rule} not in ${deny.join(", ")}`);
     }
+  });
+
+  // ovai's own code, run at the next start and replaced whole by an update: refused to the tools
+  // that write files, anchored at the root so a checkout under projects/ keeps its lib/ and bin/.
+  // Plugins stay writable, since Users write ovai plugins with ovai: nothing under plugins/,
+  // .local/plugins/ or .mcp.json is refused.
+  it("refuses ovai's own lib/ and bin/ to the tools that write files, and leaves plugins writable", () => {
+    const deny = JSON.parse(contentOf(".claude", "settings.json")).permissions.deny;
+    for (const rule of ["Edit(/lib/**)", "Edit(/bin/**)"]) {
+      assert.ok(deny.includes(rule), `${rule} not in ${deny.join(", ")}`);
+    }
+    assert.deepEqual(deny.filter((rule) => /plugins|mcp/.test(rule)), []);
   });
 
   // What the harness would add to every commit and pull request — a trailer naming the model, a

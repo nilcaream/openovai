@@ -62,6 +62,15 @@ install. The guide page is now `speech.md`; the settings keep their names, `voic
 show its lines beside an empty, hatched panel. Now its lines take the whole width, numbered, green
 for an added file and red for a deleted one. Unified is as before.
 
+**Sessions' file tools no longer write ovai's own `lib/` and `bin/`.** That code runs at the next
+start and an update replaces it, so no work of yours belongs there. A fresh instance denies
+`Edit(/lib/**)` and `Edit(/bin/**)`. After the update, each is asked once on a card on the
+Leader's panel, with Deny and Ignore. A refused write tells the session "File is in a directory
+that is denied by your permission settings." A shell command still reaches both directories: this
+keeps a file tool's slip out of the code, nothing more. `plugins/`, `.local/plugins/` and
+`.mcp.json` stay writable, so sessions can still write ovai plugins. A checkout of ovai under
+`projects/` stays writable.
+
 ## 0.29.0
 
 **This version pins Claude Code 2.1.336, where the last pinned 2.1.329.** Claude Code's changelog
