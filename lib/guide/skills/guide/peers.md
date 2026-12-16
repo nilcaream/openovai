@@ -33,6 +33,21 @@ is a card on the Leader's panel, pressed by the person.
   program collects what waits for it. A message can arrive twice when a program sends again after
   a lost answer.
 
+## When a peer cannot be reached
+- This instance keeps collecting from an ovai it dials, and tries again on its own, waiting longer
+  each time, at most 5 minutes. A connection reset, a refused call or an answer that does not come
+  in time after a restart or a network change usually clears within seconds, so it is not said.
+- Trouble is said on the Leader's panel only once it has lasted 5 minutes with no working contact:
+  one row, "Collecting from the peer <name> has failed since <time>", and one more,
+  "… works again", when contact comes back. Messages held at the other end by this instance's own
+  limits get the same rule: "Messages from the peer <name> have waited at the other end since
+  <time>", then "… come in again".
+- The 5 minutes is the setting `peers.quiet`, in minutes; 0 says trouble at once. Ask the Leader
+  to change it (see setup-and-update.md).
+- While the usage limit holds the Leader, each peer's waiting messages are one row until the
+  limit resets ("Limit exhausted …, the message from the peer <name> is waiting"), however many
+  come; every message is still delivered after the reset.
+
 ## Wake and limits
 - Wake says whether a peer's message starts a stopped Leader: `no` (the default) leaves it waiting
   for the Leader's next start, `yes` starts the Leader, `parked` also starts it in a parked room.

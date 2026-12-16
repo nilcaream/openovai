@@ -60,14 +60,14 @@ function standIn() {
 // A press on a card, as the page's press reaches the library.
 const press = (peers, card, decision) => peers.answer(card.window ?? card.dial, decision);
 
-async function instanceAt(name, { clock, fresh = true } = {}) {
+async function instanceAt(name, { clock, quiet, fresh = true } = {}) {
   const root = path.join(base, name);
   if (fresh) {
     remove(root);
     fs.mkdirSync(root, { recursive: true });
   }
   const said = standIn();
-  const peers = createPeers({ root, name, wakes: WAKES, hooks: said.hooks, ports: [0], ...(clock === undefined ? {} : { clock }) });
+  const peers = createPeers({ root, name, wakes: WAKES, hooks: said.hooks, ports: [0], ...(clock === undefined ? {} : { clock }), ...(quiet === undefined ? {} : { quiet }) });
   await peers.start();
   return { root, said, peers };
 }
@@ -227,7 +227,8 @@ describe("a hostile server", () => {
   let fixture = null;
 
   it("is set up", async () => {
-    side = await instanceAt("victim");
+    // Every trouble here is said at once: these checks are about what is said, not when.
+    side = await instanceAt("victim", { quiet: () => 0 });
     fixture = await hostile();
   });
 
@@ -266,7 +267,7 @@ describe("a hostile server", () => {
     await settle(300);
     assert.equal(side.said.offered.length, 10);
     assert.equal(fs.readFileSync(store.afterFile(side.root, fixture.fS), "utf8").trim(), "10");
-    assert.ok(side.said.lines.some((line) => line.includes("wait at the other end")));
+    assert.ok(side.said.lines.some((line) => line.includes("waited at the other end")));
     side.peers.remove("flood");
     side.said.offered.length = 0;
   });
@@ -413,5 +414,117 @@ describe("a hostile server", () => {
     assert.equal(side.peers.internals.table.peers.longtoken, undefined);
     side.peers.stop();
     fixture.close();
+  });
+});
+
+// Trouble with a peer is said once it has lasted `quiet` (a minute here) with no good contact,
+// and once more when it clears; a blip shorter than that leaves no row. The service's clock runs
+// ahead of the real one by `ahead`, so a check jumps a minute without waiting it.
+describe("a peer's trouble, said late", () => {
+  const SECOND = 1_000;
+  let ahead = 0;
+  let side = null;
+  let fixture = null;
+
+  const linesLike = (pattern) => side.said.lines.filter((line) => pattern.test(line));
+  const until = async (found) => {
+    for (let waited = 0; waited < 20_000; waited += 50) {
+      if (found()) return true;
+      await settle(50);
+    }
+    return false;
+  };
+  // A GET answered with the message after the one it names; a GET answered with what never reads.
+  const next = (request, response) => {
+    const after = Number(new URL(request.url, "https://ovai").searchParams.get("after") ?? "0");
+    json(response, 200, { messages: [{ id: String(after + 1), text: `m${after + 1}`, at: new Date().toISOString() }] });
+  };
+  const broken = (request, response) => json(response, 200, {});
+  const nextOnce = (request, response) => {
+    fixture.answer = broken;
+    next(request, response);
+  };
+
+  it("is set up", async () => {
+    side = await instanceAt("late", { clock: () => Date.now() + ahead, quiet: () => 60 * SECOND });
+    fixture = await hostile();
+  });
+
+  after(() => {
+    side?.peers.stop();
+    fixture?.close();
+  });
+
+  it("a failure is said once it has lasted, one that clears sooner is not, and the recovery is said once", async () => {
+    fixture.requests.length = 0;
+    fixture.answer = broken;
+    pinned(side, fixture, "flaky");
+    side.peers.internals.dialled.start("flaky");
+    assert.ok(await until(() => fixture.requests.length >= 2), "two failures");
+    // 50 seconds of failing, then one answer that reads: the trouble so far is forgotten.
+    ahead += 50 * SECOND;
+    fixture.answer = nextOnce;
+    assert.ok(await until(() => side.said.offered.length >= 1 && fixture.requests.length >= 4), "one message, then a failure again");
+    // 50 seconds more: a hundred since the first failure, fifty since the good answer.
+    ahead += 50 * SECOND;
+    assert.ok(await until(() => fixture.requests.length >= 5), "a failure past the jump");
+    await settle(200);
+    assert.deepEqual(linesLike(/^Collecting from the peer flaky/), [], "a failure that cleared within the minute is not said");
+    ahead += 20 * SECOND;
+    assert.ok(await until(() => linesLike(/has failed since/).length > 0), "said once it lasted the minute");
+    assert.match(linesLike(/has failed since/)[0], /^Collecting from the peer flaky has failed since \d\d:\d\d: the other ovai's answer was not understood\. It tries again/);
+    fixture.answer = nextOnce;
+    assert.ok(await until(() => linesLike(/works again/).length > 0), "the recovery is said");
+    await settle(200);
+    assert.deepEqual(linesLike(/^Collecting from the peer flaky/), [linesLike(/has failed since/)[0], "Collecting from the peer flaky works again."]);
+    side.peers.remove("flaky");
+    side.said.offered.length = 0;
+  });
+
+  // Held here, by this side's own limit of one message a minute: the clock is put where the limit
+  // frees within a second, so a hold lasts a second of real time.
+  function heldFor(name, at) {
+    side.peers.internals.inbound.set(fixture.fS, [{ at, bytes: 2 }]);
+  }
+
+  it("messages held at the other end are said once the hold has lasted, and not when it clears sooner", async () => {
+    fixture.answer = next;
+    for (const name of ["blip", "slow"]) {
+      pinned(side, fixture, name);
+      side.peers.internals.commit((table) => {
+        table.peers[name].in.perMinute = 1;
+      });
+    }
+    // A hold that clears a second later: nothing said.
+    side.peers.remove("slow");
+    fixture.requests.length = 0;
+    heldFor("blip", Date.now() + ahead - 59.5 * SECOND);
+    side.peers.internals.dialled.start("blip");
+    assert.ok(await until(() => side.said.offered.length >= 1), "taken once the limit freed");
+    await settle(200);
+    assert.deepEqual(linesLike(/^Messages from the peer blip/), [], "a hold that cleared within the minute is not said");
+    side.peers.remove("blip");
+    side.said.offered.length = 0;
+
+    // A hold that lasts past the minute: said once, and its end said once.
+    pinned(side, fixture, "slow");
+    side.peers.internals.commit((table) => {
+      table.peers.slow.in.perMinute = 1;
+    });
+    fixture.requests.length = 0;
+    heldFor("slow", Date.now() + ahead - 59.5 * SECOND);
+    side.peers.internals.dialled.start("slow");
+    assert.ok(await until(() => fixture.requests.length >= 1), "the first hold");
+    await settle(200);
+    assert.deepEqual(linesLike(/^Messages from the peer slow/), []);
+    ahead += 61 * SECOND;
+    heldFor("slow", Date.now() + ahead - 58.5 * SECOND);
+    assert.ok(await until(() => linesLike(/^Messages from the peer slow come in again/).length > 0), "the end of the hold is said");
+    assert.equal(side.said.offered.length >= 1, true);
+    const said = linesLike(/^Messages from the peer slow/);
+    assert.equal(said.length, 2, said.join("\n"));
+    assert.match(said[0], /^Messages from the peer slow have waited at the other end since \d\d:\d\d: Over this client's rate limit\.$/);
+    assert.equal(said[1], "Messages from the peer slow come in again.");
+    side.peers.remove("slow");
   });
 });

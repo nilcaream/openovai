@@ -4,6 +4,21 @@ For the Leader of a workspace taking this version. Short, and about what is diff
 working there — not a developer changelog. A section per release, newest first; a release page
 carries only its own.
 
+## 0.30.0
+
+**The usage limit is said once per window for each thing waiting.** While a spent window holds
+the Leader, a peer in a lively chat used to draw a "Limit exhausted …, the message from the peer
+telegram is waiting" row for every message it sent, a hundred in an hour. Now each sender is one
+row until the window resets; every message is still held and delivered after the reset, in order.
+
+**Trouble with a peer is said only once it has lasted 5 minutes.** A connection reset, a refused
+call or an ovai that does not answer in time, as after the machine wakes or the network changes,
+usually clears within seconds, and is no longer a row. This instance keeps trying as before. When
+there has been no working contact with a peer for 5 minutes, the Leader's panel says it once,
+"Collecting from the peer luna has failed since 08:01: …", and once more when it works again.
+Messages from a peer held at the other end by this instance's own limits follow the same rule.
+The 5 minutes is the setting `peers.quiet`: ask the Leader to change it; 0 says trouble at once.
+
 ## 0.29.0
 
 **This version pins Claude Code 2.1.336, where the last pinned 2.1.329.** Claude Code's changelog

@@ -9,7 +9,7 @@ import path from "node:path";
 import { after, before, describe, it } from "node:test";
 
 import { SERVER } from "../lib/chat/conversation.mjs";
-import { messageFrame, serverEvent, userFrame } from "../lib/chat/frames.mjs";
+import { messageFrame, peerFrame, serverEvent, userFrame } from "../lib/chat/frames.mjs";
 import { BODY_CLOSING, IDLE_GRACE, deliver, heldLine, parkRoom, tick, wakeOf } from "../lib/chat/lifecycle.mjs";
 import { subscribe } from "../lib/chat/events.mjs";
 import * as quota from "../lib/chat/quota.mjs";
@@ -416,6 +416,33 @@ describe("the quota gate", () => {
     tick(chat);
     assert.ok(await waitFor(() => (heardIn(martin.log).includes(`<message from="${WORKER}">a note</message>`) ? true : null)), heardIn(martin.log).join("\n"));
     await closedAtTheReset();
+  });
+
+  // A peer in a busy chat sends a message a minute while the window is spent: each is held, and
+  // the panel says so once per thing waiting, not once per frame.
+  it("says a held line once per window for each thing waiting, however many frames it holds", async () => {
+    const resets = RESETS();
+    await fresh(readings(reading(0.96, { resets })));
+    await tell(WORKER, userFrame("one")).answered;
+    await end(LEADER, 500);
+    const rowsFrom = panel(instance, LEADER).length;
+    for (const text of ["one", "two", "three"]) {
+      assert.equal(deliver(chat, LEADER, peerFrame("telegram", text)).held?.window, "5h");
+    }
+    assert.equal(deliver(chat, LEADER, peerFrame("luna", "hello")).held?.window, "5h");
+    assert.equal(deliver(chat, LEADER, messageFrame(WORKER, "a note")).held?.window, "5h");
+    assert.equal(deliver(chat, LEADER, messageFrame(WORKER, "another")).held?.window, "5h");
+    assert.equal(quota.held(LEADER).length, 6, "every frame is held, only the line is said once");
+    const lines = panel(instance, LEADER)
+      .slice(rowsFrom)
+      .filter((row) => row.from === SERVER && row.text.startsWith("Limit exhausted"))
+      .map((row) => row.text);
+    const at = quota.hhmm(new Date(resets).toISOString());
+    assert.deepEqual(lines, [
+      `Limit exhausted (5-hour window), reset at ${at}, the message from the peer telegram is waiting`,
+      `Limit exhausted (5-hour window), reset at ${at}, the message from the peer luna is waiting`,
+      `Limit exhausted (5-hour window), reset at ${at}, the message from ${WORKER} is waiting`,
+    ]);
   });
 
   // A spent window holds every start until it resets, a successor's too: the Leader restarting

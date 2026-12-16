@@ -952,6 +952,24 @@ describe("openovai.json changed while the server runs", () => {
     assert.deepEqual(settingsIn({ voice: { on: "yes", language: "klingon", speak: 1, speakVoice: "af_nobody" } }).voice, { on: false, language: "en", speak: false, speakVoice: "af_heart" }, "a hand-written value of the wrong kind reads as the default");
   });
 
+  // How long a peer's trouble lasts before it is said: five minutes by default, the Leader's to
+  // change, and the running peer service reads the change with no restart.
+  it("sets how long a peer's trouble lasts before it is said, and the peer service reads it at once", async () => {
+    assert.equal(settingsIn(chat.config).peers.quiet, 5);
+    assert.equal(chat.peers.internals.quiet(), 5 * 60_000);
+    try {
+      const changed = await tool(leader.secret, "settings", { change: { "peers.quiet": 0.5 } });
+      assert.deepEqual(changed, { text: "Written to openovai.json and applied now, with no restart: peers.quiet.", refused: false, error: null });
+      assert.equal(chat.peers.internals.quiet(), 30_000);
+      const refused = await tool(leader.secret, "settings", { change: { "peers.quiet": -1 } });
+      assert.match(refused.text, /^peers\.quiet takes a number of minutes, 0 or more: how long trouble with a peer/);
+    } finally {
+      await tool(leader.secret, "settings", { change: { "peers.quiet": null } });
+    }
+    assert.equal(chat.peers.internals.quiet(), 5 * 60_000);
+    assert.equal(settingsIn({ peers: { quiet: "ten" } }).peers.quiet, 5, "a hand-written value of the wrong kind reads as the default");
+  });
+
   // Dictation is the settings sheet's switch too: the page writes voice.on, and voice mode, which
   // needs it, follows at once. No install starts until the microphone's first click.
   it("switches voice input from the page, and voice mode with it", async () => {
