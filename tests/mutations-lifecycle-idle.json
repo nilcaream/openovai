@@ -1,5 +1,27 @@
 [
   {
+    "name": "the Leader never hears of a Worker's blocked call",
+    "catches": "tells the Leader the call auto mode blocked for a Worker, whole, and nothing of a call its check could not judge",
+    "edits": [
+      {
+        "file": "lib/chat/lifecycle.mjs",
+        "from": "        deliver(instance, leaderOf(instance), serverEvent(\"blocked\", { who: seat }, category === \"\" ? what : `${category} — ${what}`));\n",
+        "to": ""
+      }
+    ]
+  },
+  {
+    "name": "a call the check could not judge is told to the Leader as a block",
+    "catches": "tells the Leader the call auto mode blocked for a Worker, whole, and nothing of a call its check could not judge",
+    "edits": [
+      {
+        "file": "lib/chat/lifecycle.mjs",
+        "from": "      if (roleOf(instance, seat) === WORKER && !NO_VERDICT.has(category)) {\n",
+        "to": "      if (roleOf(instance, seat) === WORKER) {\n"
+      }
+    ]
+  },
+  {
     "name": "an event the ending Leader never read is not delivered again",
     "catches": "the Leader hears a Worker's forced stop when both are ended in one tick, the Worker first",
     "edits": [

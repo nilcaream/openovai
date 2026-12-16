@@ -158,6 +158,22 @@ describe("idle", () => {
     await going;
   });
 
+  // A call auto mode blocked never ends a Worker's task: the Leader hears of it from the server,
+  // with the call whole as it was made, whatever the Worker says, and can ask for a rule. A call
+  // the check could not judge is no block: the Worker tries it again, and the Leader is not told.
+  it("tells the Leader the call auto mode blocked for a Worker, whole, and nothing of a call its check could not judge", async () => {
+    const command = `cat creds.txt && ${"echo long; ".repeat(40)}`;
+    const calls = JSON.stringify([[
+      { name: "Bash", input: { command }, error: "Permission denied", blocked: "[Credential Exploration]" },
+      { name: "Bash", input: { command: "ls build" }, error: "Permission denied", blocked: "Classifier unavailable" },
+    ]]);
+    ({ martin, paul } = await pair({ OPENOVAI_STAND_IN_REPLY: "ok", OPENOVAI_STAND_IN_CALLS: calls }));
+    assert.equal((await asked(martin.secret, WORKER, "go")).reply, "ok");
+    assert.deepEqual(await told(martin.log, 1), [`<server-event type="blocked" who="${WORKER}">Credential Exploration — Bash: ${command}</server-event>`]);
+    await settle();
+    assert.equal(heardIn(martin.log).length, 1, "a call the check could not judge was told as a block");
+  });
+
   // A seat that has worked may be over a failure that passes: it lives, and the Leader is told
   // once for a run of dead turns and decides. The idle clock stays where the last answered turn
   // left it, so a seat whose turns all die still drifts to the idle ending.
