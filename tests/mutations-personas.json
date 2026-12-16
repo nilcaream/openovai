@@ -12,11 +12,11 @@
   },
   {
     "name": "a block with no verdict is an answer like any other",
-    "catches": "tells both they start in auto mode, that a block is an answer and one with no verdict is not, when a card comes, and to say why in the call",
+    "catches": "tells both they start in auto mode, that a block never ends a task and one with no verdict is no answer, when a card comes, and to say why in the call",
     "edits": [
       {
         "file": "lib/templates/common.md",
-        "from": " A block that says the\ncheck gave no verdict, has no result or is unavailable is not an answer about the call: do what\nits own text says about trying it again, and if it still has not run, say what did not run and\nwhat waits on it.",
+        "from": "\nA block that says the check gave no verdict, has no result or is unavailable is not an answer\nabout the call: do what its own text says about trying it again, and if it still has not run, say\nwhat did not run and what waits on it.",
         "to": ""
       }
     ]
@@ -133,7 +133,7 @@
   },
   {
     "name": "the personas say a session starts in Manual",
-    "catches": "tells both they start in auto mode, that a block is an answer and one with no verdict is not, when a card comes, and to say why in the call",
+    "catches": "tells both they start in auto mode, that a block never ends a task and one with no verdict is no answer, when a card comes, and to say why in the call",
     "edits": [
       {
         "file": "lib/templates/common.md",
@@ -144,12 +144,12 @@
   },
   {
     "name": "the personas let a session spell a blocked call again to get it past",
-    "catches": "tells both they start in auto mode, that a block is an answer and one with no verdict is not, when a card comes, and to say why in the call",
+    "catches": "tells both they start in auto mode, that a block never ends a task and one with no verdict is no answer, when a card comes, and to say why in the call",
     "edits": [
       {
         "file": "lib/templates/common.md",
-        "from": "go on without the call or\nsay what waits on it, and never spell it again another way to get it past.",
-        "to": "go on without the call or\nspell it again another way."
+        "from": "task: never spell the call again another way to get it past, and never drop the step it was for.",
+        "to": "task: spell the call again another way, or drop the step it was for."
       }
     ]
   },
@@ -551,7 +551,7 @@
   },
   {
     "name": "the Worker's persona drops the reason a call carries",
-    "catches": "tells both they start in auto mode, that a block is an answer and one with no verdict is not, when a card comes, and to say why in the call",
+    "catches": "tells both they start in auto mode, that a block never ends a task and one with no verdict is no answer, when a card comes, and to say why in the call",
     "edits": [
       {
         "file": "lib/templates/common.md",

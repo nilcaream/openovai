@@ -19,6 +19,13 @@ the last key or dictated word that count as speaking, 10, and `typing.cap`, the 
 Leader is kept quiet, 30. A long dictation that should keep it quiet longer wants a higher cap;
 0 in either turns it off.
 
+**A call auto mode blocks never ends a task.** A session used to take a block as an answer and go
+on without the call, so a step could quietly drop out of a task. Now it says what was blocked, the
+call exactly as made, and why the task needs it, goes on with what does not wait on it, and takes
+the call up again once a rule allows it. When a Worker's call is blocked, the Leader hears of it
+from the server, with the whole call, and asks you on a card for the narrowest rule that allows
+it; after Allow the Worker goes on. When the task is over, the Leader asks to take the rule out.
+
 **The usage limit is said once per window for each thing waiting.** While a spent window holds
 the Leader, a peer in a lively chat used to draw a "Limit exhausted …, the message from the peer
 telegram is waiting" row for every message it sent, a hundred in an hour. Now each sender is one

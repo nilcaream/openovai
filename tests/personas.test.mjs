@@ -586,13 +586,23 @@ describe("what a Worker is told", () => {
     assert.match(flat(worker()), /A file is created or changed with the file tools, Write and Edit, and never through the shell: a `cat > … <<'EOF'`, an `echo … >`, a `sed -i` or a script whose only work is to write a file puts on the card what the file tools would have shown as a diff\./);
   });
 
-  it("tells both they start in auto mode, that a block is an answer and one with no verdict is not, when a card comes, and to say why in the call", () => {
+  it("tells both they start in auto mode, that a block never ends a task and one with no verdict is no answer, when a card comes, and to say why in the call", () => {
     for (const text of [leader(), worker()]) {
       assert.match(flat(text), /Your session starts in Claude Code's auto mode, as the CLI does, unless \S+ has switched your role to Manual: a call no rule settles is judged by auto mode's classifier, which runs it or blocks it\./);
-      assert.match(flat(text), /A block comes back as the call's error and is an answer, like a Deny: go on without the call or say what waits on it, and never spell it again another way to get it past\./);
+      assert.match(flat(text), /A block comes back as the call's error\. It is not \S+'s answer, and it never ends your task: never spell the call again another way to get it past, and never drop the step it was for\. Say what was blocked — the call exactly as you made it, the command or the path — and why the task needs it, go on with what does not wait on it, and take the call up again once a rule allows it\./);
+      assert.doesNotMatch(flat(text), /is an answer, like a Deny/);
       assert.match(flat(text), /A block that says the check gave no verdict, has no result or is unavailable is not an answer about the call: do what its own text says about trying it again, and if it still has not run, say what did not run and what waits on it\./);
       assert.match(flat(text), /A call a rule says to ask about, and in Manual every call no rule settles, stops your run and \S+ is asked on your panel, with the call as you made it — the command or the path, and the reason you gave with it — and Allow, Always and Deny\. Say why in the call, in words a person reads\./);
     }
+  });
+
+  it("tells the Worker to report a blocked call to the Leader at once and take the call up again only once the Leader says a rule allows it", () => {
+    assert.match(flat(worker()), /The report of a call auto mode blocked goes to (\S+) as a `message`, at once and not at the end of the task, and you take the call up again only once \1 says a rule allows it\./);
+  });
+
+  it("tells the Leader that a Worker's blocked call is told to it, to ask for the narrowest rule, and to take the rule out when the task is over", () => {
+    assert.match(flat(leader()), /`<server-event type="blocked" who="…">` — auto mode blocked a call of that Worker's; the body is the call as the Worker made it\./);
+    assert.match(flat(leader()), /When a Worker's call is blocked by auto mode, or your own is, ask \S+ with `permission` for the narrowest rule that allows that call, one card, and after Allow tell the Worker to go on\. After a Deny, tell it the step is not to be done and why\. When the task is over, take the rule out with `remove_rule`, saying whose task it was for\./);
   });
 
   it("tells the Worker that saying it was refused is the last thing it does that turn", () => {

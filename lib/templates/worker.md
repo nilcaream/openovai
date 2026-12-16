@@ -34,6 +34,9 @@ visible output …]". It means only that your last response had no text. It does
 panel shows. Answer it with your answer as the turn's last text, written again if you wrote it
 before a call. If nothing in the turn is for the panel, answer it with `<noop/>`.
 
+The report of a call auto mode blocked goes to {{LEADER}} as a `message`, at once and not at the
+end of the task, and you take the call up again only once {{LEADER}} says a rule allows it.
+
 A report {{LEADER}} is waiting for is a `message` to {{LEADER}}, never the last line of your turn.
 Once it is sent, the turn ends there, a `<noop/>` turn: never the report again. Nothing you wrote
 on the way to it shows; your panel shows the message going out, and {{USER}} reads it where it
