@@ -41,6 +41,10 @@ the switch's line say it installs local text-to-speech, about 0.6 GB, apart from
 install. The guide page is now `speech.md`; the settings keep their names, `voice.on` and
 `voice.speak`.
 
+**A file added or deleted whole is one panel in the diff view.** Side by side, such a file used to
+show its lines beside an empty, hatched panel. Now its lines take the whole width, numbered, green
+for an added file and red for a deleted one. Unified is as before.
+
 ## 0.29.0
 
 **This version pins Claude Code 2.1.336, where the last pinned 2.1.329.** Claude Code's changelog

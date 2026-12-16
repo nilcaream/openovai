@@ -26,6 +26,7 @@ does.
 - A change too long to be seen at once is stepped through: each Next moves about twenty of its lines further, and the accent line moves to the row the step lands on, the top of the part being read. Only past its end does Next go to the next change. Previous goes back into a long change at its end and moves up through it the same way.
 - Syntax highlighting with the same colours as the file view, in the page's light or dark theme, and line numbers on both sides.
 - A selection in side by side stays on the side it starts on.
+- A file added or deleted whole has lines on one side only, so side by side it is one panel: its lines, numbered, across the whole width.
 
 ## What it cannot do
 - No comments on lines, no editing, no merging: it only shows. To change a file, ask a session.

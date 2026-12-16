@@ -283,6 +283,21 @@ describe("what the view draws", () => {
     assert.equal(diffFile(root, made.id, 99).status, 404);
   });
 
+  // A file added or deleted whole has one side with no lines: side by side it is one panel, its own
+  // lines numbered, and never an empty panel beside them. Unified is drawn as for any file.
+  it("draws a file added or deleted whole as one panel side by side, with no empty panel beside it", async () => {
+    const one = '<table class="side one"><colgroup><col class="n"><col></colgroup>';
+    const sideOf = (body) => body.slice(body.indexOf("<table class=\"side"), body.indexOf("<table class=\"unified\">"));
+    const added = await capture(root, { repository: "projects/demo", from: "two", to: "worktree" });
+    const fresh = diffFile(root, added.id, captured(root, added.id).files.findIndex((file) => file.new === "fresh.txt") + 1).body;
+    assert.ok(fresh.includes(`${one}<tbody><tr class="start"><td class="n">1</td><td class="c b add"><span class="l">not added yet</span></td></tr></tbody></table>`), sideOf(fresh));
+    assert.match(fresh, /<table class="unified"><colgroup><col class="n"><col class="n"><col><\/colgroup>/);
+    const deleted = await capture(root, { repository: "projects/demo", from: "one", to: "two" });
+    const gone = diffFile(root, deleted.id, captured(root, deleted.id).files.findIndex((file) => file.old === "gone.txt") + 1).body;
+    assert.ok(gone.includes(`${one}<tbody><tr class="start"><td class="n">1</td><td class="c a del"><span class="l">deleted later</span></td></tr></tbody></table>`), sideOf(gone));
+    for (const body of [fresh, gone]) assert.ok(!sideOf(body).includes("none"), "an empty panel beside the lines");
+  });
+
   // Word wrap off: the one scrollbar moves every line of both sides by the same distance, short
   // lines too. A text-indent on each cell did so in layout, but Chrome left some lines painted where
   // they were (measured on the lab, 2026-11-17): so each line is one span of its cell, and the
