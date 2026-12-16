@@ -432,7 +432,10 @@ describe("the quota gate", () => {
     assert.equal(deliver(chat, LEADER, peerFrame("luna", "hello")).held?.window, "5h");
     assert.equal(deliver(chat, LEADER, messageFrame(WORKER, "a note")).held?.window, "5h");
     assert.equal(deliver(chat, LEADER, messageFrame(WORKER, "another")).held?.window, "5h");
-    assert.equal(quota.held(LEADER).length, 6, "every frame is held, only the line is said once");
+    // The User's own lines are answered each time: a typed line with no row reads as ignored.
+    assert.equal(deliver(chat, LEADER, userFrame("first")).held?.window, "5h");
+    assert.equal(deliver(chat, LEADER, userFrame("second")).held?.window, "5h");
+    assert.equal(quota.held(LEADER).length, 8, "every frame is held, only the line is said once");
     const lines = panel(instance, LEADER)
       .slice(rowsFrom)
       .filter((row) => row.from === SERVER && row.text.startsWith("Limit exhausted"))
@@ -442,6 +445,8 @@ describe("the quota gate", () => {
       `Limit exhausted (5-hour window), reset at ${at}, the message from the peer telegram is waiting`,
       `Limit exhausted (5-hour window), reset at ${at}, the message from the peer luna is waiting`,
       `Limit exhausted (5-hour window), reset at ${at}, the message from ${WORKER} is waiting`,
+      `Limit exhausted (5-hour window), reset at ${at}, your message is waiting`,
+      `Limit exhausted (5-hour window), reset at ${at}, your message is waiting`,
     ]);
   });
 
