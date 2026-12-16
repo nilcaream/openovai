@@ -21,7 +21,7 @@ import { messageFrame, serverEvent, userFrame } from "../lib/chat/frames.mjs";
 import { localAt, refTo } from "../lib/chat/refs.mjs";
 import { listening } from "../lib/chat/runtime.mjs";
 import { COOKIE_AGE, LINK_FILE, LINK_LIFETIME, sessionKey, writeLink } from "../lib/chat/signin.mjs";
-import { hire } from "../lib/desks.mjs";
+import { deskTitle, hire } from "../lib/desks.mjs";
 import { INTRODUCED_FILE, SIGN_IN_WARN, endSeat, introduce, reloadLine, serve, shownRoot, startSeat, toolsFor, warnSignIn } from "../lib/chat/server.mjs";
 import { wallClock } from "../lib/chat/log.mjs";
 import { INTRODUCTION_TEMPLATE } from "../lib/desks.mjs";
@@ -3804,5 +3804,115 @@ describe("the page's restart, update and reload", () => {
     assert.ok(waited >= 198, `answered after ${waited.toFixed(1)} ms`);
     assert.deepEqual(reloadsIn(paul.log), ["reload: reload_skills"]);
     assert.equal(recordOf(WORKER).controls.size, 0, "the unanswered request is still waited for");
+  });
+});
+
+// A rule for one seat (the User, 2026-11-19: "a rule asked for one Worker's task belongs to that
+// seat, shows in the listing with its seat, and goes when the desk is retired"): asked with
+// `permission` and `for`, on a card that names the seat's task, Allow or Deny; held in
+// .claude/seat-rules.json, never in the instance's lists; handed to that seat alone over its pipe
+// as Claude Code's flag settings, at every start and after every change, the whole list each time.
+describe("a rule for one seat", () => {
+  const SEAT = "Rita";
+  const RULE = "Bash(cmake --build build)";
+  const OTHER_RULE = "Bash(ctest --test-dir build)";
+  const flagsIn = (log) => readLog(log).split("\n").filter((line) => line.startsWith("flag: "));
+  const store = () => JSON.parse(fs.readFileSync(path.join(instance, ".claude", "seat-rules.json"), "utf8"));
+  const allowed = () => JSON.parse(fs.readFileSync(path.join(instance, ".claude", "settings.json"), "utf8")).permissions.allow;
+  const ledger = () => fs.readFileSync(path.join(instance, ".claude", "allowed.md"), "utf8").split("\n").filter((line) => line.startsWith("- `"));
+  const cards = async () => JSON.parse((await page("GET", `/sessions/${LEADER}/permissions`)).body).permissions;
+  let martin;
+  let rita;
+
+  before(async () => {
+    hire(instance, SEAT);
+    martin = await seatUp(LEADER);
+    rita = await seatUp(SEAT);
+  });
+
+  after(async () => {
+    await endEvery(500);
+  });
+
+  it("refuses a rule for the Leader or for a name with no desk", async () => {
+    const forLeader = await tool(martin.secret, "permission", { rule: RULE, why: "x", for: LEADER });
+    assert.equal(forLeader.refused, true);
+    assert.match(forLeader.text, /Leader/);
+    const forNobody = await tool(martin.secret, "permission", { rule: RULE, why: "x", for: "Nobody" });
+    assert.equal(forNobody.refused, true);
+    assert.match(forNobody.text, /no desk/);
+  });
+
+  it("asks on a card that names the seat and its task, settled by Allow or Deny alone", async () => {
+    const asked = await tool(martin.secret, "permission", { rule: RULE, why: "the whisper.cpp build", for: SEAT });
+    assert.equal(asked.refused, false, asked.text);
+    const card = (await cards()).find((one) => one.rule === RULE);
+    assert.equal(card.for, SEAT);
+    assert.equal(card.task, deskTitle(instance, SEAT));
+    const ask = await page("POST", `/sessions/${LEADER}/permission`, { id: card.id, decision: "ask" });
+    assert.equal(ask.status, 400, ask.body);
+    const from = heardIn(martin.log).length;
+    const pressed = await page("POST", `/sessions/${LEADER}/permission`, { id: card.id, decision: "allow" });
+    assert.equal(pressed.status, 200, pressed.body);
+    assert.ok(await waitFor(() => (heardIn(martin.log).length > from ? true : null)), "the Leader was never told");
+    assert.equal(heardIn(martin.log).at(-1), `<server-event type="permission" decision="allow" who="${LEADER}" for="${SEAT}">${RULE}</server-event>`);
+    assert.deepEqual(store()[SEAT], [RULE]);
+    assert.ok(!allowed().includes(RULE), "a seat's rule is not the instance's");
+    assert.match(ledger().at(-1), new RegExp(`^- \`${RULE.replace(/[()]/g, "\\$&")}\` \\(allow for ${SEAT}\\) — ${LEADER}, `));
+  });
+
+  it("hands the seat its whole list over its pipe after the press, and nothing to anybody else", async () => {
+    assert.ok(await waitFor(() => (flagsIn(rita.log).length > 0 ? true : null)), "the seat was never handed its rule");
+    assert.deepEqual(flagsIn(rita.log), [`flag: ${JSON.stringify({ permissions: { allow: [RULE] } })}`]);
+    assert.deepEqual(flagsIn(martin.log), []);
+  });
+
+  it("lists the seat's rules beside the instance's lists", async () => {
+    const listing = JSON.parse((await tool(martin.secret, "permission", {})).text);
+    assert.deepEqual(listing.seats[SEAT].map(({ rule }) => rule), [RULE]);
+    assert.match(listing.seats[SEAT][0].line, /\(allow for Rita\)/);
+  });
+
+  it("hands the whole list again at the seat's next start", async () => {
+    await tool(martin.secret, "permission", { rule: OTHER_RULE, why: "the tests", for: SEAT });
+    const card = (await cards()).find((one) => one.rule === OTHER_RULE);
+    await page("POST", `/sessions/${LEADER}/permission`, { id: card.id, decision: "allow" });
+    assert.ok(await waitFor(() => (flagsIn(rita.log).length > 1 ? true : null)));
+    assert.equal(flagsIn(rita.log).at(-1), `flag: ${JSON.stringify({ permissions: { allow: [RULE, OTHER_RULE] } })}`);
+    await endSeat(SEAT, 500);
+    rita = await seatUp(SEAT);
+    assert.ok(await waitFor(() => (flagsIn(rita.log).length > 0 ? true : null)), "the started seat was never handed its rules");
+    assert.deepEqual(flagsIn(rita.log), [`flag: ${JSON.stringify({ permissions: { allow: [RULE, OTHER_RULE] } })}`]);
+    assert.doesNotMatch(callsIn(rita.log).at(-1), /cmake/, "the rules are not in the --settings document, which the pipe cannot take back");
+  });
+
+  it("takes one out with remove_rule and the seat, at once, handing the shorter list", async () => {
+    const notHeld = await tool(martin.secret, "remove_rule", { rule: "Bash(make:*)", why: "x", for: SEAT });
+    assert.equal(notHeld.refused, true);
+    const removed = await tool(martin.secret, "remove_rule", { rule: RULE, why: "the build is done", for: SEAT });
+    assert.equal(removed.refused, false, removed.text);
+    assert.deepEqual(store()[SEAT], [OTHER_RULE]);
+    assert.match(ledger().at(-1), /\(removed for Rita\) — Martin, /);
+    assert.equal(panel(instance, LEADER).filter((row) => row.from === SERVER).at(-1)?.text, `Removed for ${SEAT}: ${RULE} — the build is done`, "the User sees the removal on the Leader's panel");
+    assert.ok(await waitFor(() => (flagsIn(rita.log).length > 1 ? true : null)));
+    assert.equal(flagsIn(rita.log).at(-1), `flag: ${JSON.stringify({ permissions: { allow: [OTHER_RULE] } })}`);
+  });
+
+  it("writes nothing on Deny and tells the Leader", async () => {
+    await tool(martin.secret, "permission", { rule: "Bash(rm -rf build)", why: "a clean build", for: SEAT });
+    const card = (await cards()).find((one) => one.rule === "Bash(rm -rf build)");
+    const from = heardIn(martin.log).length;
+    await page("POST", `/sessions/${LEADER}/permission`, { id: card.id, decision: "deny" });
+    assert.ok(await waitFor(() => (heardIn(martin.log).length > from ? true : null)));
+    assert.match(heardIn(martin.log).at(-1), /decision="deny" who="Martin" for="Rita"/);
+    assert.deepEqual(store()[SEAT], [OTHER_RULE]);
+  });
+
+  it("drops the seat's rules when its desk is retired", async () => {
+    await endSeat(SEAT, 500);
+    const retired = await tool(martin.secret, "retire", { name: SEAT });
+    assert.equal(retired.refused, false, retired.text);
+    assert.equal(store()[SEAT], undefined);
+    assert.match(ledger().at(-1), /^- `Bash\(ctest --test-dir build\)` \(removed for Rita\) — /);
   });
 });

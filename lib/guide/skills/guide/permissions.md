@@ -28,4 +28,11 @@ A permission popup waits 10 minutes, or 2 for a subagent's call. After that it i
 - The rules that keep sessions' file tools away from the instance's own settings, login and page keys are the exception: the Leader can neither move nor remove them. Change those in an editor or in admin mode (`<instance>/bin/ovai claude`). No session may edit `.claude/settings.json`.
 - A rule applies at each running session's next call, whether `.claude/settings.json` was changed from a permission popup or by hand in an editor. No restart is needed for a rule.
 
+## Rules for one Worker
+- A rule asked for one Worker's task is that Worker's alone. The Leader asks for one when auto mode blocked that Worker's call. Its popup is headed "… asks you to allow a rule for Paul alone" and shows the rule, Paul's task (the title of Paul's desk) and the Leader's reason. It has Allow and Deny.
+- Allow writes the rule in `.claude/seat-rules.json`, never in `.claude/settings.json`, so no other session gets it. `.claude/allowed.md` gets a line such as `(allow for Paul)`.
+- The Worker gets the rule at once, at its next call, and again every time it starts, so a restart of the Worker or of ovai keeps it. A Worker's rule settles its call before auto mode's classifier, as a rule for the whole instance does.
+- The Leader takes it out when the task is over, with no popup. A Worker's rules all go when its desk is retired. The Leader's listing of the rules shows each Worker's own rules under its name.
+- A command that reads or writes a file outside the instance directory still goes to auto mode's classifier, or asks on a popup, even when a Bash rule names that exact command: Claude Code checks the path apart from the rule (measured on Claude Code 2.1.352 with `cat` of a file outside the working directory).
+
 The rule syntax is Claude Code's own: https://code.claude.com/docs/en/permissions

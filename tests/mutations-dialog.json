@@ -198,6 +198,17 @@
     ]
   },
   {
+    "name": "a rule for one seat offers Ask every time",
+    "catches": "offers Allow and Deny alone",
+    "edits": [
+      {
+        "file": "lib/chat/dialog.mjs",
+        "from": "        { decision: \"deny\", label: \"Deny\" },\n      ],\n    };\n  }\n  return {",
+        "to": "        { decision: \"deny\", label: \"Deny\" },\n        { decision: \"ask\", label: \"Ask every time\" },\n      ],\n    };\n  }\n  return {"
+      }
+    ]
+  },
+  {
     "name": "Keep is labelled Cancel",
     "catches": "offers Remove and Keep, and nothing else",
     "edits": [

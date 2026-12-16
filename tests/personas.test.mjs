@@ -58,11 +58,13 @@ describe("what both personas are held to", () => {
 
   // A field of `tell_user`'s input is named where the persona says how the Leader talks: a word the
   // tool's own schema lists, not a name to look for.
-  it("names the Leader only tools that exist and are offered to the Leader, and tell_user's own fields", () => {
+  it("names the Leader only tools that exist and are offered to the Leader, and tell_user's own fields, and the for that permission and remove_rule both take", () => {
     const offered = offeredTo(LEADER);
-    const tellUser = toolsFor({ root: repo, config: { user: USER, leader: LEAD }, plugins: [] }, { seat: LEAD, role: LEADER }).find((tool) => tool.name === "tell_user");
-    const fields = Object.keys(tellUser.inputSchema.properties);
-    assert.deepEqual(fields, ["text", "spoken"]);
+    const tools = toolsFor({ root: repo, config: { user: USER, leader: LEAD }, plugins: [] }, { seat: LEAD, role: LEADER });
+    const fieldsOf = (name) => Object.keys(tools.find((tool) => tool.name === name).inputSchema.properties);
+    assert.deepEqual(fieldsOf("tell_user"), ["text", "spoken"]);
+    assert.ok(fieldsOf("permission").includes("for") && fieldsOf("remove_rule").includes("for"));
+    const fields = [...fieldsOf("tell_user"), "for"];
     for (const word of backticked(template("leader")).filter((one) => !fields.includes(one))) {
       assert.ok(BUILT_IN.includes(word) && offered.includes(word), `\`${word}\` is not a tool the Leader is offered`);
     }
@@ -600,9 +602,10 @@ describe("what a Worker is told", () => {
     assert.match(flat(worker()), /The report of a call auto mode blocked goes to (\S+) as a `message`, at once and not at the end of the task, and you take the call up again only once \1 says a rule allows it\./);
   });
 
-  it("tells the Leader that a Worker's blocked call is told to it, to ask for the narrowest rule, and to take the rule out when the task is over", () => {
+  it("tells the Leader that a Worker's blocked call is told to it, to ask for the narrowest rule for that Worker, and to take the rule out when the task is over", () => {
     assert.match(flat(leader()), /`<server-event type="blocked" who="…">` — auto mode blocked a call of that Worker's; the body is the call as the Worker made it\./);
-    assert.match(flat(leader()), /When a Worker's call is blocked by auto mode, or your own is, ask \S+ with `permission` for the narrowest rule that allows that call, one card, and after Allow tell the Worker to go on\. After a Deny, tell it the step is not to be done and why\. When the task is over, take the rule out with `remove_rule`, saying whose task it was for\./);
+    assert.match(flat(leader()), /When a Worker's call is blocked by auto mode, ask \S+ with `permission` for the narrowest rule that allows that call, for that Worker: `for` with its name, one card that names its task, Allow or Deny\. The rule is that seat's alone, it holds through a restart, and it goes when the desk is retired\. After Allow tell the Worker to go on; after a Deny, tell it the step is not to be done and why\. When the task is over, take the rule out with `remove_rule` and `for`, which needs no card\./);
+    assert.match(flat(leader()), /When your own call is blocked, ask the same way without `for`, a rule for the whole instance, and take it out with `remove_rule` when the task is over\./);
   });
 
   it("tells the Worker that saying it was refused is the last thing it does that turn", () => {

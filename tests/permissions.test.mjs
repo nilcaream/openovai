@@ -1101,10 +1101,11 @@ describe("asking to be allowed", () => {
       assert.ok(said.asked.text.includes(request.id));
     });
 
-    it("answers the three lists and the pending dialogs when called with no rule", () => {
+    it("answers the three lists, each seat's own rules and the pending dialogs when called with no rule", () => {
       assert.equal(said.listing.refused, false, said.listing.text);
       const listing = JSON.parse(said.listing.text);
-      assert.deepEqual(Object.keys(listing).sort(), ["allow", "ask", "deny", "pending"]);
+      assert.deepEqual(Object.keys(listing).sort(), ["allow", "ask", "deny", "pending", "seats"]);
+      assert.deepEqual(listing.seats, {}, "no seat holds a rule of its own here");
       assert.ok(listing.allow.some((entry) => entry.rule === "mcp__openovai"));
       const denied = listing.deny.find((entry) => entry.rule === "Bash(git:*)");
       assert.ok(denied !== undefined, said.listing.text);

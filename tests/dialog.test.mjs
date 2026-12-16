@@ -76,6 +76,21 @@ describe("a call stop", () => {
   });
 });
 
+describe("a rule request for one seat", () => {
+  const rule = dialogOf({ id: "q2", kind: "rule", rule: "Bash(cmake --build build)", why: "the whisper.cpp build", from: "Martin", for: "Paul", task: "Voice input: build whisper.cpp" }, "Martin");
+
+  it("heads it with who asks and for whom, and names the seat's task under the rule", () => {
+    assert.equal(rule.heading, "Martin asks you to allow a rule for Paul alone");
+    assert.deepEqual(line(rule, "rule"), ["Bash(cmake --build build)"]);
+    assert.deepEqual(line(rule, "held"), ["Paul's task: Voice input: build whisper.cpp"]);
+    assert.deepEqual(line(rule, "why"), ["the whisper.cpp build"]);
+  });
+
+  it("offers Allow and Deny alone", () => {
+    assert.deepEqual(decisions(rule), ["allow", "deny"]);
+  });
+});
+
 describe("a rule request", () => {
   const rule = dialogOf({ id: "q1", kind: "rule", rule: "Bash(git push:*)", why: "the User asked to push without asking", from: "Martin" }, "Martin");
 

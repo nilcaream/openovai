@@ -24,7 +24,15 @@ on without the call, so a step could quietly drop out of a task. Now it says wha
 call exactly as made, and why the task needs it, goes on with what does not wait on it, and takes
 the call up again once a rule allows it. When a Worker's call is blocked, the Leader hears of it
 from the server, with the whole call, and asks you on a card for the narrowest rule that allows
-it; after Allow the Worker goes on. When the task is over, the Leader asks to take the rule out.
+it; after Allow the Worker goes on.
+
+**A rule can be for one Worker alone.** The card the Leader raises for a Worker's blocked call
+names that Worker and its task, and Allow gives the rule to that Worker and to no other session.
+It holds through a restart of the Worker or of ovai, settles the call before auto mode's
+classifier as any rule does, and shows under the Worker's name when the Leader lists the rules.
+The Leader takes it out when the task is over, and it goes with the desk when the Worker is
+retired. The rules are kept in `.claude/seat-rules.json`, and `.claude/allowed.md` says whose
+each one is.
 
 **The usage limit is said once per window for each thing waiting.** While a spent window holds
 the Leader, a peer in a lively chat used to draw a "Limit exhausted …, the message from the peer

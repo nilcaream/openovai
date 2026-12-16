@@ -1,5 +1,16 @@
 [
   {
+    "name": "the Leader asks for a blocked Worker's rule for the whole instance",
+    "catches": "tells the Leader that a Worker's blocked call is told to it, to ask for the narrowest rule for that Worker, and to take the rule out when the task is over",
+    "edits": [
+      {
+        "file": "lib/templates/leader.md",
+        "from": "that allows that call, for that Worker: `for` with its name, one card that names its task, Allow or\nDeny.",
+        "to": "that allows that call, one card."
+      }
+    ]
+  },
+  {
     "name": "the guide's description grows past what a skill description may hold",
     "catches": "keeps its description within the 1024 characters a skill description may have",
     "edits": [
