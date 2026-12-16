@@ -44,6 +44,28 @@
     ]
   },
   {
+    "name": "a seat's run ends when auto mode cannot check a call",
+    "catches": "keeps a seat's process alive when auto mode cannot check a call, and leaves a value the person set as it is",
+    "edits": [
+      {
+        "file": "lib/claude.mjs",
+        "from": "      env.CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR = \"1\";\n",
+        "to": ""
+      }
+    ]
+  },
+  {
+    "name": "a seat's unchecked-action switch is set over the person's own value",
+    "catches": "keeps a seat's process alive when auto mode cannot check a call, and leaves a value the person set as it is",
+    "edits": [
+      {
+        "file": "lib/claude.mjs",
+        "from": "    if (!env.CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR) {\n",
+        "to": "    {\n"
+      }
+    ]
+  },
+  {
     "name": "a seat runs with the silent-turn reminder",
     "catches": "turns Claude Code's silent-turn reminder off for a seat, and leaves a value the person set as it is",
     "edits": [

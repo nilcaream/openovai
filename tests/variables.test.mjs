@@ -41,6 +41,7 @@ describe("the Claude Code variables a start writes down", () => {
       "  ANTHROPIC_CUSTOM_HEADERS = *** (passed on)",
       "  ANTHROPIC_MODEL = claude-opus-5-5 (overridden)",
       "  CLAUDE_CODE_ARTIFACT = 1",
+      "  CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR = 1",
       "  CLAUDE_CODE_OAUTH_TOKEN = *** (passed on)",
       "  CLAUDE_CODE_PROJECT_DIR_NAME = workspace",
       "  CLAUDE_CODE_SILENT_TURN_REMINDER = 0",
@@ -89,6 +90,7 @@ describe("the Claude Code variables a start writes down", () => {
     });
     assert.deepEqual(said, [
       "  CLAUDE_CODE_ARTIFACT = 0 (passed on)",
+      "  CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR = 1",
       "  CLAUDE_CODE_EFFORT_LEVEL = max (removed)",
       "  CLAUDE_CODE_PROJECT_DIR_NAME = workspace",
       "  CLAUDE_CODE_SILENT_TURN_REMINDER = 0",

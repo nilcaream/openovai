@@ -6,7 +6,9 @@ carries only its own.
 
 ## 0.30.0
 
-**This version pins Claude Code 2.1.352, where the last pinned 2.1.336.**
+**This version pins Claude Code 2.1.352, where the last pinned 2.1.336.** Claude Code now ends a
+whole run with an error when auto mode cannot check a call. Sessions here keep the earlier
+behaviour: the call comes back blocked and the session goes on.
 
 **The Leader does not talk over you.** While you type or dictate on the Leader's panel, what the
 Leader sends you is no longer put on the panel or read aloud: the Leader is told it was not

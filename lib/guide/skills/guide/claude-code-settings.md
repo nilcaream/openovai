@@ -45,6 +45,7 @@ An update wires a missing hook and takes out the ones ovai no longer runs, and n
 - Variables from a Claude Code session ovai itself was started from are removed.
 - Claude Code's own updater is off.
 - Claude Code's silent-turn reminder ("the user hasn't heard from you in a while") is off for every session: the Leader talks to the person through `tell_user`, and a Worker reports to the Leader. A `CLAUDE_CODE_SILENT_TURN_REMINDER` set in the shell the server is started from still stands, for every session.
+- When auto mode cannot check a call, because its check is unavailable, the call comes back blocked and the session goes on; Claude Code would otherwise end the session's whole run with an error. A `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR` set in the shell the server is started from still stands, for every session.
 - A session on the page runs at the effort its model names (e.g. `opus/high`), so `CLAUDE_CODE_EFFORT_LEVEL` is removed for it. Admin mode keeps the person's own.
 
 ## Compaction
