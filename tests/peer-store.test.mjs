@@ -157,13 +157,13 @@ describe("the table on disk only narrows", () => {
       ["a changed token", (disk) => (disk.peers.curl.token = `sha256:${"f".repeat(64)}`)],
       ["a changed until", (disk) => (disk.peers.curl.until = "2099-01-01T00:00:00.000Z")],
       ["a changed dial", (disk) => (disk.peers.laptop.dial.address = "evil.example")],
-      ["a new listen", (disk) => (disk.listen = { address: "192.168.1.5", port: 21443, gateway: "02:00:00:00:00:01" })],
-      ["a changed gateway", (disk) => (disk.listen = { address: "192.168.1.5", port: 21443, gateway: "02:00:00:00:00:02" })],
+      ["a new listen", (disk) => (disk.listen = { address: "192.168.1.5", port: 21443, gateway: "00:00:5e:00:53:01" })],
+      ["a changed gateway", (disk) => (disk.listen = { address: "192.168.1.5", port: 21443, gateway: "00:00:5e:00:53:02" })],
     ]) {
       const held = structuredClone(table);
       held.peers.curl.blocked = what === "an unblock";
       if (what === "a new listen") delete held.listen;
-      if (what === "a changed gateway") held.listen = { address: "192.168.1.5", port: 21443, gateway: "02:00:00:00:00:01" };
+      if (what === "a changed gateway") held.listen = { address: "192.168.1.5", port: 21443, gateway: "00:00:5e:00:53:01" };
       const disk = structuredClone(held);
       change(disk);
       const found = narrow(held, tableOf(disk), raw(disk));
@@ -175,12 +175,12 @@ describe("the table on disk only narrows", () => {
 
   it("reads a listen on a network address only with its gateway, and one on 127.0.0.1 only without", () => {
     const of = (listen) => tableOf({ listen, peers: {} }).listen;
-    assert.deepEqual(of({ address: "192.168.1.64", port: 21443, gateway: "02:00:00:00:00:0a" }), { address: "192.168.1.64", port: 21443, gateway: "02:00:00:00:00:0a" });
+    assert.deepEqual(of({ address: "192.168.1.64", port: 21443, gateway: "00:00:5e:00:53:0a" }), { address: "192.168.1.64", port: 21443, gateway: "00:00:5e:00:53:0a" });
     assert.equal(of({ address: "192.168.1.64", port: 21443 }), undefined);
-    assert.equal(of({ address: "192.168.1.64", port: 21443, gateway: "02:00:00:00:00:0A" }), undefined);
-    assert.equal(of({ address: "127.0.0.1", port: 21443, gateway: "02:00:00:00:00:0a" }), undefined);
+    assert.equal(of({ address: "192.168.1.64", port: 21443, gateway: "00:00:5e:00:53:0A" }), undefined);
+    assert.equal(of({ address: "127.0.0.1", port: 21443, gateway: "00:00:5e:00:53:0a" }), undefined);
     assert.deepEqual(of({ address: "127.0.0.1", port: 21443 }), { address: "127.0.0.1", port: 21443 });
-    assert.match(serialise({ listen: { address: "192.168.1.64", port: 21443, gateway: "02:00:00:00:00:0a" }, peers: {} }), /"gateway": "02:00:00:00:00:0a"/);
+    assert.match(serialise({ listen: { address: "192.168.1.64", port: 21443, gateway: "00:00:5e:00:53:0a" }, peers: {} }), /"gateway": "00:00:5e:00:53:0a"/);
   });
 
   it("reads a limit past its ceiling as the ceiling, and keeps the entry", () => {

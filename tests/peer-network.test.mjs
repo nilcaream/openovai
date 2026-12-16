@@ -32,9 +32,9 @@ const ROUTE = [
 ].join("\n");
 const ARP = [
   "IP address       HW type     Flags       HW address            Mask     Device",
-  "192.168.1.61     0x1         0x2         02:00:00:00:00:0b     *        wlp0s20f3",
-  "192.168.1.1      0x1         0x2         02:00:00:00:00:0a     *        wlp0s20f3",
-  "10.8.0.1         0x1         0x0         02:11:22:33:44:55     *        tun0",
+  "192.168.1.61     0x1         0x2         00:00:5e:00:53:0b     *        wlp0s20f3",
+  "192.168.1.1      0x1         0x2         00:00:5e:00:53:0a     *        wlp0s20f3",
+  "10.8.0.1         0x1         0x0         00:00:5e:00:53:55     *        tun0",
   "10.8.0.2         0x1         0x2         00:00:00:00:00:00     *        tun0",
 ].join("\n");
 const INTERFACES = {
@@ -50,21 +50,21 @@ describe("which network an address is on", () => {
     assert.equal(gatewayFromRoute(ROUTE, "wlp0s20f3"), "192.168.1.1");
     assert.equal(gatewayFromRoute(ROUTE, "eth1"), null);
     assert.equal(gatewayFromRoute(ROUTE, "tun0"), null, "a default route with no gateway flag");
-    assert.equal(macFromArp(ARP, "192.168.1.1", "wlp0s20f3"), "02:00:00:00:00:0a");
+    assert.equal(macFromArp(ARP, "192.168.1.1", "wlp0s20f3"), "00:00:5e:00:53:0a");
     assert.equal(macFromArp(ARP, "192.168.1.1", "eth1"), null, "another interface's entry");
     assert.equal(macFromArp(ARP, "10.8.0.1", "tun0"), null, "an incomplete entry");
     assert.equal(macFromArp(ARP, "10.8.0.2", "tun0"), null, "an all-zero address");
-    assert.deepEqual(networkOf("192.168.1.64", linux), { device: "wlp0s20f3", gateway: "192.168.1.1", mac: "02:00:00:00:00:0a" });
+    assert.deepEqual(networkOf("192.168.1.64", linux), { device: "wlp0s20f3", gateway: "192.168.1.1", mac: "00:00:5e:00:53:0a" });
   });
 
   it("reads macOS's route and arp, putting back the zeros arp leaves out", () => {
     const route = "   route to: default\ndestination: default\n       mask: default\n    gateway: 192.168.1.1\n  interface: en0\n";
     assert.equal(gatewayFromRouteGet(route), "192.168.1.1");
     assert.equal(gatewayFromRouteGet("route: writing to routing socket: not in table"), null);
-    assert.equal(macFromArpN("? (192.168.1.1) at 2:0:0:0:0:a on en0 ifscope [ethernet]", "192.168.1.1", "en0"), "02:00:00:00:00:0a");
+    assert.equal(macFromArpN("? (192.168.1.1) at 0:0:5e:0:53:a on en0 ifscope [ethernet]", "192.168.1.1", "en0"), "00:00:5e:00:53:0a");
     assert.equal(macFromArpN("? (192.168.1.1) at (incomplete) on en0 ifscope [ethernet]", "192.168.1.1", "en0"), null);
-    const mac = { platform: "darwin", interfaces: { en0: [{ family: "IPv4", address: "192.168.1.20", internal: false }] }, run: (command) => (command === "route" ? route : "? (192.168.1.1) at 2:0:0:0:0:a on en0 ifscope [ethernet]") };
-    assert.deepEqual(networkOf("192.168.1.20", mac), { device: "en0", gateway: "192.168.1.1", mac: "02:00:00:00:00:0a" });
+    const mac = { platform: "darwin", interfaces: { en0: [{ family: "IPv4", address: "192.168.1.20", internal: false }] }, run: (command) => (command === "route" ? route : "? (192.168.1.1) at 0:0:5e:0:53:a on en0 ifscope [ethernet]") };
+    assert.deepEqual(networkOf("192.168.1.20", mac), { device: "en0", gateway: "192.168.1.1", mac: "00:00:5e:00:53:0a" });
   });
 
   it("fails closed: no interface, no gateway, no hardware address, an unreadable table, and Windows", () => {
@@ -77,9 +77,9 @@ describe("which network an address is on", () => {
   });
 
   it("shows the interface and its gateway on the listen card", () => {
-    const drawn = dialogOf({ kind: "peer-listen", address: "192.168.1.64", device: "wlp0s20f3", gateway: "192.168.1.1", mac: "02:00:00:00:00:0a", why: "pair laptop" }, "Martin");
+    const drawn = dialogOf({ kind: "peer-listen", address: "192.168.1.64", device: "wlp0s20f3", gateway: "192.168.1.1", mac: "00:00:5e:00:53:0a", why: "pair laptop" }, "Martin");
     const lines = drawn.lines.map((line) => line.text).join("\n");
-    assert.match(lines, /On wlp0s20f3, the network whose gateway is 192\.168\.1\.1 \(02:00:00:00:00:0a\)/);
+    assert.match(lines, /On wlp0s20f3, the network whose gateway is 192\.168\.1\.1 \(00:00:5e:00:53:0a\)/);
     assert.match(lines, /closes by itself on any other/);
   });
 });
@@ -113,7 +113,7 @@ function reachable(address, port) {
 
 describe("a listener on the network", { skip: lan === null ? "this machine has no IPv4 address but loopback" : false }, () => {
   const root = path.join(base, "lan");
-  const home = { device: "eth-test", gateway: "192.0.2.1", mac: "02:00:00:00:00:01" };
+  const home = { device: "eth-test", gateway: "192.0.2.1", mac: "00:00:5e:00:53:01" };
   let now = { ...home };
   const networkOf = (address) => (address === lan ? now : { problem: `${address} is not on any of this machine's network interfaces now` });
   let said = null;
@@ -136,7 +136,7 @@ describe("a listener on the network", { skip: lan === null ? "this machine has n
   });
 
   it("goes up only on the network the card showed, and records its gateway", async () => {
-    assert.match((await peers.listen(lan, { mac: "02:00:00:00:00:99" })).refused, /not on the network the card showed/);
+    assert.match((await peers.listen(lan, { mac: "00:00:5e:00:53:99" })).refused, /not on the network the card showed/);
     const done = await peers.listen(lan, { mac: home.mac });
     assert.equal(done.refused, undefined, JSON.stringify(done));
     port = peers.where().port;
@@ -146,7 +146,7 @@ describe("a listener on the network", { skip: lan === null ? "this machine has n
   });
 
   it("closes on another network, keeps its listen, and says so once", async () => {
-    now = { ...home, mac: "02:00:00:00:00:02" };
+    now = { ...home, mac: "00:00:5e:00:53:02" };
     await peers.tick();
     await peers.tick();
     assert.equal(peers.where(), null);
@@ -169,7 +169,7 @@ describe("a listener on the network", { skip: lan === null ? "this machine has n
 
   it("stays off at a start on another network, and comes back on the tick", async () => {
     peers.stop();
-    now = { ...home, mac: "02:00:00:00:00:03" };
+    now = { ...home, mac: "00:00:5e:00:53:03" };
     await start();
     assert.equal(peers.where(), null);
     assert.ok(said.lines.some((line) => line.includes("stays off: eth-test's gateway is not the one it was allowed on")));
