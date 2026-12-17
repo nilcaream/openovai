@@ -537,7 +537,7 @@ describe("the Leader's panel", () => {
     state.connection = DISCONNECTED;
     assert.equal(pillLine(state, LEADER, new Date(2000)), "Restarting...");
     assert.equal(pillLine(state, LEADER, new Date(65_999)), "Restarting...");
-    assert.equal(pillLine(state, LEADER, new Date(66_000)), "No server 65 s after the restart: /i/runtime.log says why, and ovai start starts it");
+    assert.equal(pillLine(state, LEADER, new Date(66_000)), "No server 65 s after the restart. Its log says why: /i/runtime.log. ovai start starts it again.");
     applyEvent(state, { name: "going", data: { what: "update", patience: 65, log: "/i/runtime.log" } }, 70_000);
     assert.equal(pillLine(state, LEADER, new Date(70_000)), "Updating...");
     state.connection = CONNECTED;
@@ -885,15 +885,15 @@ describe("a server shutting down", () => {
   it("says how many sessions are writing their desks, and counts them down as they close", () => {
     const state = room();
     applyEvent(state, { name: "stopping", data: { seats: [LEADER, "Paul", "Ann"], timeout: 20 } }, at(12, 40));
-    assert.equal(pillLine(state, LEADER), "Shutting down: 3 sessions writing their desks (up to 20 s)");
+    assert.equal(pillLine(state, LEADER), "Shutting down. 3 sessions are writing their desks (up to 20 s).");
     assert.equal(pillTone(state, at(12, 40)), "stopping");
     applyEvent(state, seat("Ann", { running: false }), at(12, 40));
-    assert.equal(pillLine(state, LEADER), "Shutting down: 2 of 3 sessions still writing their desks");
+    assert.equal(pillLine(state, LEADER), "Shutting down. 2 of 3 sessions are still writing their desks.");
     assert.equal(dot(state, "Ann"), GREY, "a session that closed in a stop is not a fault");
     applyEvent(state, seat("Paul", { running: false }), at(12, 40));
-    assert.equal(pillLine(state, LEADER), "Shutting down: 1 of 3 sessions still writing its desk");
+    assert.equal(pillLine(state, LEADER), "Shutting down. 1 of 3 sessions is still writing its desk.");
     applyEvent(state, seat(LEADER, { running: false }), at(12, 40));
-    assert.equal(pillLine(state, LEADER), "Shutting down: every desk written, closing the server");
+    assert.equal(pillLine(state, LEADER), "Shutting down. Every desk is written.");
   });
 
   it("says when it shut down and that every session wrote its desk, and how to start it once the server is gone", () => {
@@ -901,14 +901,14 @@ describe("a server shutting down", () => {
     applyEvent(state, { name: "stopping", data: { seats: [LEADER, "Paul"], timeout: 20 } }, at(12, 40));
     applyEvent(state, { name: "stopped", data: { ended: [] } }, at(12, 41));
     assert.equal(state.connection, STOPPED);
-    assert.equal(pillLine(state, LEADER), "Shut down at 12:41: every session wrote its desk");
+    assert.equal(pillLine(state, LEADER), "Shut down at 12:41. Every session wrote its desk.");
     assert.equal(pillTone(state, at(12, 41)), "");
     assert.equal(dot(state, LEADER), GREY);
     assert.equal(dot(state, "Paul"), GREY);
     assert.equal(head(state, "Paul").state, "");
     assert.equal(streamLost(state, at(12, 41)), true);
     assert.equal(state.connection, STOPPED, "a drop after the stop is the server gone, as it said");
-    assert.equal(pillLine(state, LEADER), "Shut down at 12:41: every session wrote its desk · ovai start starts it");
+    assert.equal(pillLine(state, LEADER), "Shut down at 12:41. Every session wrote its desk. ovai start starts it again.");
     assert.equal(streamLost(state, at(12, 42)), false, "nothing more to say");
   });
 
@@ -916,33 +916,33 @@ describe("a server shutting down", () => {
     const state = room();
     applyEvent(state, { name: "stopping", data: { seats: [LEADER, "Paul", "Ann"], timeout: 20 } }, at(12, 40));
     applyEvent(state, { name: "stopped", data: { ended: [{ seat: "Paul", desk: "desk 12:31" }] } }, at(12, 41));
-    assert.equal(pillLine(state, LEADER), "Shut down at 12:41: Paul ended at the deadline (desk 12:31)");
+    assert.equal(pillLine(state, LEADER), "Shut down at 12:41. Paul ended at the deadline (desk 12:31).");
     applyEvent(state, { name: "stopped", data: { ended: [{ seat: "Paul", desk: "desk 12:31" }, { seat: "Ann", desk: "no desk written" }] } }, at(12, 41));
-    assert.equal(pillLine(state, LEADER), "Shut down at 12:41: Paul (desk 12:31) and Ann (no desk written) ended at the deadline");
+    assert.equal(pillLine(state, LEADER), "Shut down at 12:41. Paul (desk 12:31) and Ann (no desk written) ended at the deadline.");
   });
 
   it("says no more than it knows: a stop with no session, and a stream that dropped before the server said it had stopped", () => {
     const quiet = fresh();
     applyEvent(quiet, snapshot([about(LEADER, { running: false })]), 0);
     applyEvent(quiet, { name: "stopping", data: { seats: [], timeout: 20 } }, at(12, 40));
-    assert.equal(pillLine(quiet, LEADER), "Shutting down: no session running, closing the server");
+    assert.equal(pillLine(quiet, LEADER), "Shutting down. No session is running.");
     applyEvent(quiet, { name: "stopped", data: { ended: [] } }, at(12, 40));
-    assert.equal(pillLine(quiet, LEADER), "Shut down at 12:40");
+    assert.equal(pillLine(quiet, LEADER), "Shut down at 12:40.");
     const cut = room();
     applyEvent(cut, { name: "stopping", data: { seats: [LEADER], timeout: 20 } }, at(12, 40));
     assert.equal(streamLost(cut, at(12, 41)), true);
     assert.equal(cut.connection, STOPPED);
-    assert.equal(pillLine(cut, LEADER), "Shut down at 12:41 · ovai start starts it");
+    assert.equal(pillLine(cut, LEADER), "Shut down at 12:41. ovai start starts it again.");
   });
 
   it("says Shutting down with no count for a page that learned of the stop from a refused call, and keeps the count it has", () => {
     const state = room();
     applyEvent(state, { name: "stopping", data: {} }, at(12, 40));
-    assert.equal(pillLine(state, LEADER), "Shutting down");
+    assert.equal(pillLine(state, LEADER), "Shutting down.");
     const counted = room();
     applyEvent(counted, { name: "stopping", data: { seats: [LEADER], timeout: 20 } }, at(12, 40));
     applyEvent(counted, { name: "stopping", data: {} }, at(12, 40));
-    assert.equal(pillLine(counted, LEADER), "Shutting down: 1 session writing its desk (up to 20 s)");
+    assert.equal(pillLine(counted, LEADER), "Shutting down. 1 session is writing its desk (up to 20 s).");
     applyEvent(counted, { name: "stopped", data: { ended: [] } }, at(12, 41));
     applyEvent(counted, { name: "stopping", data: {} }, at(12, 41));
     assert.equal(counted.connection, STOPPED, "a refused call after the stop does not take it back");

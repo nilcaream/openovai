@@ -48,11 +48,11 @@ The same call made several times in a row is one line with a count, such as "Wri
 
 ## When the server stops
 - `ovai stop` (and the stop inside `ovai restart` and an update) is a shutdown in steps. The page shows each step on the Leader's bottom line.
-- While the sessions write their desks, the line says so in amber: "Shutting down: 3 sessions writing their desks (up to 20 s)", then "2 of 3 sessions still writing their desks" as they close. The seconds are `park.timeout`. Each panel's dot keeps showing what its session does: amber while it writes its desk, then grey once it has closed. Nothing can be typed from this point.
-- Once every session has stopped, the line says "Shut down at 12:41: every session wrote its desk". A session that did not finish its desk within `park.timeout` is ended and named: "Shut down at 12:41: Paul ended at the deadline (desk 12:31)", with the time of the desk it had.
-- Once the server is gone, the line adds "· ovai start starts it". The page keeps asking for the server, and comes back on its own once it is started again.
+- While the sessions write their desks, the line says so in amber: "Shutting down. 3 sessions are writing their desks (up to 20 s).", then "Shutting down. 2 of 3 sessions are still writing their desks." as they close. The seconds are `park.timeout`. Each panel's dot keeps showing what its session does: amber while it writes its desk, then grey once it has closed. Nothing can be typed from this point.
+- Once every session has stopped, the line says "Shut down at 12:41. Every session wrote its desk." A session that did not finish its desk within `park.timeout` is ended and named: "Shut down at 12:41. Paul ended at the deadline (desk 12:31).", with the time of the desk it had.
+- Once the server is gone, the line adds "ovai start starts it again." The page keeps asking for the server, and comes back on its own once it is started again.
 - A red "Disconnected" means the page lost the server with no word of a stop: a crash, a kill, or the network. That is the one case to look into.
-- A page opened during a stop says only "Shutting down".
+- A page opened during a stop says only "Shutting down."
 - The reload button, a circular arrow above the restart button, asks every running session to read its skills and then its plugins again, as `/reload-skills` and `/reload-plugins` would at a terminal, with no restart. Use it after installing a plugin or adding a skill in admin mode. Each panel gets one row, and a press while a reload is under way does nothing. "Skills and plugins reloaded" means both were applied. When reloading the plugins would change the tools that the conversation's cache rests on, they are held instead: the row says so, and the plugins load at that session's next start. Plugin errors are counted in the row and listed by `/plugin` in admin mode. Settings, MCP servers and `customization/` are still read only at a session's start.
 
 ## Workers

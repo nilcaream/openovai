@@ -39,7 +39,8 @@ or an update) begins, the Leader's bottom line says the sessions are writing the
 amber, and counts them as they close. Each panel's dot keeps showing what its session does. When
 the server has stopped, the line says when, and that every session wrote its desk, or names the
 one ended at the deadline with the time of the desk it had. After that it adds that `ovai start`
-starts it. A red "Disconnected" now means only a server lost with no stop: a crash, a kill, or
+starts it again. These lines, and the one after a restart or an update that found no server, are
+written as sentences: "Shut down at 13:08. Every session wrote its desk." A red "Disconnected" now means only a server lost with no stop: a crash, a kill, or
 the network.
 
 **A picture left open no longer holds back an update.** A file opened from a row, such as an image
