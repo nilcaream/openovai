@@ -18,7 +18,7 @@ Chosen at install:
 ## Commands
 All are run from a terminal as `<instance>/bin/ovai <command>`:
 - `start`: starts the server in the background and prints a one-time link to the page. When the server is already running, it says so and prints a fresh link.
-- `stop`: stops the server. Every session is parked first.
+- `stop`: stops the server. Every session is parked first, and the page shows each step (panels-and-team.md, "When the server stops").
 - `restart`: stop, then start. The restart button in the settings sheet, under the gear on the Leader's head, does the same (see panels-and-team.md).
 - `status`: whether the server is running, and where.
 - `url`: a new one-time link for a browser.
