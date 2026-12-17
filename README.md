@@ -99,8 +99,7 @@ directory. Everything the page and the command do is described at [openov.ai](ht
 - `sh`, `curl` or `wget`, `tar`, `sha256sum` or `shasum`, `uname`, `ssh-keygen` (OpenSSH 8.1 or
   later), which checks a release's signature
 
-Testing on macOS and WSL 2 is in progress. Native Windows is not yet supported in this version;
-Windows support is coming soon. On WSL 2, keep the instance in the Linux file system, such as under `~`, and not under `/mnt/c`: the Windows drives mounted there
+macOS and native Windows are not supported. WSL 2 is not tested. On WSL 2, keep the instance in the Linux file system, such as under `~`, and not under `/mnt/c`: the Windows drives mounted there
 do not keep file modes, do not tell names apart by case, and are slow.
 
 Nothing else: no Node.js, no npm, no Claude Code on the machine. Each release pins the Node.js and
