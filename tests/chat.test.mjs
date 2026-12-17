@@ -525,12 +525,19 @@ describe("what the chat serves", () => {
   function standInOpener(exit) {
     const bin = scratch(`opener-${exit}`);
     const told = path.join(bin, "told");
+    const env = path.join(bin, "env");
     fs.mkdirSync(bin, { recursive: true });
     fs.rmSync(told, { force: true });
+    fs.rmSync(env, { force: true });
     for (const name of ["xdg-open", "open"]) {
-      fs.writeFileSync(path.join(bin, name), `#!/bin/sh\nprintf '%s\\n' "$@" >> '${told}'\nexit ${exit}\n`, { mode: 0o755 });
+      fs.writeFileSync(
+        path.join(bin, name),
+        `#!/bin/sh\nprintf '%s\\n' "$@" >> '${told}'\nprintf 'CLAUDE_CONFIG_DIR=%s OPENOVAI_SEAT=%s\\n' "\${CLAUDE_CONFIG_DIR-unset}" "\${OPENOVAI_SEAT-unset}" >> '${env}'\nexit ${exit}\n`,
+        { mode: 0o755 },
+      );
     }
-    return { bin, told: () => (fs.existsSync(told) ? fs.readFileSync(told, "utf8") : "") };
+    const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "");
+    return { bin, told: () => read(told), env: () => read(env) };
   }
   async function withPath(bin, run) {
     const before = process.env.PATH;
@@ -551,6 +558,29 @@ describe("what the chat serves", () => {
     const answered = await withPath(opener.bin, () => raw("POST", "/open/temp/open-check.html", { host, cookie, origin: `http://${host}` }));
     assert.equal(answered.status, 204);
     assert.equal(opener.told(), `${fs.realpathSync(page)}\n`);
+  });
+
+  // What the opener starts — an image viewer, a browser — lives on after it, and a process that
+  // carries this instance's Claude Code home is counted as one of its sessions (running.mjs), which
+  // holds back an update. So the opener gets the server's environment without this instance's
+  // variables.
+  it("opens a file with none of this instance's variables in the opener's environment", async () => {
+    fs.writeFileSync(path.join(instance, "temp", "open-check.html"), "<!doctype html>\n");
+    const [host] = own();
+    const opener = standInOpener(0);
+    const before = { config: process.env.CLAUDE_CONFIG_DIR, seat: process.env.OPENOVAI_SEAT };
+    process.env.CLAUDE_CONFIG_DIR = path.join(instance, ".local");
+    process.env.OPENOVAI_SEAT = LEADER;
+    try {
+      const answered = await withPath(opener.bin, () => raw("POST", "/open/temp/open-check.html", { host, cookie: signedIn(), origin: `http://${host}` }));
+      assert.equal(answered.status, 204);
+    } finally {
+      for (const [name, value] of [["CLAUDE_CONFIG_DIR", before.config], ["OPENOVAI_SEAT", before.seat]]) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+    }
+    assert.equal(opener.env(), "CLAUDE_CONFIG_DIR=unset OPENOVAI_SEAT=unset\n");
   });
 
   it("opens an image of the instance in the image viewer by the desktop's opener, by the same route and the same checks", async () => {
