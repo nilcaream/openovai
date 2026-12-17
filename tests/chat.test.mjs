@@ -3491,7 +3491,7 @@ describe("auto mode", () => {
   it("puts a call the classifier refused on its panel as a row, with its category and the call, one it could not judge as not run, and nothing for a call a rule refused", async () => {
     const calls = JSON.stringify([[
       { name: "Bash", input: { command: "cat creds.txt" }, error: "Permission denied", blocked: "[Credential Exploration]" },
-      { name: "Bash", input: { command: "ls build" }, error: "Permission denied", blocked: "Classifier unavailable" },
+      { name: "Bash", input: { command: "ls build" }, error: "Permission denied", blocked: "Classifier unavailable - blocking for safety" },
       { name: "Bash", input: { command: "echo deny-me" }, error: "Permission denied", blocked: "rule", blockedBy: "rule" },
     ]]);
     martin = await seatUp(LEADER, { OPENOVAI_STAND_IN_REPLY: "ok", OPENOVAI_STAND_IN_CALLS: calls });

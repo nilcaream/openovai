@@ -165,7 +165,7 @@ describe("idle", () => {
     const command = `cat creds.txt && ${"echo long; ".repeat(40)}`;
     const calls = JSON.stringify([[
       { name: "Bash", input: { command }, error: "Permission denied", blocked: "[Credential Exploration]" },
-      { name: "Bash", input: { command: "ls build" }, error: "Permission denied", blocked: "Classifier unavailable" },
+      { name: "Bash", input: { command: "ls build" }, error: "Permission denied", blocked: "Classifier unavailable - blocking for safety" },
     ]]);
     ({ martin, paul } = await pair({ OPENOVAI_STAND_IN_REPLY: "ok", OPENOVAI_STAND_IN_CALLS: calls }));
     assert.equal((await asked(martin.secret, WORKER, "go")).reply, "ok");
