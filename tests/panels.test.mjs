@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { VOICES } from "../lib/chat/speech.mjs";
 
-import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, dictateLine, DICTATE, DICTATE_OFF_TITLE, voiceControls, voiceKey, voiceLine, speakerButton, speechLine, pillPress, dictationSwitch, DICTATION_SIZE, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, SPEECH_SIZE, speechSwitch, listening, heardOf, replayAction, replayTitle, unlockAction, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withPaths, unlooked, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
+import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, dictateLine, DICTATE, DICTATE_OFF_TITLE, voiceControls, voiceKey, voiceLine, speakerButton, speechLine, pillPress, dictationSwitch, DICTATION_SIZE, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, foldsInto, SPEECH_SIZE, speechSwitch, listening, heardOf, replayAction, replayTitle, unlockAction, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withPaths, unlooked, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
 import { localAt, refTo, references } from "../lib/chat/refs.mjs";
 
 const LEADER = "Leader";
@@ -869,6 +869,31 @@ describe("marks and controls", () => {
     assert.equal(dot(state, LEADER), AMBER);
     assert.equal(head(state, "Paul").state, "listening");
     assert.equal(stopEnabled(state, LEADER), true);
+  });
+});
+
+// Neighbouring calls with the same words are one line with a counter, ×N, only when they also
+// ended the same way as far as the page knows: a failed call and one that did not fail are two
+// lines, and so are two failures with different reasons.
+describe("a repeated call folded into one line", () => {
+  const call = (text, err = false, why = "") => ({ who: "Paul", kind: "line", text, err, why });
+
+  it("folds a call into the line before it when the words, the failure and its reason are the same", () => {
+    assert.equal(foldsInto({ text: "Writing the desk", err: false, why: "" }, call("Writing the desk")), true);
+    assert.equal(foldsInto({ text: "Writing the desk", err: true, why: "status is 111 characters; write it in 80" }, call("Writing the desk", true, "status is 111 characters; write it in 80")), true);
+  });
+
+  it("never folds a call that did not fail into a failed line, nor the other way", () => {
+    assert.equal(foldsInto({ text: "Writing the desk", err: true, why: "status is 111 characters; write it in 80" }, call("Writing the desk")), false);
+    assert.equal(foldsInto({ text: "Writing the desk", err: false, why: "" }, call("Writing the desk", true, "status is 111 characters; write it in 80")), false);
+  });
+
+  it("never folds two failures with different reasons, other words, a message's line, or after no line", () => {
+    assert.equal(foldsInto({ text: "Writing the desk", err: true, why: "one" }, call("Writing the desk", true, "two")), false);
+    assert.equal(foldsInto({ text: "Writing the desk", err: false, why: "" }, call("Reading the desk")), false);
+    assert.equal(foldsInto({ text: "Sent a message to Ann", err: false, why: "" }, { ...call("Sent a message to Ann"), msg: "m1" }), false);
+    assert.equal(foldsInto(null, call("Writing the desk")), false);
+    assert.equal(foldsInto({ text: "Writing the desk", err: false, why: "" }, { who: "Paul", kind: "user", text: "Writing the desk" }), false);
   });
 });
 

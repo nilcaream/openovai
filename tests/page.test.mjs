@@ -620,7 +620,7 @@ describe("the script", () => {
     assert.match(script, /function deliveredElement\(said\) \{\s*const st = document\.createElement\("span"\);\s*st\.className = "st";\s*st\.dataset\.whole = said\.text;\s*st\.dataset\.glyph = said\.glyph;\s*st\.textContent = said\.text;\s*return st;\s*\}/);
     assert.match(script, /if \(shown\.kind === "user" && !shown\.delivered\) panel\.waiting\.set\(index, line\);/);
     assert.match(script, /function deliveredRow\(panel, index, entry\) \{\s*const element = panel\.waiting\.get\(index\);\s*if \(element === undefined\) return;\s*panel\.waiting\.delete\(index\);\s*element\.classList\.remove\("pending"\);\s*element\.querySelector\("\.tag"\)\.remove\(\);\s*const time = element\.querySelector\("\.t"\);\s*time\.parentElement\.append\(deliveredElement\(delivery\(true, false, panel\.name, waitedOf\(entry\)\)\)\);\s*fitStamps\(\[time\]\);\s*\}/);
-    assert.match(script, /for \(const index of about\.amended\.splice\(0\)\) \{[^}]*\}\s*if \(about\.rows\[index\]\.delivered === true\) deliveredRow\(panel, index, about\.rows\[index\]\);\s*\}/);
+    assert.match(script, /for \(const index of about\.amended\.splice\(0\)\) \{[^}]*?\s*if \(about\.rows\[index\]\.delivered === true\) deliveredRow\(panel, index, about\.rows\[index\]\);\s*\}/);
     assert.match(script, /panel\.lines\.clear\(\);\s*panel\.waiting\.clear\(\);/, "a panel drawn afresh forgets whom it was waiting on");
     assert.match(script, /for \(const kept of \[panel\.bubbles, panel\.lines, panel\.waiting\]\) \{\s*for \(const \[index, element\] of kept\) \{\s*if \(!element\.isConnected\) kept\.delete\(index\);/, "the trim lets go of a waiting row it no longer holds");
   });
@@ -1575,15 +1575,25 @@ describe("the script", () => {
   // the reason, the page lists its index under amended, and the draw marks the element of that
   // index and gives it the reason.
   it("marks the line of a call that failed red, by its index, with the reason for a tooltip", () => {
-    assert.match(script, /for \(const index of about\.amended\.splice\(0\)\) \{\s*const element = panel\.lines\.get\(index\);\s*if \(element !== undefined && about\.rows\[index\]\.err === true\) \{\s*element\.classList\.add\("err"\);\s*element\.title = about\.rows\[index\]\.why \?\? "";\s*\}/);
+    assert.match(script, /for \(const index of about\.amended\.splice\(0\)\) \{\s*const element = panel\.lines\.get\(index\);\s*if \(element !== undefined && about\.rows\[index\]\.err === true\) failedLine\(panel, index, element, about\.rows\[index\]\);/);
+    assert.match(script, /if \(counted\.length === 1 \|\| \(element\.classList\.contains\("err"\) && element\.title === \(row\.why \?\? ""\)\)\) \{\s*element\.classList\.add\("err"\);\s*element\.title = row\.why \?\? "";\s*return;\s*\}/, "a line of one call turns red itself");
     assert.match(script, /panel\.lines\.set\(index, line\);/, "a drawn line is kept by its index");
+  });
+
+  // A call counted into a line of calls that had not failed, which then fails, leaves that line:
+  // one fewer on it, and a red line of its own after it, so a failure and a success are never one
+  // line; the run ends there, and the next call draws a line after the red one.
+  it("takes a call that failed out of a line it was counted into, onto a red line of its own", () => {
+    assert.match(script, /const counted = \[\.\.\.panel\.lines\]\.filter\(\(\[, drawn\]\) => drawn === element\)\.map\(\(\[at\]\) => at\);/);
+    assert.match(script, /const left = counted\.length - 1;\s*element\.lastElementChild\.textContent = left > 1 \? ` ×\$\{left\}` : "";\s*const line = lineElement\(rowOf\(row, \{ chat: state\.chat, seat: panel\.name, leader: state\.leader, user: state\.user \}\)\);\s*element\.after\(line\);\s*panel\.lines\.set\(index, line\);\s*if \(panel\.last !== null && panel\.last\.el === element\) panel\.last = null;/);
   });
 
   // Identical neighbouring calls are one line with a counter: the repeated call writes ×N into
   // the counter span of the line appended last and draws nothing; any other row ends the run —
   // and so does a line that is one end of a message, which is never merged and never merged into.
+  // Whether it folds is foldsInto's (panels.mjs): the same words and the same end.
   it("merges a repeated call into one line with a counter, never a message's line", () => {
-    assert.match(script, /if \(shown\.kind === "line" && shown\.msg === undefined && panel\.last !== null && panel\.last\.text === shown\.text\) \{\s*panel\.last\.count \+= 1;\s*panel\.last\.n\.textContent = ` ×\$\{panel\.last\.count\}`;\s*landed = true;\s*panel\.lines\.set\(index, panel\.last\.el\);\s*continue;/);
+    assert.match(script, /if \(panel\.last !== null && foldsInto\(\{ text: panel\.last\.text, err: panel\.last\.el\.classList\.contains\("err"\), why: panel\.last\.el\.title \}, shown\)\) \{\s*panel\.last\.count \+= 1;\s*panel\.last\.n\.textContent = ` ×\$\{panel\.last\.count\}`;\s*landed = true;\s*panel\.lines\.set\(index, panel\.last\.el\);\s*continue;/);
     assert.match(script, /panel\.last = shown\.msg === undefined \? \{ text: shown\.text, el: line, count: 1, n: line\.lastElementChild \} : null;/, "a message's line ends the run");
     assert.match(script, /\} else \{\s*panel\.last = null;\s*if \(shown\.kind === "user" && !shown\.delivered\) panel\.waiting\.set\(index, line\);\s*panel\.bubbles\.set\(index, line\);\s*\}/, "a bubble ends the run");
   });

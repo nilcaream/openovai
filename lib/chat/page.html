@@ -415,7 +415,7 @@
 
   import { answerOf, dialogOf } from "./dialog.mjs";
   import { stampOf } from "./clock.mjs";
-  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, dictateLine, voiceControls, speakerButton, speechSwitch, listening, heardOf, replayAction, replayTitle, unlockAction, speechLine, pillPress, dictationSwitch, voiceOf, voicesOf, stepVoice, escapeAction, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, unlooked, versionTitle, windowStart, withPaths, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
+  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, dictateLine, voiceControls, speakerButton, speechSwitch, listening, heardOf, replayAction, replayTitle, unlockAction, speechLine, pillPress, dictationSwitch, voiceOf, voicesOf, stepVoice, escapeAction, foldsInto, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, unlooked, versionTitle, windowStart, withPaths, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
   import { html as markdownOf, row as rowOf, talks, unseen } from "./render.mjs";
   import { refTo, references } from "./refs.mjs";
 
@@ -2295,6 +2295,25 @@
     return line;
   }
 
+  // A call that failed after its line was drawn: a line of that call alone turns red, with the
+  // reason as its tooltip. One counted into a line of calls that had not failed leaves it — one
+  // fewer on that line, and a red line of its own after it — so a failure and a success are never
+  // one line; the run ends there, and the next call draws a line after the red one.
+  function failedLine(panel, index, element, row) {
+    const counted = [...panel.lines].filter(([, drawn]) => drawn === element).map(([at]) => at);
+    if (counted.length === 1 || (element.classList.contains("err") && element.title === (row.why ?? ""))) {
+      element.classList.add("err");
+      element.title = row.why ?? "";
+      return;
+    }
+    const left = counted.length - 1;
+    element.lastElementChild.textContent = left > 1 ? ` ×${left}` : "";
+    const line = lineElement(rowOf(row, { chat: state.chat, seat: panel.name, leader: state.leader, user: state.user }));
+    element.after(line);
+    panel.lines.set(index, line);
+    if (panel.last !== null && panel.last.el === element) panel.last = null;
+  }
+
   // The message a line on a Worker's panel is one end of, found on the Leader's panel by the id
   // both carry, opened, brought into view with its label at the top, and lit for a moment. A
   // message older than the Leader's window is drawn first, with every row after it up to the
@@ -2749,9 +2768,9 @@
       const index = from + offset;
       if (unseen(about.rows, index)) continue;
       const shown = rowOf(entry, { chat: state.chat, seat: panel.name, leader: state.leader, user: state.user });
-      // A line that is one end of a message is its own: two messages are two lines, never
-      // one with a counter, since each is a click to a different row.
-      if (shown.kind === "line" && shown.msg === undefined && panel.last !== null && panel.last.text === shown.text) {
+      // The same call again, ended the same way so far, is one more on the line drawn last
+      // (foldsInto): never a failure with a success, never a message's line.
+      if (panel.last !== null && foldsInto({ text: panel.last.text, err: panel.last.el.classList.contains("err"), why: panel.last.el.title }, shown)) {
         panel.last.count += 1;
         panel.last.n.textContent = ` ×${panel.last.count}`;
         landed = true;
@@ -2958,10 +2977,7 @@
       // drawn: the row at that index reads so.
       for (const index of about.amended.splice(0)) {
         const element = panel.lines.get(index);
-        if (element !== undefined && about.rows[index].err === true) {
-          element.classList.add("err");
-          element.title = about.rows[index].why ?? "";
-        }
+        if (element !== undefined && about.rows[index].err === true) failedLine(panel, index, element, about.rows[index]);
         if (about.rows[index].delivered === true) deliveredRow(panel, index, about.rows[index]);
       }
       // The questions, in the bottom area: a card answered or taken down leaves, a card not yet
