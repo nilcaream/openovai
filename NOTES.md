@@ -76,6 +76,12 @@ the switch's line say it installs local text-to-speech, about 0.6 GB, apart from
 install. The guide page is now `speech.md`; the settings keep their names, `voice.on` and
 `voice.speak`.
 
+**A Worker that is finishing is no longer asked for a report it already sent.** A checkpoint
+stops counting once a Worker calls `done` or is told it is closing, for a stop, a park, the usage
+limit or idleness. Before, the `write_desk` of its closing turn often reached the checkpoint, and
+its panel ended in a red "Not delivered" row for an event it could never read. A restart keeps the
+checkpoint, as before, and a new order sets a new one.
+
 **A file added or deleted whole is one panel in the diff view.** Side by side, such a file used to
 show its lines beside an empty, hatched panel. Now its lines take the whole width, numbered, green
 for an added file and red for a deleted one. Unified is as before.

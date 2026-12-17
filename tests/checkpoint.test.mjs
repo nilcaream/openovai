@@ -9,7 +9,7 @@ import { after, before, describe, it } from "node:test";
 
 import fs from "node:fs";
 import { serverEvent } from "../lib/chat/frames.mjs";
-import { BODY_CHECKPOINT, BODY_CHECKPOINT_LEADER } from "../lib/chat/lifecycle.mjs";
+import { BODY_CHECKPOINT, BODY_CHECKPOINT_LEADER, close } from "../lib/chat/lifecycle.mjs";
 import { sink } from "../lib/chat/log.mjs";
 import { serve, startSeat, toolsFor } from "../lib/chat/server.mjs";
 import { endEvery } from "../lib/chat/session.mjs";
@@ -134,6 +134,56 @@ describe("a checkpoint", () => {
     assert.ok((await toldUntil(worker.log, toWorker)).includes(toWorker), heardIn(worker.log).join("\n"));
     assert.ok((await toldUntil(leader.log, toLeader)).includes(toLeader), heardIn(leader.log).join("\n"));
     assert.equal(said.filter((row) => /^checkpoint\s+Paul\s+-\s+3 calls$/.test(row.trim())).length, 1, said.join("\n"));
+  });
+});
+
+// A Worker that said it is done, or that is being closed, is on its last turns: its report went out
+// already, and a checkpoint reached by the write_desk of its closing turn would only queue an event
+// behind a session that ends, a red "Not delivered" row on its panel. So the count stops there.
+describe("a checkpoint on a Worker that is finishing", () => {
+  let leader = null;
+  let worker = null;
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 300));
+  const reachedRows = (from) => said.slice(from).filter((row) => /^checkpoint\s+Paul\s/.test(row.trim()));
+
+  // The order's turn makes one call; the next turn makes two, which would reach a checkpoint of 2.
+  async function ordered(logName) {
+    await endEvery(500);
+    leader = await seatUp(LEADER, {}, `${logName}-leader`);
+    worker = await seatUp(WORKER, { OPENOVAI_STAND_IN_CALLS: JSON.stringify([[call("ls")], [call("pwd"), call("date")], []]) }, `${logName}-worker`);
+    assert.equal((await tool(leader.secret, "message", { to: WORKER, text: "the order", checkpoint: 2 })).refused, false);
+    await waitFor(() => (heardIn(worker.log).length >= 1 ? true : null));
+    await settled();
+  }
+
+  it("stops counting once the Worker calls done", async () => {
+    await ordered("done");
+    const from = said.length;
+    assert.equal((await tool(worker.secret, "done", { note: "all of it" })).refused, false);
+    assert.equal((await tool(leader.secret, "message", { to: WORKER, text: "one more thing" })).refused, false);
+    await waitFor(() => (heardIn(worker.log).length >= 2 ? true : null));
+    await settled();
+    assert.deepEqual(reachedRows(from), [], said.slice(from).join("\n"));
+  });
+
+  it("stops counting once the Worker is being closed", async () => {
+    await ordered("closing");
+    const from = said.length;
+    await close(chat, WORKER, "idle");
+    // A server event takes no calls in the stand-in, so the calls come in a message's turn after it.
+    assert.equal((await tool(leader.secret, "message", { to: WORKER, text: "one more thing" })).refused, false);
+    await waitFor(() => (said.slice(from).filter((row) => /^called\s+Paul\s/.test(row.trim())).length >= 2 ? true : null));
+    await settled();
+    assert.equal(said.slice(from).filter((row) => /^called\s+Paul\s/.test(row.trim())).length, 2, `no calls after the closing:\n${said.slice(from).join("\n")}`);
+    assert.deepEqual(reachedRows(from), [], said.slice(from).join("\n"));
+  });
+
+  it("still counts on a Worker that is neither", async () => {
+    await ordered("counting");
+    const from = said.length;
+    assert.equal((await tool(leader.secret, "message", { to: WORKER, text: "one more thing" })).refused, false);
+    await waitFor(() => (reachedRows(from).length >= 1 ? true : null));
+    assert.equal(reachedRows(from).length, 1, said.slice(from).join("\n"));
   });
 });
 
