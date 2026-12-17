@@ -17,6 +17,7 @@ What is in the instance directory, and what each part is for.
 ## The tool
 - `bin/ovai`: the one command.
 - `lib/`: everything else a release ships, with its version in `lib/VERSION`. An update replaces it whole, including this guide.
+- Sessions' file tools are denied writes to `bin/` and `lib/` (see permissions.md); a checkout of ovai under `projects/` stays writable.
 - `openovai.json`: the instance's description of itself: user, Leader, models, port, sign-in mode, and the optional settings in `setup-and-update.md`, which the Leader changes when asked. It holds no paths.
 - `instructions.json`: the settings document every session is started with, written at every start.
 - `runtime.json`: the running server's address, pid and start time. `runtime.log`: what the server said, every run appended.
@@ -26,7 +27,7 @@ What is in the instance directory, and what each part is for.
 - `introduced`: the version whose introduction the page last showed.
 - `admin.json`: what admin mode left when it closed.
 - `peers.json` and `peers/`: the paired peers, this instance's peer key and certificate, and what waits for each peer (see peers.md). Made the first time they are needed; sessions' file tools are denied them.
-- `.claude/settings.json`: Claude Code's project settings for every session: permission rules, the hooks ovai wires, attribution off.
+- `.claude/settings.json`: Claude Code's project settings for every session: permission rules, the hooks ovai wires, attribution off. Beside it, `.claude/seat-rules.json` holds the rules for one Worker alone, and `.claude/allowed.md` records who asked for each rule granted from the page, and why (see permissions.md).
 - `.local/`: the instance's own Claude Code home: account, transcripts, memory, user-level settings, MCP servers and plugins added in admin mode.
 
 The instance directory and `.local/` are readable by their owner only. So are `runtime.json`, `runtime.log`, `claude-variables`, `page-session` and `page-link`.

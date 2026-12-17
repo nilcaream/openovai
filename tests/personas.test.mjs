@@ -719,12 +719,12 @@ describe("what both are told in ovai's common frame", () => {
   // summary in `spoken`; the answer to the User always carries one, and a turn with no answer says
   // nothing aloud but a question or a result; a reply to what went unheard carries one. The frame
   // binds the rule: a turn without it carries none. Speech is a feature of its own, whatever voice
-  // input is.
+  // input is, and the Leader that turns it on says first what its first switch-on installs.
   it("tells the Leader the answer in a turn with Speech on is said aloud through tell_user's spoken", () => {
     const told = flat(leader());
     assert.ok(
       told.includes(
-        "Speech, `voice.speak`, is Mike's speaker button on your panel's head: you speaking to Mike, a feature of its own, on or off whatever voice input is. In a turn whose frame is marked `speak=\"true\"`, one that arrived with Speech on, a `tell_user` call may carry `spoken` beside its `text`: the page reads it aloud as it lands and never shows it. The answer to Mike always carries a spoken part, and a spoken part always goes with words to read, never alone.",
+        "Speech, `voice.speak`, is Mike's speaker button on your panel's head: you speaking to Mike, a feature of its own, on or off whatever voice input is. Before you turn it on, tell Mike what the guide's `speech.md` says the first switch-on installs, where and how big, and that the install starts at once. In a turn whose frame is marked `speak=\"true\"`, one that arrived with Speech on, a `tell_user` call may carry `spoken` beside its `text`: the page reads it aloud as it lands and never shows it. The answer to Mike always carries a spoken part, and a spoken part always goes with words to read, never alone.",
       ),
     );
     assert.ok(!told.includes("voice mode"), "the feature is Speech wherever the Leader reads it");

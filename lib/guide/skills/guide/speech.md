@@ -79,17 +79,18 @@ The speech is made on this machine; nothing goes to a cloud service.
 - A summary is said sentence by sentence, and the pill says "Speaking..." meanwhile. Esc skips the
   summary being said; a second Esc within two seconds, or a click on the pill, stops every summary
   waiting.
-- A browser lets a page make a sound only once the person has clicked it or pressed a key in it.
-  A page that opened or reloaded by itself, as it does after an update, holds its sound back
-  until then: the person's first click or key anywhere on the page lets it. A summary that comes
-  meanwhile waits, and the pill says "Click to hear", never "Speaking..."; the summary is said at
-  that first click or key, from its start, on a fresh audio output, and those that came after it
-  follow in the order they came. The page coming into view or focus tries the same, so where the
-  browser allows it they play with no click.
+- A browser lets a page make a sound only once the person has clicked it or pressed a key in it. A
+  page that opened or reloaded by itself, as it does after an update, holds its sound back until
+  then, and so does a page left while the screen was switched to another login: the person's first
+  click or key anywhere on the page lets it. A summary that comes meanwhile waits, and the pill says
+  "Click to hear", never "Speaking..."; the summary is said at that first click or key, from its
+  start, on a fresh audio output, and those that came after it follow in the order they came. The
+  page coming into view or focus tries the same, so where the browser allows it they play with no
+  click.
 - A summary said after a quiet spell is played through a fresh audio output, so a sound output
   that went dead while the machine slept or the screen switched to another login is not reused.
-  If the pill says "Speaking..." and nothing is heard, reload the page, click once and replay the
-  row; if it is still silent and other tabs are silent too, restart the browser.
+  If the pill says "Speaking..." and nothing is heard even so, reload the page, click once and
+  replay the row; if it is still silent and other tabs are silent too, restart the browser.
 - Starting a dictation stops what is being said, so the speaker never reaches the microphone.
 - The Leader never talks over the person: while they dictate, a pause included, and while the
   words are turned into text, a summary that arrives is not played. Its speaker glyph stays lit ("Not
