@@ -5,12 +5,13 @@
 // tests/mutations-lifecycle-quota.json names the check it was written to redden.
 
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 
 import { SERVER } from "../lib/chat/conversation.mjs";
 import { messageFrame, peerFrame, serverEvent, userFrame } from "../lib/chat/frames.mjs";
-import { BODY_CLOSING, IDLE_GRACE, deliver, heldLine, parkRoom, tick, wakeOf } from "../lib/chat/lifecycle.mjs";
+import { BODY_CLOSING, IDLE_GRACE, deliver, heldLine, parkRoom, stopping, tick, wakeOf } from "../lib/chat/lifecycle.mjs";
 import { subscribe } from "../lib/chat/events.mjs";
 import * as quota from "../lib/chat/quota.mjs";
 import { INTERRUPT_PATIENCE, end, endEvery, running, tell } from "../lib/chat/session.mjs";
@@ -239,6 +240,67 @@ describe("the quota gate", () => {
     assert.equal((await told(paul.log, 2)).at(-1), "<user>to paul</user>");
     assert.equal((await told(ann.log, 1)).at(-1), "<user>to ann</user>");
     assert.deepEqual(typedRows(), [true, true, true], "a released row is not marked delivered");
+  });
+
+  // A message the gate held for a Worker that the quota then closed is no message lost: at the
+  // reset it waits for that Worker's next start on its desk, and goes in first. Only the desk
+  // filed away, or the server stopping, gives it back to its sender, with today's row and event.
+  describe("a message held for a Worker the quota closed", () => {
+    const ORDER = "the held order";
+    const notDelivered = `Not delivered: ${WORKER} stopped before reading ${LEADER}'s message`;
+    const returned = `<server-event type="undelivered" to="${WORKER}">${ORDER}</server-event>`;
+    const rowsOn = (seat, from) => panel(instance, seat).slice(from).filter((row) => row.from === SERVER && row.failed === true).map((row) => row.text);
+
+    // Held while the Worker still runs, then the Worker gone before the window resets, and the reset.
+    async function heldThenReset() {
+      const resets = RESETS();
+      await fresh(readings(reading(0.96, { resets })));
+      await tell(WORKER, userFrame("one")).answered;
+      const sent = await tool(martin.secret, "message", { to: WORKER, text: ORDER });
+      assert.match(sent.text, /has it/, JSON.stringify(sent));
+      await end(WORKER, 500);
+      const from = { said: said.length, leader: panel(instance, LEADER).length, worker: panel(instance, WORKER).length };
+      now = resets + 1;
+      tick(chat);
+      await settle(500);
+      return from;
+    }
+
+    it("waits for the Worker's next start on its desk, and goes in ahead of what that start brings", async () => {
+      const from = await heldThenReset();
+      assert.deepEqual(rowsOn(LEADER, from.leader), [], "the sender was told it was not delivered");
+      assert.deepEqual(rowsOn(WORKER, from.worker), [], "the Worker's panel says it was not delivered");
+      assert.ok(!heardIn(martin.log).includes(returned), heardIn(martin.log).join("\n"));
+      const again = await seatUp(WORKER);
+      assert.equal((await tool(martin.secret, "message", { to: WORKER, text: "the new order" })).text, `sent to ${WORKER}`);
+      const heard = await told(again.log, 2);
+      assert.deepEqual(heard.slice(0, 2), [`<message from="${LEADER}">${ORDER}</message>`, `<message from="${LEADER}">the new order</message>`]);
+    });
+
+    it("goes back to its sender, with the row and the event, once the Worker's desk is filed away", async () => {
+      const from = await heldThenReset();
+      try {
+        assert.equal((await tool(martin.secret, "retire", { name: WORKER })).refused, false);
+        assert.ok(await waitFor(() => (rowsOn(LEADER, from.leader).includes(notDelivered) ? true : null)), rowsOn(LEADER, from.leader).join("\n"));
+        assert.ok(await waitFor(() => (heardIn(martin.log).includes(returned) ? true : null)), heardIn(martin.log).join("\n"));
+        await settle(300);
+        assert.ok(!fs.existsSync(path.join(instance, "desks", WORKER)), "a row opened the filed desk's directory again");
+      } finally {
+        hire(instance, WORKER);
+      }
+    });
+
+    it("goes back to its sender, with the row and the event, when the server stops", async () => {
+      const from = await heldThenReset();
+      try {
+        stopping(chat);
+        assert.ok(await waitFor(() => (rowsOn(LEADER, from.leader).includes(notDelivered) ? true : null)), rowsOn(LEADER, from.leader).join("\n"));
+        assert.ok(await waitFor(() => (heardIn(martin.log).includes(returned) ? true : null)), heardIn(martin.log).join("\n"));
+        assert.deepEqual(rowsOn(WORKER, from.worker), [notDelivered]);
+      } finally {
+        chat.stopping = false;
+      }
+    });
   });
 
   it("the interrupt patience bounds the wait: a run that ignores the interrupt still gets the critical frame", async () => {

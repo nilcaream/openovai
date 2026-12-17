@@ -82,6 +82,12 @@ limit or idleness. Before, the `write_desk` of its closing turn often reached th
 its panel ended in a red "Not delivered" row for an event it could never read. A restart keeps the
 checkpoint, as before, and a new order sets a new one.
 
+**A message held for a Worker the usage limit closed waits for that Worker.** A message held
+over a spent window used to come back to its sender at the reset, with a red "Not delivered"
+row, when the Worker had been closed meanwhile. Now it waits for the Worker's next start on its
+desk and goes in first, ahead of whatever that start brings. It goes back to its sender, with the
+row and the event as before, only if the desk is filed away or the server stops first.
+
 **A file added or deleted whole is one panel in the diff view.** Side by side, such a file used to
 show its lines beside an empty, hatched panel. Now its lines take the whole width, numbered, green
 for an added file and red for a deleted one. Unified is as before.
