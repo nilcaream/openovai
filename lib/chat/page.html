@@ -301,6 +301,7 @@
   .divider.doing span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
   /* while the page has no stream the pill says so, red */
   .divider.doing.off { color: var(--bad); }
+  .divider.doing.stopping { color: var(--warn); }
   /* markdown inside a reply is drawn by /md.css, shared with the file view */
   .bubble a { color: var(--accent); }
   .bubble .open-failed { margin-left: 6px; font-size: .85em; color: var(--fg-dim); }
@@ -415,7 +416,7 @@
 
   import { answerOf, dialogOf } from "./dialog.mjs";
   import { stampOf } from "./clock.mjs";
-  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, dictateLine, voiceControls, speakerButton, speechSwitch, listening, heardOf, replayAction, replayTitle, unlockAction, speechLine, pillPress, dictationSwitch, voiceOf, voicesOf, stepVoice, escapeAction, foldsInto, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, unlooked, versionTitle, windowStart, withPaths, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
+  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, dictateLine, voiceControls, speakerButton, speechSwitch, listening, heardOf, replayAction, replayTitle, unlockAction, speechLine, pillPress, dictationSwitch, voiceOf, voicesOf, stepVoice, escapeAction, foldsInto, pillTone, streamLost, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, unlooked, versionTitle, windowStart, withPaths, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
   import { html as markdownOf, row as rowOf, talks, unseen } from "./render.mjs";
   import { refTo, references } from "./refs.mjs";
 
@@ -3006,7 +3007,9 @@
           panel.tip.textContent = pillTitle(state, panel.name);
           panel.tip.hidden = panel.tip.textContent === "";
         }
-        panel.doing.classList.toggle("off", state.connection !== CONNECTED);
+        const tone = pillTone(state, Date.now());
+        panel.doing.classList.toggle("off", tone === "off");
+        panel.doing.classList.toggle("stopping", tone === "stopping");
       }
       // A panel that follows is pinned to its newest in the same task the rows landed in, before
       // the next paint: left to the timer's next tick, the rows show for a few frames with the
@@ -3058,7 +3061,7 @@
   // One stream from the server: what to draw first, then everything as it happens. The page
   // connects again itself when the stream drops, with the counts it has, so nothing arrives
   // twice and nothing is missed. The browser carries the session cookie on it, as on every call.
-  const EVENTS = ["snapshot", "rows", "row", "asking", "seat", "quota", "auto", "status", "wake", "release", "voice", "speech", "going", "stopping"];
+  const EVENTS = ["snapshot", "rows", "row", "asking", "seat", "quota", "auto", "status", "wake", "release", "voice", "speech", "going", "stopping", "stopped"];
   let stream = null;
 
   // The stream opened again on a server of another version — an update, then a start — and this
@@ -3124,15 +3127,13 @@
     });
   }
 
-  // A stream that dropped: the server is gone, or stopping, or the line was cut — the page has no
-  // stream either way, and says so. It asks the server about it once a second: a 401 is a page no
-  // longer signed in (reload, in call), a 503 the instance still stopping, no answer at all
-  // the server gone; anything else, the stream is opened again.
+  // A stream that dropped: the end of a stop the server said it was making, or the server gone or
+  // the line cut with no word of one (streamLost) — the page has no stream either way, and says
+  // which. It asks the server about it once a second: a 401 is a page no longer signed in
+  // (reload, in call), a 503 the instance still stopping, no answer at all the server gone;
+  // anything else, the stream is opened again.
   function lost() {
-    if (state.connection !== DISCONNECTED) {
-      state.connection = DISCONNECTED;
-      draw();
-    }
+    if (streamLost(state, Date.now())) draw();
   }
 
   function probe() {

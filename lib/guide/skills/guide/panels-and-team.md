@@ -6,7 +6,9 @@ The Leader's panel shows its words as they come, as Claude Code's own terminal d
 
 A panel draws its newest fifty rows, and fifty more each time the rows are scrolled up, so a long log opens at once. Older rows are all kept: scroll up to reach them.
 
-A file a row names is a link that opens it: a path in backticks, a link's target, and a bare path in plain words with a slash in it, such as projects/site/index.html; an absolute path is linked when it is inside the instance directory. A path is linked only when the file is there and the file view may show it, so words like and/or never link. Nothing in a code block is linked, nor a path outside the instance, nor anything in the person's own rows.
+A file a row names is a link that opens it: a path in backticks, a link's target, and a bare path in plain words with a slash in it, such as projects/site/index.html; an absolute path is linked when it is inside the instance directory. A path is linked only when the file is there and the file view may show it, so words like and/or never link. Nothing in a code block is linked, nor a path outside the instance, nor anything in the person's own rows. A file the page does not show itself, such as a picture or a web page, opens in the desktop's own program for it. That program starts without this instance's variables, so leaving it open never holds back `ovai update`.
+
+The same call made several times in a row is one line with a count, such as "Writing the desk ×3". A call that failed is red, with the reason on hover, and it never shares a line with one that worked: a failed desk write and the retry that worked are two lines.
 
 ## The Leader
 - The session the person talks to. It hires, delegates, relays, and settles what the instance may do. It does no project work itself: a check, a clone, a build or a test is a hire.
@@ -42,7 +44,15 @@ A file a row names is a link that opens it: a path in backticks, a link's target
 ## Restart, update and reload from the page
 - The restart button, a power icon last in the settings sheet's Server group (the gear on the Leader's head), does what `ovai restart` does. It asks first, because the room parks as at `ovai stop`: every Worker is closed, the Leader writes its desk, and nothing starts the Workers again. While a newer release is out, the version on the Leader's head is red, and a click on it does `ovai stop`, `ovai update` and `ovai start`, after the same question, which also names the version that is out and its release date. The start runs even when the update failed. The page reloads itself on the new version. While the room is parking, a press on either does nothing: press again once the park is over.
 - Neither button is there on an instance installed with port 0. Such an instance comes back on another port, where the open page cannot follow. Use `ovai restart` there, then the link it prints.
-- While the server is away, the Leader's bottom line says "Restarting..." or "Updating...". If no server answers after the time the commands themselves wait before giving up (65 seconds with the default park settings), the line names `<instance>/runtime.log`, where the commands' output is appended, and says that `ovai start` starts the server.
+- While the server is away, the Leader's bottom line says "Restarting..." or "Updating...", in amber. If no server answers after the time the commands themselves wait before giving up (65 seconds with the default park settings), the line names `<instance>/runtime.log`, where the commands' output is appended, and says that `ovai start` starts the server, in red.
+
+## When the server stops
+- `ovai stop` (and the stop inside `ovai restart` and an update) is a shutdown in steps. The page shows each step on the Leader's bottom line.
+- While the sessions write their desks, the line says so in amber: "Shutting down: 3 sessions writing their desks (up to 20 s)", then "2 of 3 sessions still writing their desks" as they close. The seconds are `park.timeout`. Each panel's dot keeps showing what its session does: amber while it writes its desk, then grey once it has closed. Nothing can be typed from this point.
+- Once every session has stopped, the line says "Shut down at 12:41: every session wrote its desk". A session that did not finish its desk within `park.timeout` is ended and named: "Shut down at 12:41: Paul ended at the deadline (desk 12:31)", with the time of the desk it had.
+- Once the server is gone, the line adds "· ovai start starts it". The page keeps asking for the server, and comes back on its own once it is started again.
+- A red "Disconnected" means the page lost the server with no word of a stop: a crash, a kill, or the network. That is the one case to look into.
+- A page opened during a stop says only "Shutting down".
 - The reload button, a circular arrow above the restart button, asks every running session to read its skills and then its plugins again, as `/reload-skills` and `/reload-plugins` would at a terminal, with no restart. Use it after installing a plugin or adding a skill in admin mode. Each panel gets one row, and a press while a reload is under way does nothing. "Skills and plugins reloaded" means both were applied. When reloading the plugins would change the tools that the conversation's cache rests on, they are held instead: the row says so, and the plugins load at that session's next start. Plugin errors are counted in the row and listed by `/plugin` in admin mode. Settings, MCP servers and `customization/` are still read only at a session's start.
 
 ## Workers

@@ -400,6 +400,21 @@ describe("park", () => {
     assert.equal(leaderAnswered.interrupted, undefined);
   });
 
+  // What a server stop tells the page at its end: whom the park ended at the deadline, and the
+  // desk each had then.
+  it("answers whom it ended at the deadline, with the desk each had, besides its words", async () => {
+    ({ martin, paul } = await pair());
+    await end(WORKER, 500);
+    await seatUp(OTHER);
+    const parked = parkRoom(chat, { deadline: 5 });
+    await settle(400);
+    now += 5000;
+    const result = await parked;
+    assert.equal(result.text, `parked: ${OTHER} ended at the deadline (no desk written)`);
+    assert.deepEqual(result.ended, [{ seat: OTHER, desk: "no desk written" }]);
+    assert.deepEqual((await parkRoom(chat, { deadline: 5 })).ended, [], "nobody running is nobody ended");
+  });
+
   it("with no deadline has the instance's ceiling, says who it ended there, and the flag clears on every exit", async () => {
     ({ martin, paul } = await pair());
     await end(WORKER, 500);
@@ -705,6 +720,36 @@ describe("a signal to the chat", () => {
 
   // The Leader alone, slower than the patience a session is ended with: the park waits for it as
   // for any other session, so it writes its desk and stops itself rather than being taken down.
+  // A page open on the server through its stop reads it as it goes: the sessions running and the
+  // seconds they have to write their desks when it begins, then that it has stopped and whom it
+  // ended at the deadline, before the stream drops.
+  it("SIGTERM tells the page who is writing a desk and for how long, then that it stopped and whom it ended", async () => {
+    const { page: page_ } = await roomUp(callsThen("stop_session", '="park"'), [WORKER]);
+    const stream = await fetch(`${address}/events`, { headers: page_ });
+    assert.equal(stream.status, 200);
+    const reading = (async () => {
+      const decoder = new TextDecoder();
+      let text = "";
+      try {
+        for await (const chunk of stream.body) text += decoder.decode(chunk, { stream: true });
+      } catch {}
+      return text;
+    })();
+    const closed = new Promise((resolve) => child.once("close", resolve));
+    child.kill("SIGTERM");
+    assert.equal(await closed, 0, child.output);
+    const text = await reading;
+    const events = (name) =>
+      text
+        .split("\n\n")
+        .filter((block) => new RegExp(`^event: ${name}$`, "m").test(block))
+        .map((block) => JSON.parse(block.slice(block.indexOf("data: ") + "data: ".length)));
+    const [stopping] = events("stopping");
+    assert.deepEqual({ ...stopping, seats: [...stopping.seats].sort() }, { seats: [LEADER, WORKER].sort(), timeout: 3 }, text);
+    assert.deepEqual(events("stopped"), [{ ended: [] }], text);
+    assert.ok(text.search(/^event: stopping$/m) < text.search(/^event: stopped$/m), text);
+  });
+
   it("SIGTERM waits for the Leader to write its desk and stop, when it is the only one running", async () => {
     await roomUp({ OPENOVAI_STAND_IN_SLOW: "2500", ...callsThen("stop_session", '="park"') }, []);
     const closed = new Promise((resolve) => child.once("close", resolve));

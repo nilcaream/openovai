@@ -478,7 +478,7 @@ describe("the rules", () => {
   it("hold the Leader's pill to exactly one line, cut with an ellipsis, and add nothing else to the pill", () => {
     const declared = (selector) => rules.find((rule) => rule.selector === selector)?.declarations;
     assert.deepEqual(declared(".divider.doing span"), { "max-width": "100%", "white-space": "nowrap", overflow: "hidden", "text-overflow": "ellipsis", "vertical-align": "top" });
-    assert.deepEqual(rules.filter((rule) => /\.doing\b/.test(rule.selector)).map((rule) => rule.selector), [".pills .doing", ".divider.doing span", ".divider.doing.off"]);
+    assert.deepEqual(rules.filter((rule) => /\.doing\b/.test(rule.selector)).map((rule) => rule.selector), [".pills .doing", ".divider.doing span", ".divider.doing.off", ".divider.doing.stopping"]);
     assert.deepEqual(declared(".pills .doing"), { "grid-column": "2", margin: "0", "min-width": "0" });
     assert.equal(declared(".pills").position, "relative", "the pill row is in the panel's column, not over the rows");
     assert.equal(declared(".pills")["grid-template-columns"], "1fr minmax(0, auto) 1fr", "the pill centred, the jump pill's column as wide as the empty one across from it");
@@ -1017,7 +1017,7 @@ describe("the script", () => {
   it("draws what the Leader is at as the same pill a stamp row is drawn with, made with the panel, in the pill row under the rows, changed in place", () => {
     const draw = script.slice(script.indexOf("function drawPanel(panel)"), script.indexOf("// ------------------------------------------------------------------------------- the page"));
     assert.match(script, /let doing = null;\s*let tip = null;\s*let pills = null;\s*let voicePill = null;\s*let voiceBar = null;\s*if \(leads\) \{\s*doing = pill\(LINE_WAITING\);\s*doing\.classList\.add\("doing"\);[^]*?pills = document\.createElement\("div"\);\s*pills\.className = "pills";\s*pills\.append\(side, doing, jump, tip\);\s*\}/, "the Leader's panel has its pill from the start, the same pill a stamp row is drawn with, and a Worker's none");
-    assert.match(draw, /if \(panel\.doing !== null\) \{\s*panel\.doing\.firstElementChild\.textContent = pillLine\(state, panel\.name\);\s*if \(!panel\.tip\.hidden\) \{\s*panel\.tip\.textContent = pillTitle\(state, panel\.name\);\s*panel\.tip\.hidden = panel\.tip\.textContent === "";\s*\}\s*panel\.doing\.classList\.toggle\("off", state\.connection !== CONNECTED\);\s*\}\n/, "a hover that shows is said again at every draw, and goes with nothing left to say");
+    assert.match(draw, /if \(panel\.doing !== null\) \{\s*panel\.doing\.firstElementChild\.textContent = pillLine\(state, panel\.name\);\s*if \(!panel\.tip\.hidden\) \{\s*panel\.tip\.textContent = pillTitle\(state, panel\.name\);\s*panel\.tip\.hidden = panel\.tip\.textContent === "";\s*\}\s*const tone = pillTone\(state, Date\.now\(\)\);\s*panel\.doing\.classList\.toggle\("off", tone === "off"\);\s*panel\.doing\.classList\.toggle\("stopping", tone === "stopping"\);\s*\}\n/, "a hover that shows is said again at every draw, and goes with nothing left to say");
     assert.doesNotMatch(draw, /panel\.doing\.remove\(\)|panel\.doing = /, "the pill is never taken out nor made again");
     assert.doesNotMatch(draw.slice(draw.indexOf("if (panel.doing !== null) {"), draw.indexOf("if (landed && panel.view.follow")), /landed =/, "its words changing is not a row landing: it moves no row");
     assert.match(script, /jump, unread, tail, doing, tip, standing, stood: null, box,/, "the panel keeps the pill it was made with");
@@ -1654,7 +1654,7 @@ describe("the script", () => {
     assert.match(script, /headLine\.append\(facts\.version, facts\.quota\);[\s\S]{0,1600}headLine\.append\(tools\);/);
     assert.match(script, /headLine\.append\(nameLine, info\);[\s\S]{0,400}else headLine\.append\(word\);/, "only a Worker's head has the state word");
     assert.doesNotMatch(script, /facts\.conn/);
-    assert.match(script, /panel\.doing\.firstElementChild\.textContent = pillLine\(state, panel\.name\);[\s\S]{0,200}?panel\.doing\.classList\.toggle\("off", state\.connection !== CONNECTED\);/);
+    assert.match(script, /panel\.doing\.firstElementChild\.textContent = pillLine\(state, panel\.name\);[\s\S]{0,260}?panel\.doing\.classList\.toggle\("off", tone === "off"\);/);
     assert.match(script, /panel\.facts\.quota\.textContent = quotaLine\(state\.quota, lite\.matches\);\s*panel\.facts\.quota\.classList\.toggle\("old", state\.quota !== null && state\.quota\.old === true\);\s*panel\.facts\.quota\.title = quotaTitle\(state\.quota, new Date\(\)\);/);
     assert.match(script, /document\.title = title\(state\);/);
   });
@@ -1731,18 +1731,26 @@ describe("the script", () => {
   });
 
   // Without a stream the page says so and asks the server about it once a second: a 503 is the
-  // instance still stopping (call() marks that, as disconnected), no answer is the server gone,
-  // anything else opens the stream again; a 401 reloads, in call(). The stream's own error and
-  // the server's word that it is stopping both say disconnected; only an open stream says
+  // instance still stopping (call() marks that), no answer is the server gone, anything else opens
+  // the stream again; a 401 reloads, in call(). What a dropped stream means is streamLost's
+  // (panels.mjs): the end of a stop the server said it was making, or a server lost. The server's
+  // word that it is stopping, then that it stopped, come as events; only an open stream says
   // connected.
-  it("says disconnected when the stream drops or the server is stopping, keeps asking, and connects again", () => {
+  it("says what a dropped stream means, keeps asking, and connects again", () => {
     assert.match(script, /stream\.addEventListener\("error", \(\) => \{\s*stream\.close\(\);\s*lost\(\);\s*setTimeout\(probe, 1000\);/);
-    assert.match(script, /function lost\(\) \{\s*if \(state\.connection !== DISCONNECTED\) \{\s*state\.connection = DISCONNECTED;\s*draw\(\);/);
+    assert.match(script, /function lost\(\) \{\s*if \(streamLost\(state, Date\.now\(\)\)\) draw\(\);\s*\}/);
     assert.match(script, /call\("\/sessions"\)\.then\(\s*\(answered\) => \(answered\.status === 503 \? setTimeout\(probe, 1000\) : connect\(\)\),\s*\(\) => \{\s*lost\(\);\s*setTimeout\(probe, 1000\);/);
     assert.match(script, /if \(answered\.status === 503\) \{\s*applyEvent\(state, \{ name: "stopping", data: \{\} \}\);\s*draw\(\);/);
     assert.match(script, /stream\.addEventListener\("open", \(\) => \{\s*state\.connection = CONNECTED;\s*draw\(\);/);
-    assert.match(script, /const EVENTS = \["snapshot", "rows", "row", "asking", "seat", "quota", "auto", "status", "wake", "release", "voice", "speech", "going", "stopping"\];/);
-    assert.ok(!script.includes("STOPPING"), "the page still carries a stopping word");
+    assert.match(script, /const EVENTS = \["snapshot", "rows", "row", "asking", "seat", "quota", "auto", "status", "wake", "release", "voice", "speech", "going", "stopping", "stopped"\];/);
+  });
+
+  // The Leader's bottom line is red only for a fault, amber while a stop, a restart or an update
+  // is on its way (pillTone, panels.mjs).
+  it("draws the Leader's bottom line red, amber or plain as pillTone says", () => {
+    assert.match(script, /const tone = pillTone\(state, Date\.now\(\)\);\s*panel\.doing\.classList\.toggle\("off", tone === "off"\);\s*panel\.doing\.classList\.toggle\("stopping", tone === "stopping"\);/);
+    assert.match(source, /\.divider\.doing\.off \{ color: var\(--bad\); \}/);
+    assert.match(source, /\.divider\.doing\.stopping \{ color: var\(--warn\); \}/);
   });
 
   // The page is never run here, so the proof is in two halves: the renderer turns a reply into

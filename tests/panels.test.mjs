@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { VOICES } from "../lib/chat/speech.mjs";
 
-import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, dictateLine, DICTATE, DICTATE_OFF_TITLE, voiceControls, voiceKey, voiceLine, speakerButton, speechLine, pillPress, dictationSwitch, DICTATION_SIZE, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, foldsInto, SPEECH_SIZE, speechSwitch, listening, heardOf, replayAction, replayTitle, unlockAction, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withPaths, unlooked, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
+import { AMBER, CARD, CONNECTED, STOPPED, STOPPING, pillTone, streamLost, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, dictateLine, DICTATE, DICTATE_OFF_TITLE, voiceControls, voiceKey, voiceLine, speakerButton, speechLine, pillPress, dictationSwitch, DICTATION_SIZE, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, foldsInto, SPEECH_SIZE, speechSwitch, listening, heardOf, replayAction, replayTitle, unlockAction, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withPaths, unlooked, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
 import { localAt, refTo, references } from "../lib/chat/refs.mjs";
 
 const LEADER = "Leader";
@@ -523,8 +523,6 @@ describe("the Leader's panel", () => {
     applyEvent(state, seat(LEADER, { running: true, busy: true, doing: LINE_WORKING }), 1);
     state.connection = DISCONNECTED;
     assert.equal(pillLine(state, LEADER), LINE_DISCONNECTED);
-    applyEvent(state, { name: "stopping", data: {} }, 2);
-    assert.equal(pillLine(state, LEADER), LINE_DISCONNECTED, "a server that says it is stopping is as good as gone");
   });
 
   // A restart or an update the page asked for: the server going is what was asked, and the line
@@ -836,21 +834,21 @@ describe("marks and controls", () => {
     assert.equal(stopEnabled(state, "Paul"), false, "a gone process has no turn to stop");
   });
 
-  // A server that said it is stopping is as good as gone: the page has no server to type into,
-  // and says so the one way it says that — red dots, no state word, "Disconnected" on the Leader's pill.
-  it("a server that is stopping is disconnected: nothing is typed, every dot is red, no head has a word", () => {
+  // A server that said it is stopping is shutting down, not gone: nothing is typed into it, but
+  // every session shows what it does while it writes its desk, and red is kept for a page that lost
+  // its server with no word of a stop.
+  it("a server that is stopping takes nothing typed, and its sessions keep their dots and words while they write their desks", () => {
     const state = fresh();
     applyEvent(state, snapshot([about(LEADER), about("Paul", { busy: true })]), 0);
     assert.equal(state.connection, CONNECTED);
-    applyEvent(state, { name: "stopping", data: {} }, 0);
-    assert.equal(state.connection, DISCONNECTED);
+    applyEvent(state, { name: "stopping", data: { seats: [LEADER, "Paul"], timeout: 20 } }, 0);
+    assert.equal(state.connection, STOPPING);
     assert.equal(composersEnabled(state, LEADER), false);
     assert.equal(composersEnabled(state, "Paul"), false);
     assert.equal(stopEnabled(state, "Paul"), false);
-    assert.equal(dot(state, LEADER), RED);
-    assert.equal(dot(state, "Paul"), RED);
-    assert.equal(head(state, LEADER).state, "");
-    assert.equal(head(state, "Paul").state, "");
+    assert.equal(dot(state, LEADER), GREEN);
+    assert.equal(dot(state, "Paul"), AMBER);
+    assert.equal(head(state, "Paul").state, "working");
   });
 
   // Without a stream the page cannot know what any session is doing: every dot is red, no head
@@ -869,6 +867,113 @@ describe("marks and controls", () => {
     assert.equal(dot(state, LEADER), AMBER);
     assert.equal(head(state, "Paul").state, "listening");
     assert.equal(stopEnabled(state, LEADER), true);
+  });
+});
+
+// A stop from the terminal: the server says it is stopping, every session writes its desk and
+// closes, the server says it has stopped and how, and then its stream drops. The Leader's line
+// says each stage in words, amber while it goes and plain once it is over; red is for a server
+// lost with no word of a stop, and for a restart past its patience.
+describe("a server shutting down", () => {
+  const room = () => {
+    const state = fresh();
+    applyEvent(state, snapshot([about(LEADER), about("Paul", { busy: true }), about("Ann")]), 0);
+    return state;
+  };
+  const at = (hours, minutes) => new Date(2026, 11, 18, hours, minutes).getTime();
+
+  it("says how many sessions are writing their desks, and counts them down as they close", () => {
+    const state = room();
+    applyEvent(state, { name: "stopping", data: { seats: [LEADER, "Paul", "Ann"], timeout: 20 } }, at(12, 40));
+    assert.equal(pillLine(state, LEADER), "Shutting down: 3 sessions writing their desks (up to 20 s)");
+    assert.equal(pillTone(state, at(12, 40)), "stopping");
+    applyEvent(state, seat("Ann", { running: false }), at(12, 40));
+    assert.equal(pillLine(state, LEADER), "Shutting down: 2 of 3 sessions still writing their desks");
+    assert.equal(dot(state, "Ann"), GREY, "a session that closed in a stop is not a fault");
+    applyEvent(state, seat("Paul", { running: false }), at(12, 40));
+    assert.equal(pillLine(state, LEADER), "Shutting down: 1 of 3 sessions still writing its desk");
+    applyEvent(state, seat(LEADER, { running: false }), at(12, 40));
+    assert.equal(pillLine(state, LEADER), "Shutting down: every desk written, closing the server");
+  });
+
+  it("says when it shut down and that every session wrote its desk, and how to start it once the server is gone", () => {
+    const state = room();
+    applyEvent(state, { name: "stopping", data: { seats: [LEADER, "Paul"], timeout: 20 } }, at(12, 40));
+    applyEvent(state, { name: "stopped", data: { ended: [] } }, at(12, 41));
+    assert.equal(state.connection, STOPPED);
+    assert.equal(pillLine(state, LEADER), "Shut down at 12:41: every session wrote its desk");
+    assert.equal(pillTone(state, at(12, 41)), "");
+    assert.equal(dot(state, LEADER), GREY);
+    assert.equal(dot(state, "Paul"), GREY);
+    assert.equal(head(state, "Paul").state, "");
+    assert.equal(streamLost(state, at(12, 41)), true);
+    assert.equal(state.connection, STOPPED, "a drop after the stop is the server gone, as it said");
+    assert.equal(pillLine(state, LEADER), "Shut down at 12:41: every session wrote its desk · ovai start starts it");
+    assert.equal(streamLost(state, at(12, 42)), false, "nothing more to say");
+  });
+
+  it("names a session ended at the deadline, with the desk it had", () => {
+    const state = room();
+    applyEvent(state, { name: "stopping", data: { seats: [LEADER, "Paul", "Ann"], timeout: 20 } }, at(12, 40));
+    applyEvent(state, { name: "stopped", data: { ended: [{ seat: "Paul", desk: "desk 12:31" }] } }, at(12, 41));
+    assert.equal(pillLine(state, LEADER), "Shut down at 12:41: Paul ended at the deadline (desk 12:31)");
+    applyEvent(state, { name: "stopped", data: { ended: [{ seat: "Paul", desk: "desk 12:31" }, { seat: "Ann", desk: "no desk written" }] } }, at(12, 41));
+    assert.equal(pillLine(state, LEADER), "Shut down at 12:41: Paul (desk 12:31) and Ann (no desk written) ended at the deadline");
+  });
+
+  it("says no more than it knows: a stop with no session, and a stream that dropped before the server said it had stopped", () => {
+    const quiet = fresh();
+    applyEvent(quiet, snapshot([about(LEADER, { running: false })]), 0);
+    applyEvent(quiet, { name: "stopping", data: { seats: [], timeout: 20 } }, at(12, 40));
+    assert.equal(pillLine(quiet, LEADER), "Shutting down: no session running, closing the server");
+    applyEvent(quiet, { name: "stopped", data: { ended: [] } }, at(12, 40));
+    assert.equal(pillLine(quiet, LEADER), "Shut down at 12:40");
+    const cut = room();
+    applyEvent(cut, { name: "stopping", data: { seats: [LEADER], timeout: 20 } }, at(12, 40));
+    assert.equal(streamLost(cut, at(12, 41)), true);
+    assert.equal(cut.connection, STOPPED);
+    assert.equal(pillLine(cut, LEADER), "Shut down at 12:41 · ovai start starts it");
+  });
+
+  it("says Shutting down with no count for a page that learned of the stop from a refused call, and keeps the count it has", () => {
+    const state = room();
+    applyEvent(state, { name: "stopping", data: {} }, at(12, 40));
+    assert.equal(pillLine(state, LEADER), "Shutting down");
+    const counted = room();
+    applyEvent(counted, { name: "stopping", data: { seats: [LEADER], timeout: 20 } }, at(12, 40));
+    applyEvent(counted, { name: "stopping", data: {} }, at(12, 40));
+    assert.equal(pillLine(counted, LEADER), "Shutting down: 1 session writing its desk (up to 20 s)");
+    applyEvent(counted, { name: "stopped", data: { ended: [] } }, at(12, 41));
+    applyEvent(counted, { name: "stopping", data: {} }, at(12, 41));
+    assert.equal(counted.connection, STOPPED, "a refused call after the stop does not take it back");
+  });
+
+  it("keeps red for a stream lost with no stop, and comes back connected with the next snapshot", () => {
+    const state = room();
+    assert.equal(streamLost(state, at(12, 40)), true);
+    assert.equal(state.connection, DISCONNECTED);
+    assert.equal(pillLine(state, LEADER), LINE_DISCONNECTED);
+    assert.equal(pillTone(state, at(12, 40)), "off");
+    assert.equal(dot(state, "Paul"), RED);
+    const stopped = room();
+    applyEvent(stopped, { name: "stopping", data: { seats: [LEADER], timeout: 20 } }, at(12, 40));
+    applyEvent(stopped, { name: "stopped", data: { ended: [] } }, at(12, 41));
+    applyEvent(stopped, snapshot([about(LEADER)]), at(12, 45));
+    stopped.connection = CONNECTED;
+    assert.equal(stopped.stop, null);
+    assert.equal(pillLine(stopped, LEADER), LINE_WAITING);
+  });
+
+  it("keeps a restart's words through the stop, amber, and red only once the restart is past its patience", () => {
+    const state = room();
+    applyEvent(state, { name: "going", data: { what: "restart", patience: 65, log: "/i/runtime.log" } }, 1000);
+    applyEvent(state, { name: "stopping", data: { seats: [LEADER], timeout: 20 } }, 2000);
+    assert.equal(pillLine(state, LEADER, new Date(2000)), "Restarting...");
+    assert.equal(pillTone(state, 2000), "stopping");
+    applyEvent(state, { name: "stopped", data: { ended: [] } }, 3000);
+    streamLost(state, 3000);
+    assert.equal(pillLine(state, LEADER, new Date(4000)), "Restarting...");
+    assert.equal(pillTone(state, 66_000), "off");
   });
 });
 
