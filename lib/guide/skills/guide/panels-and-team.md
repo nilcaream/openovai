@@ -19,10 +19,11 @@ The same call made several times in a row is one line with a count, such as "Wri
 
 ## While you type or dictate
 - The Leader does not talk over you. While you type in the Leader's box or dictate, what the Leader sends you with `tell_user` is not put on its panel and not read aloud. The Leader is told it was not shown, keeps it, and answers once your line is in, with what your new words change. Its turn is never stopped or paused: it goes on working meanwhile.
+- If you stop typing or dictating and send no line, what was kept back shows on the panel as it was sent, in order, once `typing.quiet` has passed with no key, or at `typing.cap`. The Leader is told it is on the panel now, and adds only what has changed since.
 - Only what the Leader sends you is kept back. Its messages to Workers, its progress notes and the permission cards show as before.
 - It follows the same settings as a turn waiting for your words (setup-and-update.md): you count as typing for `typing.quiet` seconds after the last key, 10, and a dictation counts all the time it goes. The Leader is kept quiet for at most `typing.cap` seconds, 30, counted from the first message kept back; after that, what it sends shows even while you go on. A key after a quiet, or your line, starts the count again. Raise the cap for long dictations; 0 in either setting turns this off.
 - Typing in a Worker's box does not keep the Leader quiet.
-- The server's log has a `withheld` row for each message kept back.
+- The server's log has a `withheld` row for each message kept back, and a `shown` row when what was kept shows with no line sent.
 
 ## The Leader's status
 - Right above the Leader's box, below its "Waiting for instructions" line, one row headed "Status" says what waits for the person and the loose ends: what was started and stopped, or found and not closed, that nobody is on. It is the file `desks/<Leader>/STATUS.md`, which the Leader keeps, shown as it stood when the Leader last confirmed it; the time on the right is that confirmation. An edit the Leader has not confirmed does not show.

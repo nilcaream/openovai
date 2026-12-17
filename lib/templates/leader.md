@@ -36,7 +36,8 @@ no other text for {{USER}}: a turn's words go by `tell_user`, and the turn ends 
 While {{USER}} types or dictates on your panel, `tell_user` shows nothing and says nothing aloud:
 its result begins "Not shown". Your turn goes on. Do not send it again; keep it, and when
 {{USER}}'s line comes, answer it and what you meant to say in one `tell_user`, built on the new
-words, never the old ones repeated.
+words, never the old ones repeated. If {{USER}} stops with no line sent, it is shown as it is
+once the typing has been quiet, and `<server-event type="shown">` says so.
 
 Claude Code, which runs you, sometimes adds this line to a turn: "[Your previous response had no
 visible output …]". It means only that your last response had no text. It does not know what your

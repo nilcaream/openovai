@@ -12,7 +12,7 @@ import { after, before, describe, it } from "node:test";
 
 import { SERVER, read } from "../lib/chat/conversation.mjs";
 import { messageFrame, serverEvent, userFrame } from "../lib/chat/frames.mjs";
-import { BODY_CLOSING, BODY_CONTEXT_ERROR, BODY_CONTEXT_WARNING, BODY_CONTEXT_WORKER, BODY_RESTARTED, BODY_SUMMARIZED, BODY_UNANSWERED, BODY_UNSPOKEN, SIGN_IN_EXPIRED, SIGN_IN_ROW, close, cutWords, deliver } from "../lib/chat/lifecycle.mjs";
+import { BODY_CLOSING, BODY_CONTEXT_ERROR, BODY_CONTEXT_WARNING, BODY_CONTEXT_WORKER, BODY_RESTARTED, BODY_SHOWN, BODY_SUMMARIZED, BODY_UNANSWERED, BODY_UNSPOKEN, SIGN_IN_EXPIRED, SIGN_IN_ROW, close, cutWords, deliver } from "../lib/chat/lifecycle.mjs";
 import { wallClock } from "../lib/chat/log.mjs";
 import * as quota from "../lib/chat/quota.mjs";
 import * as usage from "../lib/chat/usage.mjs";
@@ -998,6 +998,19 @@ describe("tell_user", () => {
     const shown = { text: "On the panel.", refused: false, error: null };
     const kept = { text: NOT_SHOWN(USER), refused: false, error: null };
     const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    // What was kept and shown tells the Leader, whose turn on it ends with a row of its reply:
+    // waited for, so the next check starts on a seat with no turn under way.
+    const settled = async (martin, rows) => {
+      await told(martin.log, 1);
+      await waitFor(() => (rowsOf(LEADER).length >= rows ? true : null));
+    };
+    // While the User still types, the typing hold keeps the Leader's turn on that event from
+    // beginning; an event left waiting starts the Leader again once it ends. With the hold off, a
+    // message takes it in, so the next check starts on a seat with nothing waiting.
+    const released = async () => {
+      chat.config.typing = { quiet: 0, cap: 0 };
+      await tell(LEADER, messageFrame(WORKER, "done")).answered;
+    };
     const withheldRows = (from) => said.slice(from).filter((line) => line === `withheld ${LEADER} - tell_user, typing`);
     async function typingOn(settings, knobs = {}) {
       await endEvery(500);
@@ -1036,7 +1049,8 @@ describe("tell_user", () => {
       assert.deepEqual(await tool(martin.secret, "tell_user", { text: "first" }), kept);
       now += 1_000;
       assert.deepEqual(await tool(martin.secret, "tell_user", { text: "second" }), shown);
-      assert.deepEqual(rowsOf(LEADER), [{ from: LEADER, text: "second" }]);
+      assert.deepEqual(rowsOf(LEADER).slice(0, 2), [{ from: LEADER, text: "first" }, { from: LEADER, text: "second" }], "what was kept goes first");
+      await settled(martin, 3);
     });
 
     // A dictation beats every 2 seconds, so while it goes only the cap ends the quiet.
@@ -1054,7 +1068,42 @@ describe("tell_user", () => {
       assert.deepEqual(await tool(martin.secret, "tell_user", { text: "second" }), kept);
       dictate(2);
       assert.deepEqual(await tool(martin.secret, "tell_user", { text: "third" }), shown);
-      assert.deepEqual(rowsOf(LEADER), [{ from: LEADER, text: "third" }]);
+      assert.deepEqual(rowsOf(LEADER).slice(0, 3), [{ from: LEADER, text: "first" }, { from: LEADER, text: "second" }, { from: LEADER, text: "third" }]);
+      await released();
+    });
+
+    // A line that never comes: once the User stops typing or dictating, what was kept back is
+    // shown as it was, in order, and the Leader is told, once, that it is on the panel now.
+    it("shows what it kept once the quiet runs out with no line sent, and tells the Leader", async () => {
+      const martin = await typingOn({ quiet: 0.3, cap: 30 });
+      keystroke(LEADER);
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "first", spoken: "The first one." }), kept);
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "second" }), kept);
+      assert.deepEqual(rowsOf(LEADER), []);
+      now += 300;
+      const heard = await told(martin.log, 1);
+      assert.equal(heard[0], `<server-event type="shown">${BODY_SHOWN(USER, 2)}</server-event>`);
+      assert.deepEqual(rowsOf(LEADER).slice(0, 2), [
+        { from: LEADER, text: "first", spoken: "The first one." },
+        { from: LEADER, text: "second" },
+      ]);
+      await settled(martin, 3);
+    });
+
+    it("keeps it back past the quiet while the keys go on, and drops it once the User's line is in", async () => {
+      const martin = await typingOn({ quiet: 0.3, cap: 30 }, { OPENOVAI_STAND_IN_REPLY: "Reading it." });
+      keystroke(LEADER);
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "first" }), kept);
+      now += 200;
+      keystroke(LEADER);
+      now += 200;
+      await pause(400);
+      assert.deepEqual(rowsOf(LEADER), [], "shown while the User was still typing");
+      await tell(LEADER, userFrame("here it is")).answered;
+      now += 300;
+      await pause(400);
+      assert.deepEqual(rowsOf(LEADER), [{ from: LEADER, text: "Reading it." }]);
+      assert.equal(heardIn(martin.log).filter((frame) => frame.includes('type="shown"')).length, 0);
     });
 
     it("begins the cap again with a key after the quiet", async () => {
@@ -1072,6 +1121,7 @@ describe("tell_user", () => {
       now += 10_000;
       keystroke(LEADER);
       assert.deepEqual(await tool(martin.secret, "tell_user", { text: "a new stretch" }), kept);
+      await released();
     });
 
     it("shows it at once once the User's line is in, and keeps it back again at the next key", async () => {
