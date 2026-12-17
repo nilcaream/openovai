@@ -921,6 +921,26 @@ describe("a server shutting down", () => {
     assert.equal(pillLine(state, LEADER), "Shut down at 12:41. Paul (desk 12:31) and Ann (no desk written) ended at the deadline.");
   });
 
+  // The User, on the lab after ovai stop and ovai start: the Leader's dot grey, the
+  // Worker's red. The page is back on a stream and the Worker that closed in the stop is still on
+  // the page: closing in a stop is no fault, before the start or after it.
+  it("keeps grey the dot of a Worker that closed in the stop once the page is back on a started server, and red one that dies after", () => {
+    for (const closed of ["while it wrote its desk", "at the deadline"]) {
+      const state = room();
+      applyEvent(state, { name: "stopping", data: { seats: [LEADER, "Paul", "Ann"], timeout: 20 } }, at(12, 40));
+      if (closed === "while it wrote its desk") applyEvent(state, seat("Paul", { running: false }), at(12, 40));
+      applyEvent(state, { name: "stopped", data: { ended: closed === "at the deadline" ? [{ seat: "Paul", desk: "desk 12:31" }] : [] } }, at(12, 41));
+      streamLost(state, at(12, 41));
+      state.connection = CONNECTED;
+      applyEvent(state, snapshot([about(LEADER, { running: false }), about("Paul", { running: false }), about("Ann")]), at(12, 41));
+      assert.equal(dot(state, LEADER), GREY, closed);
+      assert.equal(dot(state, "Paul"), GREY, `a Worker that closed ${closed} reads as a fault after the start`);
+      assert.equal(dot(state, "Ann"), GREEN, closed);
+      applyEvent(state, seat("Ann", { running: false }), at(12, 42));
+      assert.equal(dot(state, "Ann"), RED, "a Worker gone after the start is a fault as before");
+    }
+  });
+
   it("says no more than it knows: a stop with no session, and a stream that dropped before the server said it had stopped", () => {
     const quiet = fresh();
     applyEvent(quiet, snapshot([about(LEADER, { running: false })]), 0);
