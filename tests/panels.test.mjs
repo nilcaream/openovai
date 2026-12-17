@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { VOICES } from "../lib/chat/speech.mjs";
 
-import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, dictateLine, DICTATE, DICTATE_OFF_TITLE, voiceControls, voiceKey, voiceLine, speakerButton, speechLine, pillPress, dictationSwitch, DICTATION_SIZE, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, SPEECH_SIZE, speechSwitch, listening, heardOf, replayAction, replayTitle, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withPaths, unlooked, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
+import { AMBER, CARD, CONNECTED, autoLabel, autoTitle, DELIVERED, DELIVERED_GLYPH, DISCONNECTED, GONE_AFTER, GREEN, GREY, LATE_AFTER, RED, REPLY, SENDING, SHOWN_FOR, LINE_DISCONNECTED, LINE_LEFT, LINE_WAITING, LINE_WORKING, WINDOW, advance, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, HISTORY, historyKey, keyAction, lasted, loadsOlder, noticed, pillLine, pillTitle, place, prompts, timeSaid, prune, quotaLine, quotaTitle, replaced, insertRef, keptFirst, quoteLines, statusQuote, statusRef, stopEnabled, title, typingBeat, updateAsk, versionTitle, dictateLine, DICTATE, DICTATE_OFF_TITLE, voiceControls, voiceKey, voiceLine, speakerButton, speechLine, pillPress, dictationSwitch, DICTATION_SIZE, SPEAK_VOICES, voiceOf, voicesOf, stepVoice, escapeAction, SPEECH_SIZE, speechSwitch, listening, heardOf, replayAction, replayTitle, unlockAction, ESC_AGAIN, CUT_BY, CUT_FROM, FILL_SHORT, METER_FALL, METER_FLOOR, METER_TOP, PAUSE_FRAMES, QUIET_DB, fillOf, meterOf, pauseCut, windowStart, withPaths, unlooked, withQuotes, TYPING_BEAT, CHECKING, LEADER_STOPPED, STATUS_TITLE, STATUS_WHO, UP_TO_DATE, statusLabel } from "../lib/chat/panels.mjs";
 import { localAt, refTo, references } from "../lib/chat/refs.mjs";
 
 const LEADER = "Leader";
@@ -1257,6 +1257,18 @@ describe("Speech on the page", () => {
     assert.equal(replayAction({ playing: 7, index: 9 }), "play", "another row cuts in");
     assert.equal(replayAction({ playing: null, index: 7 }), "play");
     assert.equal(replayAction({ playing: 0, index: 0 }), "stop", "row 0 is a row");
+  });
+
+  // The User, 2026-12-14: back from another VT, a click on the page started the
+  // summaries that had waited, the pill said "Speaking..." and nothing was heard; a second click on
+  // a row's glyph, on a fresh context, was heard. A context the browser held back is never resumed:
+  // the press, or the page coming into view or focus, restarts what was said on a fresh one.
+  it("restarts on a fresh context when the browser held the page's sound back, and never resumes that context", () => {
+    assert.equal(unlockAction({ held: true, context: true, speech: true }), "renew");
+    assert.equal(unlockAction({ held: true, context: true, speech: false }), "renew", "a glyph's summary with Speech off too");
+    assert.equal(unlockAction({ held: false, context: true, speech: false }), "wake");
+    assert.equal(unlockAction({ held: false, context: false, speech: true }), "wake");
+    assert.equal(unlockAction({ held: false, context: false, speech: false }), "none");
   });
 
   it("titles a row's speaker glyph by what a click on it does", () => {

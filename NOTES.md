@@ -71,6 +71,12 @@ keeps a file tool's slip out of the code, nothing more. `plugins/`, `.local/plug
 `.mcp.json` stay writable, so sessions can still write ovai plugins. A checkout of ovai under
 `projects/` stays writable.
 
+**Spoken summaries that waited while you were away are heard when you come back.** Back from
+another login on the same screen, the first click on the page started the summaries that had
+come meanwhile, the pill said "Speaking...", and nothing was heard. Now that click says them
+in the order they came, each from its start, through a fresh audio output. The page coming into
+view or focus tries the same first, so where the browser allows it they play without a click.
+
 ## 0.29.0
 
 **This version pins Claude Code 2.1.336, where the last pinned 2.1.329.** Claude Code's changelog

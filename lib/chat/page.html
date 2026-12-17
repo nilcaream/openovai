@@ -415,7 +415,7 @@
 
   import { answerOf, dialogOf } from "./dialog.mjs";
   import { stampOf } from "./clock.mjs";
-  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, dictateLine, voiceControls, speakerButton, speechSwitch, listening, heardOf, replayAction, replayTitle, speechLine, pillPress, dictationSwitch, voiceOf, voicesOf, stepVoice, escapeAction, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, unlooked, versionTitle, windowStart, withPaths, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
+  import { AMBER, CARD, CONNECTED, DISCONNECTED, GREEN, autoLabel, autoTitle, RED, RELOAD_TITLE, RESTART_ASK, RESTART_TITLE, updateAsk, REPLY, advance, dictateLine, voiceControls, speakerButton, speechSwitch, listening, heardOf, replayAction, replayTitle, unlockAction, speechLine, pillPress, dictationSwitch, voiceOf, voicesOf, stepVoice, escapeAction, anyAsking, applyEvent, composersEnabled, delivery, dot, following, fresh, head, historyKey, keyAction, loadsOlder, noticed, place, prompts, prune, quotaLine, replaced, quotaTitle, insertRef, keptFirst, fillOf, meterOf, pauseCut, FRAME_MS, pillLine, pillTitle, quoteLines, stopEnabled, statusLabel, statusQuote, statusRef, title, typingBeat, unlooked, versionTitle, windowStart, withPaths, withQuotes, voiceKey, voiceLine, LINE_WAITING, STATUS_TITLE, STATUS_WHO, WINDOW } from "./panels.mjs";
   import { html as markdownOf, row as rowOf, talks, unseen } from "./render.mjs";
   import { refTo, references } from "./refs.mjs";
 
@@ -1573,7 +1573,8 @@
   const plays = () => state.speech?.on === true && state.speech.state === "ready" && state.speech.tab === TAB;
 
   // The page's one AudioContext for what it says. Whether it may sound (`state` "running") is drawn
-  // on the pill and the rows' glyphs, so both are drawn again whenever that changes.
+  // on the pill and the rows' glyphs, so both are drawn again whenever that changes. One the browser
+  // held back (`held`, audible) is never let go on: a press closes it for a fresh one (unlockAudio).
   function audio() {
     if (playback.context === null) {
       playback.context = new AudioContext();
@@ -1582,7 +1583,7 @@
         drawReplays();
       });
     }
-    if (playback.context.state === "suspended") playback.context.resume().catch(() => {});
+    if (playback.context.state === "suspended" && playback.context.held !== true) playback.context.resume().catch(() => {});
     return playback.context;
   }
 
@@ -1594,17 +1595,45 @@
   // A browser lets a page make a sound only once the User has pressed something on it: a page that
   // opened or reloaded by itself, as after an update, holds its sound back until then, and a sound
   // started meanwhile plays to nobody. So the User's first press on the page, a click or a key,
-  // lets it, whenever Speech is on or a sound was asked for (unlockAudio).
+  // lets it, whenever Speech is on or a sound was asked for (unlockAudio). A context the browser held
+  // back meanwhile is not let go on but replaced (unlockAction): one held while the User was on
+  // another VT and let go at the return played on with nothing heard (the User, 2026-12-14).
+  // The page coming into view or focus does the same, which plays what waited with no press where
+  // the browser allows it, and otherwise holds it again for the press.
   function unlockAudio() {
-    if (playback.context !== null || state.speech?.on === true) audio();
+    const does = unlockAction({ held: playback.context?.held === true, context: playback.context !== null, speech: state.speech?.on === true });
+    if (does === "renew") renewHeld();
+    else if (does === "wake") audio();
   }
   for (const type of ["mousedown", "keydown", "touchend"]) document.addEventListener(type, unlockAudio, true);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") unlockAudio();
+  });
+  window.addEventListener("focus", unlockAudio);
+
+  // The held context closed, and the summary being said, if any, back at the head of the queue to be
+  // said again from its first sentence on a fresh context; the rest wait in the order they came.
+  function renewHeld() {
+    const current = playback.current;
+    playback.context.close().catch(() => {});
+    playback.context = null;
+    if (current === null) return;
+    playback.current = null;
+    playback.queue.unshift({ seat: current.seat, index: current.index });
+    current.abort.abort();
+    try {
+      playback.source?.stop();
+    } catch (error) {}
+    playback.source = null;
+    playNext();
+  }
 
   // Whether a summary can be heard now: it waits, the pill saying "Click to hear" and never
   // "Speaking...", until the browser lets the page make a sound, or the summary is stopped (`signal`).
   async function audible(signal) {
     const context = audio();
     if (context.state === "running" || signal.aborted) return !signal.aborted;
+    context.held = true;
     playback.blocked = true;
     voicePanels();
     await new Promise((resolve) => {

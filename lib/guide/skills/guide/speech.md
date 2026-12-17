@@ -83,7 +83,9 @@ The speech is made on this machine; nothing goes to a cloud service.
   A page that opened or reloaded by itself, as it does after an update, holds its sound back
   until then: the person's first click or key anywhere on the page lets it. A summary that comes
   meanwhile waits, and the pill says "Click to hear", never "Speaking..."; the summary is said at
-  that first click or key.
+  that first click or key, from its start, on a fresh audio output, and those that came after it
+  follow in the order they came. The page coming into view or focus tries the same, so where the
+  browser allows it they play with no click.
 - A summary said after a quiet spell is played through a fresh audio output, so a sound output
   that went dead while the machine slept or the screen switched to another login is not reused.
   If the pill says "Speaking..." and nothing is heard, reload the page, click once and replay the

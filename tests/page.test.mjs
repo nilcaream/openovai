@@ -1182,7 +1182,7 @@ describe("the script", () => {
   // reloaded by itself may not make a sound before a press on it: the first press lets it, and a
   // summary waits for that, the pill saying so, never "Speaking…".
   it("lets the page make a sound at the first press on it, and never says Speaking while nothing can be heard", () => {
-    assert.match(script, /function unlockAudio\(\) \{\s*if \(playback\.context !== null \|\| state\.speech\?\.on === true\) audio\(\);\s*\}\s*for \(const type of \["mousedown", "keydown", "touchend"\]\) document\.addEventListener\(type, unlockAudio, true\);/);
+    assert.match(script, /for \(const type of \["mousedown", "keydown", "touchend"\]\) document\.addEventListener\(type, unlockAudio, true\);/);
     assert.match(script, /if \(!\(await audible\(abort\.signal\)\)\) break;\s*await new Promise\(\(resolve\) => \{\s*const source = audio\(\)\.createBufferSource\(\);/, "every sentence waits until it can be heard");
     assert.match(script, /const sounding = \(\) => playback\.current !== null && playback\.current\.sounded && playback\.context\?\.state === "running";/);
     assert.match(script, /speechLine\(\{ speech: state\.speech, playing: sounding\(\), blocked: playback\.blocked \}\)/);
@@ -1208,6 +1208,21 @@ describe("the script", () => {
   it("says a summary from rest on a fresh AudioContext, never cutting one being said", () => {
     assert.match(script, /function saySpoken\(seat, index\) \{\s*playback\.queue\.push\(\{ seat, index \}\);\s*if \(playback\.current !== null\) return;\s*playback\.context\?\.close\(\)\.catch\(\(\) => \{\}\);\s*playback\.context = null;\s*playNext\(\);\s*\}/);
     assert.match(script, /function audio\(\) \{\s*if \(playback\.context === null\) \{\s*playback\.context = new AudioContext\(\);/, "the next sound makes the context again");
+  });
+
+  // The User, 2026-12-14: back from another VT, the first click started the waiting
+  // summaries, "Speaking..." on the pill, and nothing was heard; a click on a glyph, which says it on
+  // a fresh context, was. A context the browser held back is marked held and never resumed: the
+  // press, or the page coming into view or focus, closes it and says the summary being said again
+  // from its start on a fresh one, the rest waiting in the order they came.
+  it("never resumes a context the browser held back: a press, the view or the focus restarts the summary on a fresh one", () => {
+    assert.match(script, /if \(context\.state === "running" \|\| signal\.aborted\) return !signal\.aborted;\s*context\.held = true;\s*playback\.blocked = true;/, "a context found not running is held");
+    assert.match(script, /if \(playback\.context\.state === "suspended" && playback\.context\.held !== true\) playback\.context\.resume\(\)\.catch\(\(\) => \{\}\);/, "audio() never resumes a held context");
+    assert.match(script, /function unlockAudio\(\) \{\s*const does = unlockAction\(\{ held: playback\.context\?\.held === true, context: playback\.context !== null, speech: state\.speech\?\.on === true \}\);\s*if \(does === "renew"\) renewHeld\(\);\s*else if \(does === "wake"\) audio\(\);\s*\}/);
+    assert.match(script, /function renewHeld\(\) \{\s*const current = playback\.current;\s*playback\.context\.close\(\)\.catch\(\(\) => \{\}\);\s*playback\.context = null;\s*if \(current === null\) return;\s*playback\.current = null;\s*playback\.queue\.unshift\(\{ seat: current\.seat, index: current\.index \}\);\s*current\.abort\.abort\(\);/, "the summary goes back to the head of the queue, its context closed");
+    assert.match(script, /current\.abort\.abort\(\);\s*try \{\s*playback\.source\?\.stop\(\);\s*\} catch \(error\) \{\}\s*playback\.source = null;\s*playNext\(\);\s*\}/, "and is said again from its first sentence");
+    assert.match(script, /document\.addEventListener\("visibilitychange", \(\) => \{\s*if \(document\.visibilityState === "visible"\) unlockAudio\(\);\s*\}\);\s*window\.addEventListener\("focus", unlockAudio\);/);
+    assert.equal(script.match(/playback\.context\.resume\(\)/g).length, 1, "the one resume() of what is said is audio()'s");
   });
 
   // The install starts on the User's click or Tab, its progress and its failure are the pill's.
