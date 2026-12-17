@@ -3908,10 +3908,54 @@ describe("a rule for one seat", () => {
     assert.deepEqual(store()[SEAT], [OTHER_RULE]);
   });
 
-  it("drops the seat's rules when its desk is retired", async () => {
+  // Two Workers blocked on the same call are two cards, one for each, and a rule asked for one
+  // seat does not hold back the instance-wide ask of the same rule.
+  it("asks the same rule for two seats and for the instance, each on a card of its own, and once each", async () => {
+    const rule = "Bash(ninja:*)";
+    hire(instance, "Iris");
+    const forRita = await tool(martin.secret, "permission", { rule, why: "the build", for: SEAT });
+    assert.equal(forRita.refused, false, forRita.text);
+    const again = await tool(martin.secret, "permission", { rule, why: "the build", for: SEAT });
+    assert.equal(again.refused, true, "the same rule for the same seat was asked twice");
+    const forIris = await tool(martin.secret, "permission", { rule, why: "the build", for: "Iris" });
+    assert.equal(forIris.refused, false, forIris.text);
+    const forAll = await tool(martin.secret, "permission", { rule, why: "the build" });
+    assert.equal(forAll.refused, false, forAll.text);
+    const asked = (await cards()).filter((one) => one.rule === rule);
+    assert.deepEqual(asked.map((one) => one.for ?? null), [SEAT, "Iris", null]);
+    for (const card of asked) {
+      await page("POST", `/sessions/${LEADER}/permission`, { id: card.id, decision: "deny" });
+    }
+  });
+
+  // Claude Code reads deny before ask and ask before allow, so a rule the instance denies or asks
+  // about stays denied or asked for a seat whatever the seat is allowed: it is not offered as if
+  // Allow would let the call through.
+  it("refuses a rule for a seat that the instance's deny or ask list holds, and says which wins", async () => {
+    for (const [rule, list] of [["Bash(meson:*)", "deny"], ["Bash(scons:*)", "ask"]]) {
+      await tool(martin.secret, "permission", { rule, why: "the build" });
+      const card = (await cards()).find((one) => one.rule === rule && one.for === undefined);
+      await page("POST", `/sessions/${LEADER}/permission`, { id: card.id, decision: list });
+      const forRita = await tool(martin.secret, "permission", { rule, why: "the build", for: SEAT });
+      assert.equal(forRita.refused, true, `${rule} in the ${list} list was asked for ${SEAT}`);
+      assert.match(forRita.text, new RegExp(`instance's ${list} list`));
+      assert.match(forRita.text, new RegExp(`${list} wins`));
+    }
+  });
+
+  // A card asked for the seat and not yet pressed goes with the desk: pressed later, it would
+  // write the rule for the name just freed, and the next Worker given that name would start with it.
+  it("drops the seat's rules, and the cards asked for it, when its desk is retired", async () => {
+    const rule = "Bash(cmake --install build)";
+    await tool(martin.secret, "permission", { rule, why: "the install", for: SEAT });
+    const card = (await cards()).find((one) => one.rule === rule);
     await endSeat(SEAT, 500);
     const retired = await tool(martin.secret, "retire", { name: SEAT });
     assert.equal(retired.refused, false, retired.text);
+    assert.ok(retired.text.includes(rule), `the Leader was not told the card went: ${retired.text}`);
+    assert.equal((await cards()).find((one) => one.id === card.id), undefined, "the card is still on the panel");
+    const pressed = await page("POST", `/sessions/${LEADER}/permission`, { id: card.id, decision: "allow" });
+    assert.equal(pressed.status, 409, pressed.body);
     assert.equal(store()[SEAT], undefined);
     assert.match(ledger().at(-1), /^- `Bash\(ctest --test-dir build\)` \(removed for Rita\) — /);
   });
