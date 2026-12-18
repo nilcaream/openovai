@@ -1090,6 +1090,23 @@ describe("tell_user", () => {
       await settled(martin, 3);
     });
 
+    // A process that ends inside the typing stretch — a restart, a stop — leaves nobody to tell,
+    // but the rows need no process: what was kept is shown all the same, in order.
+    it("shows what it kept when its process ends before the quiet runs out, and tells nobody", async () => {
+      const martin = await typingOn({ quiet: 10, cap: 30 });
+      const from = said.length;
+      keystroke(LEADER);
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "first", spoken: "The first one." }), kept);
+      assert.deepEqual(await tool(martin.secret, "tell_user", { text: "second" }), kept);
+      await end(LEADER, 500);
+      assert.deepEqual(rowsOf(LEADER).filter((row) => row.from === LEADER), [
+        { from: LEADER, text: "first", spoken: "The first one." },
+        { from: LEADER, text: "second" },
+      ]);
+      assert.equal(heardIn(martin.log).filter((frame) => frame.includes('type="shown"')).length, 0);
+      assert.ok(said.slice(from).some((line) => line.startsWith(`shown ${LEADER} `)), said.slice(from).join("\n"));
+    });
+
     it("keeps it back past the quiet while the keys go on, and drops it once the User's line is in", async () => {
       const martin = await typingOn({ quiet: 0.3, cap: 30 }, { OPENOVAI_STAND_IN_REPLY: "Reading it." });
       keystroke(LEADER);

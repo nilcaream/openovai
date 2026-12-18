@@ -14,7 +14,8 @@ behaviour: the call comes back blocked and the session goes on.
 Leader sends you is no longer put on the panel or read aloud: the Leader is told it was not
 shown, keeps it, and answers once your line is in, with your new words taken into account. If
 you stop and send no line, what it kept shows as it was sent once the typing has been quiet, and
-the Leader is told it is on the panel. Its work goes on meanwhile, and its messages to Workers and the permission cards show as before. It
+the Leader is told it is on the panel. If the Leader's session ends first, in a restart or a stop,
+what it kept shows then. Its work goes on meanwhile, and its messages to Workers and the permission cards show as before. It
 follows the same settings as a turn waiting for your words: `typing.quiet`, the seconds after
 the last key or dictated word that count as speaking, 10, and `typing.cap`, the longest the
 Leader is kept quiet, 30. A long dictation that should keep it quiet longer wants a higher cap;

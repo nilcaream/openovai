@@ -19,7 +19,7 @@ The same call made several times in a row is one line with a count, such as "Wri
 
 ## While you type or dictate
 - The Leader does not talk over you. While you type in the Leader's box or dictate, what the Leader sends you with `tell_user` is not put on its panel and not read aloud. The Leader is told it was not shown, keeps it, and answers once your line is in, with what your new words change. Its turn is never stopped or paused: it goes on working meanwhile.
-- If you stop typing or dictating and send no line, what was kept back shows on the panel as it was sent, in order, once `typing.quiet` has passed with no key, or at `typing.cap`. The Leader is told it is on the panel now, and adds only what has changed since.
+- If you stop typing or dictating and send no line, what was kept back shows on the panel as it was sent, in order, once `typing.quiet` has passed with no key, or at `typing.cap`. The Leader is told it is on the panel now, and adds only what has changed since. If the Leader's session ends first, in a restart or a stop, what it kept shows then.
 - Only what the Leader sends you is kept back. Its messages to Workers, its progress notes and the permission cards show as before.
 - A turn about to begin waits as well: a Worker's message, or anything else that would start the Leader's next turn, is held while you type or dictate, so your line goes in with it rather than behind a turn begun meanwhile. A turn already going is never paused. On a Worker's panel, typing in its box holds that Worker's next turn the same way.
 - Two settings govern both (setup-and-update.md). They are named for typing, and they govern dictation just the same:
