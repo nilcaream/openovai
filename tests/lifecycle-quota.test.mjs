@@ -290,6 +290,45 @@ describe("the quota gate", () => {
       }
     });
 
+    // A start that fails — no runtime where the pin says — takes nothing with it: what waited
+    // still waits, and goes in first at the start that works.
+    it("still waits when the Worker's next start fails, and goes in first at the start after it", async () => {
+      await heldThenReset();
+      await assert.rejects(seatUp(WORKER, { XDG_DATA_HOME: path.join(instance, "temp", "no-runtime") }), /is not at/);
+      const again = await seatUp(WORKER);
+      const heard = await told(again.log, 1);
+      assert.equal(heard[0], `<message from="${LEADER}">${ORDER}</message>`);
+    });
+
+    // The sender's side, as the addressee's: a desk filed away while its message waited is not
+    // opened again by the row that gives it back, and is told nothing.
+    it("gives back nothing to a sender whose desk was filed away while it waited", async () => {
+      const resets = RESETS();
+      await fresh(readings(reading(0.96, { resets })));
+      await tell(WORKER, userFrame("one")).answered;
+      const other = await seatUp(OTHER);
+      const sent = await tool(other.secret, "message", { to: WORKER, text: ORDER });
+      assert.match(sent.text, /has it/, JSON.stringify(sent));
+      await end(WORKER, 500);
+      await end(OTHER, 500);
+      now = resets + 1;
+      tick(chat);
+      await settle(500);
+      try {
+        assert.equal((await tool(martin.secret, "retire", { name: OTHER })).refused, false);
+        const from = said.length;
+        assert.equal((await tool(martin.secret, "retire", { name: WORKER })).refused, false);
+        await settle(500);
+        assert.ok(!fs.existsSync(path.join(instance, "desks", OTHER)), "a row opened the filed sender's desk again");
+        assert.deepEqual(said.slice(from).filter((line) => line.split(" ")[1] === OTHER), [], "the filed sender was told");
+      } finally {
+        hire(instance, WORKER);
+        // What a failing check left under the freed name would refuse the hire and hide the failure.
+        fs.rmSync(path.join(instance, "desks", OTHER), { recursive: true, force: true });
+        hire(instance, OTHER);
+      }
+    });
+
     it("goes back to its sender, with the row and the event, when the server stops", async () => {
       const from = await heldThenReset();
       try {

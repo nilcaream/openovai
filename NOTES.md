@@ -91,7 +91,8 @@ old limit was a red line on Workers' panels every day.
 over a spent window used to come back to its sender at the reset, with a red "Not delivered"
 row, when the Worker had been closed meanwhile. Now it waits for the Worker's next start on its
 desk and goes in first, ahead of whatever that start brings. It goes back to its sender, with the
-row and the event as before, only if the desk is filed away or the server stops first.
+row and the event as before, only if the desk is filed away or the server stops first. A start
+that fails leaves it waiting for the next one.
 
 **A file added or deleted whole is one panel in the diff view.** Side by side, such a file used to
 show its lines beside an empty, hatched panel. Now its lines take the whole width, numbered, green
