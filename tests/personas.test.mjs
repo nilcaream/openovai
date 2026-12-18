@@ -740,6 +740,15 @@ describe("what both are told in ovai's common frame", () => {
     assert.ok(!told.includes("not for every step"));
   });
 
+  // The wait while the User types or dictates has settings named for typing that govern dictation
+  // too, where only the cap ends it: the Leader knows that, and when it turns voice input on it
+  // says so and offers to raise them.
+  it("tells the Leader the typing settings govern dictation too, and to offer raising them with voice input", () => {
+    const told = flat(leader());
+    assert.ok(told.includes("named for typing, they govern dictation too, where the quiet never runs out while a dictation goes and only the cap ends the wait."));
+    assert.ok(told.includes("Offer to raise the cap, and the quiet if they like (30 seconds may suit typing and be short for speaking), and on yes change them with `settings`."));
+  });
+
   // The Leader's words are rows as they come, as on Claude Code's own command line: it is told so,
   // and none of the lines that exist only because words are held, nor its old lines of style;
   // every structural rule stays.

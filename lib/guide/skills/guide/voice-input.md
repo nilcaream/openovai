@@ -83,6 +83,13 @@ See speech.md.
   no new ask. Resume starts a new part, and the 20 seconds count from there.
 - While a dictation goes, the box is greyed and takes no typing; the text lands where the cursor
   was, and the cursor ends after it.
+- While a dictation goes the Leader waits, as while the person types: what it says is kept off
+  the panel and its next turn waits for their words. The settings are the typing ones, and they
+  work differently here: the quiet after the last key, `typing.quiet` (10 seconds), never runs
+  out while a dictation goes, so only `typing.cap` (30 seconds) ends the wait, and in a longer
+  dictation the Leader's words show while the person still speaks. When it turns voice input on,
+  the Leader offers to raise the cap; asked, it changes either at once (panels-and-team.md,
+  "While you type or dictate").
 - Abort (Esc) is for when the person does not want to wait, a busy CPU say: it stops at once,
   listening, paused or while the speech is turned into text. The speech process is stopped, so
   the work does not go on using the CPU; the text of the parts already done lands in the box,
