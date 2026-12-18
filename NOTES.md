@@ -19,22 +19,25 @@ what it kept shows then. Its work goes on meanwhile, and its messages to Workers
 follows the same settings as a turn waiting for your words: `typing.quiet`, the seconds after
 the last key or dictated word that count as speaking, 10, and `typing.cap`, the longest the
 Leader is kept quiet, 30. A long dictation that should keep it quiet longer wants a higher cap;
-0 in either turns it off.
+0 in either turns it off. When it turns Dictation on, the Leader says how it waits while you speak
+and offers to raise them.
 
 **A call auto mode blocks never ends a task.** A session used to take a block as an answer and go
 on without the call, so a step could quietly drop out of a task. Now it says what was blocked, the
 call exactly as made, and why the task needs it, goes on with what does not wait on it, and takes
 the call up again once a rule allows it. When a Worker's call is blocked, the Leader hears of it
 from the server, with the whole call, and asks you on a card for the narrowest rule that allows
-it; after Allow the Worker goes on.
+it; after Allow the Worker goes on. A call auto mode's check could not judge is not a block: the
+Leader is not told of it, and the session does what its text says about trying again.
 
 **A rule can be for one Worker alone.** The card the Leader raises for a Worker's blocked call
 names that Worker and its task, and Allow gives the rule to that Worker and to no other session.
 It holds through a restart of the Worker or of ovai, settles the call before auto mode's
 classifier as any rule does, and shows under the Worker's name when the Leader lists the rules.
 The Leader takes it out when the task is over, and it goes with the desk when the Worker is
-retired. The rules are kept in `.claude/seat-rules.json`, and `.claude/allowed.md` says whose
-each one is.
+retired, and so does a card still open for it. A rule this instance denies or asks about is not
+given to one Worker: the answer says which list wins. The rules are kept in
+`.claude/seat-rules.json`, and `.claude/allowed.md` says whose each one is.
 
 **A stop says it is shutting down, not "Disconnected".** From the moment `ovai stop` (or a restart
 or an update) begins, the Leader's bottom line says the sessions are writing their desks, in
@@ -42,8 +45,9 @@ amber, and counts them as they close. Each panel's dot keeps showing what its se
 the server has stopped, the line says when, and that every session wrote its desk, or names the
 one ended at the deadline with the time of the desk it had. After that it adds that `ovai start`
 starts it again. These lines, and the one after a restart or an update that found no server, are
-written as sentences: "Shut down at 13:08. Every session wrote its desk." A red "Disconnected" now means only a server lost with no stop: a crash, a kill, or
-the network.
+written as sentences: "Shut down at 13:08. Every session wrote its desk." A Worker that closed in
+the stop keeps a grey dot once ovai is started again. A red "Disconnected" now means only a
+server lost with no stop: a crash, a kill, or the network.
 
 **A picture left open no longer holds back an update.** A file opened from a row, such as an image
 or a web page, opened in a program that carried this instance's variables, and `ovai update`
@@ -57,6 +61,7 @@ one after it look failed too.
 the Leader, a peer in a lively chat used to draw a "Limit exhausted …, the message from the peer
 telegram is waiting" row for every message it sent, a hundred in an hour. Now each sender is one
 row until the window resets; every message is still held and delivered after the reset, in order.
+Your own line still gets its row every time.
 
 **Trouble with a peer is said only once it has lasted 5 minutes.** A connection reset, a refused
 call or an ovai that does not answer in time, as after the machine wakes or the network changes,
@@ -86,7 +91,9 @@ checkpoint, as before, and a new order sets a new one.
 **A desk header too long is refused only past double what is asked.** `write_desk` asks for a
 title of up to 120 characters and a status of up to 80, as before, and now takes either up to
 double that, 240 and 160, where it used to refuse past 150 and 100. A status a little over the
-old limit was a red line on Workers' panels every day.
+old limit was a red line on Workers' panels every day. Its answer also says that the "changed on
+disk" notice the session may see next is this write's own, so a Worker no longer ends its turn on
+that notice as if it were words for its panel.
 
 **A message held for a Worker the usage limit closed waits for that Worker.** A message held
 over a spent window used to come back to its sender at the reset, with a red "Not delivered"
@@ -107,6 +114,9 @@ that is denied by your permission settings." A shell command still reaches both 
 keeps a file tool's slip out of the code, nothing more. `plugins/`, `.local/plugins/` and
 `.mcp.json` stay writable, so sessions can still write ovai plugins. A checkout of ovai under
 `projects/` stays writable.
+
+**Linux is what runs ovai.** The README and the guide now say what holds today: ovai runs on
+Linux; macOS and native Windows are not supported, and WSL 2 is not tested.
 
 **Spoken summaries that waited while you were away are heard when you come back.** Back from
 another login on the same screen, the first click on the page started the summaries that had
