@@ -82,6 +82,11 @@ limit or idleness. Before, the `write_desk` of its closing turn often reached th
 its panel ended in a red "Not delivered" row for an event it could never read. A restart keeps the
 checkpoint, as before, and a new order sets a new one.
 
+**A desk header too long is refused only past double what is asked.** `write_desk` asks for a
+title of up to 120 characters and a status of up to 80, as before, and now takes either up to
+double that, 240 and 160, where it used to refuse past 150 and 100. A status a little over the
+old limit was a red line on Workers' panels every day.
+
 **A message held for a Worker the usage limit closed waits for that Worker.** A message held
 over a spent window used to come back to its sender at the reset, with a red "Not delivered"
 row, when the Worker had been closed meanwhile. Now it waits for the Worker's next start on its

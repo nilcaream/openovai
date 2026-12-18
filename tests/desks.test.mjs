@@ -171,10 +171,15 @@ describe("the desk header", () => {
     assert.deepEqual(headerFields(), { refused: "title is empty" });
   });
 
-  it("takes a line up to its ceiling past what was asked, and refuses one past it with its length", () => {
-    assert.deepEqual(headerFields({ title: "x".repeat(REFUSED_TITLE), status: "y".repeat(REFUSED_STATUS) }), { title: "x".repeat(REFUSED_TITLE), status: "y".repeat(REFUSED_STATUS) });
-    assert.deepEqual(headerFields({ title: "x".repeat(REFUSED_TITLE + 1), status: "s" }), { refused: "title is 151 characters; write it in 120" });
-    assert.deepEqual(headerFields({ title: "t", status: "y".repeat(REFUSED_STATUS + 1) }), { refused: "status is 101 characters; write it in 80" });
+  // The User, 2026-12-18: the ceiling is double what is asked, 240 for a title asked in 120 and 160
+  // for a status asked in 80. Written as numbers, so a ceiling that moves fails here.
+  it("takes a line up to double what was asked, and refuses one past it with its length", () => {
+    assert.equal(REFUSED_TITLE, 2 * LONGEST_TITLE);
+    assert.equal(REFUSED_STATUS, 2 * LONGEST_STATUS);
+    assert.deepEqual(headerFields({ title: "x".repeat(240), status: "y".repeat(160) }), { title: "x".repeat(240), status: "y".repeat(160) });
+    assert.deepEqual(headerFields({ title: "x".repeat(200), status: "y".repeat(150) }), { title: "x".repeat(200), status: "y".repeat(150) });
+    assert.deepEqual(headerFields({ title: "x".repeat(241), status: "s" }), { refused: "title is 241 characters; write it in 120" });
+    assert.deepEqual(headerFields({ title: "t", status: "y".repeat(161) }), { refused: "status is 161 characters; write it in 80" });
   });
 
   it("rewrites line 1 alone, every line below it kept byte for byte", () => {

@@ -27,8 +27,8 @@
     "edits": [
       {
         "file": "lib/desks.mjs",
-        "from": "export const REFUSED_TITLE = 150;",
-        "to": "export const REFUSED_TITLE = 120;"
+        "from": "export const REFUSED_TITLE = 2 * LONGEST_TITLE;",
+        "to": "export const REFUSED_TITLE = LONGEST_TITLE;"
       }
     ]
   },
@@ -38,8 +38,8 @@
     "edits": [
       {
         "file": "lib/desks.mjs",
-        "from": "export const REFUSED_STATUS = 100;",
-        "to": "export const REFUSED_STATUS = 80;"
+        "from": "export const REFUSED_STATUS = 2 * LONGEST_STATUS;",
+        "to": "export const REFUSED_STATUS = LONGEST_STATUS;"
       }
     ]
   },
